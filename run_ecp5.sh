@@ -1,0 +1,17 @@
+#!/bin/sh
+# Experimental fabric evaluation only; no verified socket pin assignments.
+set -eu
+cd "$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+for tool in ghdl yosys nextpnr-ecp5; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "Missing tool: $tool" >&2; exit 127; }
+done
+mkdir -p ecp5-results
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+while IFS= read -r f; do
+  ghdl -a --std=08 --workdir="$work" "$f"
+done < rtl.f
+ghdl --synth --std=08 --workdir="$work" --out=verilog swim_top > ecp5-results/swim_top.v
+yosys -Q -l ecp5-results/yosys.log -p 'read_verilog ecp5-results/swim_top.v; synth_ecp5 -top swim_top -json ecp5-results/swim_top.json; stat'
+nextpnr-ecp5 --25k --package CABGA256 --speed 6 --freq 96 --json ecp5-results/swim_top.json --lpf-allow-unconstrained --report ecp5-results/timing.json --log ecp5-results/nextpnr.log
+echo ECP5_EVALUATION_PASS
