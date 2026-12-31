@@ -4,7 +4,7 @@ use ieee.numeric_std.all;
 -- Experimental integration. Input describes a transition and its two adjacent intervals.
 -- Producer must hold inputs until ready; tick is already divided if required.
 entity swim_write_engine is
- generic(REGISTER_INTERVALS : boolean := false);
+ generic(REGISTER_INTERVALS : boolean := false; BUFFER_DESCRIPTOR : boolean := false);
  port(clk,rst,action,tick,request : in std_logic;
       late_normal,time0,early_normal,time1 : in std_logic_vector(7 downto 0);
       previous_cells,next_cells : in natural range 2 to 4;
@@ -20,6 +20,9 @@ architecture rtl of swim_write_engine is
  signal unused_spacing,nominal : natural range 0 to 777;
  signal offset_ticks : natural range 0 to 30;
  signal spacing : natural range 0 to 807;
+ signal sched_spacing : natural range 0 to 807;
+ signal sched_request,sched_idle : std_logic;
+ signal sched_width : natural range 1 to 255;
  signal params_ok,interval_ok,sched_ready,accept,missed,failed,active : std_logic := '0';
 begin
  active <= action and not failed and not missed;
@@ -44,10 +47,37 @@ begin
             to_integer(interval2) when previous_cells=2 else
             to_integer(interval3) when previous_cells=3 else
             to_integer(interval4);
+ unbuffered: if not BUFFER_DESCRIPTOR generate
  ready <= sched_ready and params_ok and interval_ok;
  accept <= request and sched_ready and params_ok and interval_ok;
+ sched_request<=accept; sched_spacing<=spacing; sched_width<=width_ticks; idle<=sched_idle;
+ end generate;
+ buffered: if BUFFER_DESCRIPTOR generate
+ signal pending : std_logic := '0';
+ signal saved_spacing : natural range 0 to 807 := 0;
+ signal saved_width : natural range 1 to 255 := 1;
+ begin
+ -- Anchor bypass preserves first-transition timing. Subsequent requests
+ -- are accepted only when the scheduler has room, then submitted next cycle.
+ ready<=sched_ready and params_ok and interval_ok and not pending;
+ accept<=request and ready;
+ sched_request<=pending or (accept and first);
+ sched_spacing<=saved_spacing when pending='1' else spacing;
+ sched_width<=saved_width when pending='1' else width_ticks;
+ idle<=sched_idle and not pending;
+ process(clk) begin
+ if rising_edge(clk) then
+ if rst='1' or active='0' then pending<='0';
+ elsif pending='1' then
+ if sched_ready='1' then pending<='0'; end if;
+ elsif accept='1' and first='0' then
+ pending<='1'; saved_spacing<=spacing; saved_width<=width_ticks;
+ end if;
+ end if;
+ end process;
+ end generate;
  converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing,interval_ok);
- scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,accept,spacing,width_ticks,sched_ready,pulse,missed,idle);
+ scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,sched_request,sched_spacing,sched_width,sched_ready,pulse,missed,sched_idle);
  fault <= failed or missed;
  process(clk) begin
  if rising_edge(clk) then
