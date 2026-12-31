@@ -20,7 +20,8 @@ entity swim_ism_registers is
  phase_in : in std_logic_vector(3 downto 0) := "0000");
 end;
 architecture rtl of swim_ism_registers is
- signal m,s,p,e,pr : std_logic_vector(7 downto 0) := (others=>'0');
+ signal p : std_logic_vector(7 downto 0) := x"F0";
+ signal m,s,e,pr : std_logic_vector(7 downto 0) := (others=>'0');
  signal q,d : std_logic_vector(8 downto 0);
  signal n : natural range 0 to 2;
  signal wr,rd,st,cl,init,ov,un,err : std_logic;
@@ -54,7 +55,7 @@ begin
  with la select data_out<=q(7 downto 0) when x"8"|x"9", e when x"A", pr when x"B", phase_read when x"C", s when x"D", m when x"E", hs when x"F", x"FF" when others;
  process(clk) variable v:std_logic_vector(7 downto 0); begin
  if rising_edge(clk) then
- if reset='1' then cfg<="000"; s<=x"00"; p<=x"00"; e<=x"00";
+ if reset='1' then cfg<="000"; s<=x"00"; p<=x"F0"; e<=x"00";
  else
  v:=e;
 

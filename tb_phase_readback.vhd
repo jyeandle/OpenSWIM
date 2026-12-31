@@ -44,8 +44,8 @@ begin
  end loop;
  end loop;
  reset<='1'; step; pins<="1010"; wait for 1 ns;
- assert dout(0)=x"00" and dout(1)=x"0A" severity failure;
- assert phases(0)=x"00" and phases(1)=x"00" severity failure;
+ assert dout(0)=x"F0" and dout(1)=x"F0" severity failure;
+ assert phases(0)=x"F0" and phases(1)=x"F0" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
