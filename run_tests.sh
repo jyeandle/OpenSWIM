@@ -18,7 +18,7 @@ failed=0
 while IFS= read -r tb; do
  echo "=== $tb ==="
  status=PASS
- if ! (cd "$work" && ghdl -a --std=08 --workdir="$work" "$src/$tb.vhd" && ghdl -e --std=08 --workdir="$work" "$tb" && ghdl -r --std=08 --workdir="$work" "$tb" --assert-level=error --stop-time=10ms) > "$logs/$tb.log" 2>&1; then
+ if ! (cd "$work" && ghdl -a --std=08 --workdir="$work" "$src/$tb.vhd" && ghdl -e --std=08 --workdir="$work" "$tb" && ghdl -r --std=08 --workdir="$work" "$tb" --assert-level=error --backtrace-severity=warning --stop-time=10ms) > "$logs/$tb.log" 2>&1; then
   status=FAIL
  elif ! grep -q REGRESSION_PASS "$logs/$tb.log"; then
   status=INCOMPLETE
