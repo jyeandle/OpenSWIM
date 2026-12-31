@@ -1,5 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 use std.env.all;
 entity tb_registered_input is end;
 architecture test of tb_registered_input is
@@ -83,6 +84,23 @@ begin
  request<='1'; step; request<='0'; first<='0';
  assert fault='0' and pulse='0' severity failure;
  step; assert pulse='1' and fault='0' report "reset retained speculative offset" severity failure;
+ -- Sweep all normal precompensation values and verify offset history.
+ for n in 0 to 15 loop
+ action<='0'; step;
+ late_normal<=std_logic_vector(to_unsigned(16*15+n,8));
+ early_normal<=std_logic_vector(to_unsigned(n,8));
+ action<='1'; first<='1'; tick<='1'; step;
+ request<='1'; step; request<='0'; first<='0';
+ for i in 1 to 2*n loop
+ step; assert pulse='0' and fault='0' severity failure;
+ end loop;
+ step; assert pulse='1' and fault='0' report "first normal offset sweep failed" severity failure;
+ request<='1'; step; request<='0';
+ for i in 2 to 62 loop
+ step; assert pulse='0' and fault='0' severity failure;
+ end loop;
+ step; assert pulse='1' and fault='0' report "first offset history sweep failed" severity failure;
+ end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
