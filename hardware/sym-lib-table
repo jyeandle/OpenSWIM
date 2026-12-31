@@ -1,3 +1,4 @@
 (sym_lib_table
  (lib (name "OpenSWIM_power_candidate")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_power_candidate.lib")(options "")(descr "Unverified candidate regulator symbols"))
+ (lib (name "OpenSWIM_fpga_power_candidate")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_fpga_power_candidate.lib")(options "")(descr "Power-only provisional view"))
 )

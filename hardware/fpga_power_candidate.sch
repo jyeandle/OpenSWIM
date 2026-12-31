@@ -1,0 +1,212 @@
+EESchema Schematic File Version 4
+EELAYER 29 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title "OpenSWIM candidate FPGA power connections"
+Rev "0.170"
+Comment1 "POWER ONLY VIEW - not a complete FPGA symbol or fabrication schematic"
+$EndDescr
+$Comp
+L OpenSWIM_fpga_power_candidate:ECP5_POWER_ONLY_CANDIDATE U1
+U 1 1 66010000
+P 5800 4000
+F 0 "U1" H 5800 2600 50 0000 C CNN
+F 1 "ECP5_POWER_ONLY_CANDIDATE" H 5800 2700 50 0000 C CNN
+ 1 5800 4000
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	4600 2850 3900 2850
+Text Label 3900 2850 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 2950 3900 2950
+Text Label 3900 2950 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 3050 3900 3050
+Text Label 3900 3050 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 3150 3900 3150
+Text Label 3900 3150 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 3250 3900 3250
+Text Label 3900 3250 0 50 ~ 0
+3V3
+Wire Wire Line
+	4600 3350 3900 3350
+Text Label 3900 3350 0 50 ~ 0
+3V3
+Wire Wire Line
+	4600 3450 3900 3450
+Text Label 3900 3450 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 3550 3900 3550
+Text Label 3900 3550 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 3650 3900 3650
+Text Label 3900 3650 0 50 ~ 0
+3V3
+Wire Wire Line
+	4600 3750 3900 3750
+Text Label 3900 3750 0 50 ~ 0
+3V3
+Wire Wire Line
+	4600 3850 3900 3850
+Text Label 3900 3850 0 50 ~ 0
+1V1
+Wire Wire Line
+	4600 3950 3900 3950
+Text Label 3900 3950 0 50 ~ 0
+1V1
+Wire Wire Line
+	4600 4050 3900 4050
+Text Label 3900 4050 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 4150 3900 4150
+Text Label 3900 4150 0 50 ~ 0
+1V1
+Wire Wire Line
+	4600 4250 3900 4250
+Text Label 3900 4250 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 4350 3900 4350
+Text Label 3900 4350 0 50 ~ 0
+2V5
+Wire Wire Line
+	4600 4450 3900 4450
+Text Label 3900 4450 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 4550 3900 4550
+Text Label 3900 4550 0 50 ~ 0
+3V3
+Wire Wire Line
+	4600 4650 3900 4650
+Text Label 3900 4650 0 50 ~ 0
+3V3
+Wire Wire Line
+	4600 4750 3900 4750
+Text Label 3900 4750 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 4850 3900 4850
+Text Label 3900 4850 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 4950 3900 4950
+Text Label 3900 4950 0 50 ~ 0
+GND
+Wire Wire Line
+	4600 5050 3900 5050
+Text Label 3900 5050 0 50 ~ 0
+3V3
+Wire Wire Line
+	4600 5150 3900 5150
+Text Label 3900 5150 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 2850 7700 2850
+Text Label 7700 2850 0 50 ~ 0
+3V3
+Wire Wire Line
+	7000 2950 7700 2950
+Text Label 7700 2950 0 50 ~ 0
+3V3
+Wire Wire Line
+	7000 3050 7700 3050
+Text Label 7700 3050 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 3150 7700 3150
+Text Label 7700 3150 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 3250 7700 3250
+Text Label 7700 3250 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 3350 7700 3350
+Text Label 7700 3350 0 50 ~ 0
+3V3
+Wire Wire Line
+	7000 3450 7700 3450
+Text Label 7700 3450 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 3550 7700 3550
+Text Label 7700 3550 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 3650 7700 3650
+Text Label 7700 3650 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 3750 7700 3750
+Text Label 7700 3750 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 3850 7700 3850
+Text Label 7700 3850 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 3950 7700 3950
+Text Label 7700 3950 0 50 ~ 0
+3V3
+Wire Wire Line
+	7000 4050 7700 4050
+Text Label 7700 4050 0 50 ~ 0
+3V3
+Wire Wire Line
+	7000 4150 7700 4150
+Text Label 7700 4150 0 50 ~ 0
+2V5
+Wire Wire Line
+	7000 4250 7700 4250
+Text Label 7700 4250 0 50 ~ 0
+1V1
+Wire Wire Line
+	7000 4350 7700 4350
+Text Label 7700 4350 0 50 ~ 0
+1V1
+Wire Wire Line
+	7000 4450 7700 4450
+Text Label 7700 4450 0 50 ~ 0
+1V1
+Wire Wire Line
+	7000 4550 7700 4550
+Text Label 7700 4550 0 50 ~ 0
+3V3
+Wire Wire Line
+	7000 4650 7700 4650
+Text Label 7700 4650 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 4750 7700 4750
+Text Label 7700 4750 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 4850 7700 4850
+Text Label 7700 4850 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 4950 7700 4950
+Text Label 7700 4950 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 5050 7700 5050
+Text Label 7700 5050 0 50 ~ 0
+GND
+Wire Wire Line
+	7000 5150 7700 5150
+Text Label 7700 5150 0 50 ~ 0
+GND
+$EndSCHEMATC
