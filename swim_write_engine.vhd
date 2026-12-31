@@ -17,6 +17,8 @@ architecture rtl of swim_write_engine is
  signal unused_spacing,nominal,nominal_raw : natural range 0 to 777;
  signal offset_ticks,offset_raw : natural range 0 to 30;
  signal spacing : natural range 0 to 807;
+ signal first_params_ok : std_logic;
+ signal first_offset : natural range 0 to 30;
  signal params_raw,params_ok,interval_ok,sched_ready,accept,missed,failed,active : std_logic := '0';
  signal prepared : std_logic := '0';
  signal nominal_q : natural range 0 to 777 := 0;
@@ -47,8 +49,12 @@ begin
  -- Preserve first-transition reference; later deadlines remain anchored
  -- to the preceding pulse, including ticks spent preparing a request.
  nominal <= nominal_raw when not REGISTER_INTERVAL else 1 when first='1' else nominal_q;
- offset_ticks <= offset_raw when not REGISTER_INTERVAL or first='1' else offset_q;
- params_ok <= params_raw when not REGISTER_INTERVAL or first='1' else params_q;
+ -- The integrated adapter always emits the first pair as (2,2).
+ -- Decode that constant pair separately to remove the live pair bypass.
+ anchor_decoder: entity work.swim_write_timing
+ port map(late_normal,time0,early_normal,time1,2,2,open,first_offset,first_params_ok);
+ offset_ticks <= offset_raw when not REGISTER_INTERVAL else first_offset when first='1' else offset_q;
+ params_ok <= params_raw when not REGISTER_INTERVAL else first_params_ok when first='1' else params_q;
  qualified <= '1' when not REGISTER_INTERVAL else first or prepared;
  ready <= sched_ready and params_ok and interval_ok and qualified;
  accept <= request and ready;
