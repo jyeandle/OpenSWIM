@@ -1,6 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
--- Provisional oversampled /DEV interface. No Q3 capture support yet.
+-- Provisional oversampled /DEV interface; optional sampled Q3 rising edge.
 entity swim_host_bus is
  port(clk, reset_n, dev_n, ism_selected : in std_logic;
       address : in std_logic_vector(3 downto 0);
@@ -10,7 +10,8 @@ entity swim_host_bus is
       access_address : out std_logic_vector(3 downto 0);
       capture_d7 : in std_logic := '0';
       rx_token : in std_logic_vector(32 downto 0) := (others=>'0');
-      completed_token : out std_logic_vector(32 downto 0) := (others=>'0'));
+      completed_token : out std_logic_vector(32 downto 0) := (others=>'0');
+      q3_in : in std_logic := '0'; q3_enable : in std_logic := '0');
 end;
 architecture rtl of swim_host_bus is
  signal d1,d2,prev : std_logic := '1';
@@ -19,6 +20,8 @@ architecture rtl of swim_host_bus is
  signal w1,w2 : std_logic := '0';
  signal sample1,sample2 : std_logic_vector(7 downto 0) := (others=>'0');
  signal token1, token2, token_active : std_logic_vector(32 downto 0) := (others=>'0');
+ signal q3_prev,q3_valid : std_logic := '0';
+ signal q3_byte : std_logic_vector(7 downto 0) := (others=>'0');
  signal wr : std_logic := '0';
  signal sampled : std_logic_vector(7 downto 0) := (others=>'0');
  signal held_d7, captured : std_logic := '0';
@@ -30,7 +33,7 @@ begin
  process(clk,reset_n) begin
  if reset_n='0' then
  d1<='1'; d2<='1'; prev<='1'; a<=(others=>'0'); wr<='0';
- held_d7<='0'; captured<='0';
+ held_d7<='0'; captured<='0'; q3_prev<='0'; q3_valid<='0'; q3_byte<=(others=>'0');
  token1<=(others=>'0'); token2<=(others=>'0'); token_active<=(others=>'0'); completed_token<=(others=>'0');
  a1<=(others=>'0'); a2<=(others=>'0'); w1<='0'; w2<='0';
  sample1<=(others=>'0'); sample2<=(others=>'0');
@@ -38,6 +41,15 @@ begin
  access_address<=(others=>'0'); write_data<=(others=>'0');
  elsif rising_edge(clk) then
  d1<=dev_n; d2<=d1; prev<=d2;
+ q3_prev<=q3_in;
+ -- Capture the first sampled rising edge during a qualified write.
+ if dev_n='0' and d1='1' then
+ q3_valid<='0';
+ if q3_enable='1' and ism_selected='1' and address(3)='0' and q3_in='1' and q3_prev='0' then
+ q3_byte<=data_in; q3_valid<='1'; end if;
+ elsif dev_n='0' and q3_enable='1' and w1='1' and q3_valid='0' and q3_in='1' and q3_prev='0' then
+ q3_byte<=data_in; q3_valid<='1';
+ end if;
  -- Pipeline transaction metadata alongside the sampled select.
  if dev_n='0' and d1='1' then
  token1<=rx_token;
@@ -59,7 +71,8 @@ begin
  if d2='0' then sampled<=sample2; end if;
  if prev='0' and d2='1' then
  completed_token<=token_active;
- access_address<=a; write_data<=sampled;
+ access_address<=a;
+ if q3_valid='1' and wr='1' then write_data<=q3_byte; else write_data<=sampled; end if;
  access_strobe<='1'; write_strobe<=wr;
  end if;
  end if;

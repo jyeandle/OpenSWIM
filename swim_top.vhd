@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 -- Experimental logical interface, NOT a verified physical pinout.
 entity swim_top is
- generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000);
+ generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false);
  port(clk, reset_n, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_data_in : in std_logic_vector(7 downto 0);
@@ -19,9 +19,10 @@ entity swim_top is
  ism_drive35_select : out std_logic := '0';
  q3_hdsel_out : out std_logic := '0';
  q3_hdsel_oe : out std_logic := '0';
- drive35_n : out std_logic := '1');
+ drive35_n : out std_logic := '1'; q3_in : in std_logic := '0');
 end;
 architecture rtl of swim_top is
+ signal q3_capture_enable : std_logic;
  signal ism_motor_effective : std_logic;
  signal rst, ism, old_ism, enter_ism, exit_ism, ft, access_s, write_s : std_logic;
  signal addr_q, addr_core, ip : std_logic_vector(3 downto 0);
@@ -56,7 +57,8 @@ begin
  addr_core<=addr_q when access_s='1' else address;
  rd<=sr when ism='1' else ir;
  capture_d7 <= data_read_selected and im(1) and iwm_config(5) when EXPERIMENTAL_D7_CAPTURE else '0';
- u_bus: entity work.swim_host_bus port map(clk,reset_n,dev_n,ism,address,host_data_in,rd,host_data_out,wd,host_data_oe,access_s,write_s,addr_q,capture_d7,token_in,token_out);
+ q3_capture_enable <= ism and not setup(0) and reset_n when EXPERIMENTAL_Q3_CAPTURE else '0';
+ u_bus: entity work.swim_host_bus port map(clk,reset_n,dev_n,ism,address,host_data_in,rd,host_data_out,wd,host_data_oe,access_s,write_s,addr_q,capture_d7,token_in,token_out,q3_in,q3_capture_enable);
  u_clk: entity work.swim_fclk_sync port map(clk,rst,fclk,ft);
  u_mode: entity work.swim_mode_switch port map(clk,rst,mw,wd(6),exit_ism,ism);
  hs<=tready & (not under) & "000000";
