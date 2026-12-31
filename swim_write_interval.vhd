@@ -4,6 +4,7 @@ use ieee.numeric_std.all;
 -- Converts nominal intervals and absolute offsets to relative pulse spacing.
 -- This is a reference interface, not a physical pulse scheduler.
 entity swim_write_interval is
+ generic(SPECULATIVE_OFFSET : boolean := false);
  port(clk,rst,action,accept : in std_logic;
       nominal : in natural range 0 to 777;
       offset_ticks : in natural range 0 to 30;
@@ -30,7 +31,7 @@ begin
  begin
  if rising_edge(clk) then
  if rst='1' or action='0' then previous_offset<=0;
- elsif accept='1' and positive_delta='1' then previous_offset<=offset_ticks;
+ elsif accept='1' and (SPECULATIVE_OFFSET or positive_delta='1') then previous_offset<=offset_ticks;
  end if;
  end if;
  end process;
