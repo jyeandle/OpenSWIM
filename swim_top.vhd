@@ -53,7 +53,7 @@ begin
  with timing_sel select bit_in<=b1 when "00",b2 when "01",b4 when others;
  with timing_sel select collision<=c1 when "00",c2 when "01",c4 when others;
  -- Free-running transmit timing, independent of incoming flux.
- process(clk) variable count : natural range 0 to CLK_HZ/250000 := 0; variable period : positive; begin
+ process(clk) variable count : natural range 0 to CLK_HZ/250000 := 0; variable period : positive range 1 to CLK_HZ/250000; begin
  if rising_edge(clk) then
  write_tick<='0';
  case timing_sel is when "00"=>period:=CLK_HZ/1000000; when "01"=>period:=CLK_HZ/500000; when others=>period:=CLK_HZ/250000; end case;
