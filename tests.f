@@ -39,3 +39,4 @@ tb_phase_readback
 tb_shared_phase
 tb_ism_motor_timer
 tb_q3_capture
+tb_q3_top
