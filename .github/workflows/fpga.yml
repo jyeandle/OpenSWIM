@@ -1,0 +1,40 @@
+name: FPGA evaluation
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  ecp5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [readonly, fixed_write, programmable_write]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install evaluation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl yosys nextpnr-ecp5
+      - name: Map and route
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p fpga-results
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          while IFS= read -r f; do
+            ghdl -a --std=08 --workdir="$work" "$f"
+          done < rtl.f
+          write=false
+          prog=false
+          case "${{ matrix.config }}" in
+            fixed_write) write=true;;
+            programmable_write) write=true; prog=true;;
+          esac
+          ghdl --synth --std=08 --workdir="$work" --out=verilog -gALLOW_WRITE="$write" -gPROGRAMMABLE_MFM="$prog" swim_top > fpga-results/core.v
+          yosys -p 'read_verilog fpga-results/core.v; synth_ecp5 -top swim_top -json fpga-results/core.json; stat' 2>&1 | tee fpga-results/mapping.log
+          nextpnr-ecp5 --25k --package CABGA256 --speed 6 --json fpga-results/core.json --freq 96 --lpf-allow-unconstrained --textcfg fpga-results/evaluation.config 2>&1 | tee fpga-results/timing.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ecp5-${{ matrix.config }}
+          path: fpga-results/
