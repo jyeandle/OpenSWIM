@@ -9,12 +9,14 @@ entity swim_write_deadline is
       spacing : in natural range 0 to 807;
       width_ticks : in natural range 1 to 255;
       ready,pulse,missed : out std_logic;
-      idle : out std_logic := '0');
+      idle : out std_logic := '0';
+      capture_anchor : in std_logic := '0');
 end;
 architecture rtl of swim_write_deadline is
  -- Retain COUNTER_BITS for source compatibility. Elapsed time saturates
  -- at the largest legal interval, so stale anchors cannot wrap into validity.
  signal elapsed, countdown : natural range 0 to 807 := 0;
+ signal fresh_anchor : std_logic := '0';
  signal pending, anchored : std_logic := '0';
  signal remaining : natural range 0 to 255 := 0;
  signal queued_width : natural range 1 to 255 := 1;
@@ -30,7 +32,7 @@ begin
  if rising_edge(clk) then
  missed<='0';
  if rst='1' or action='0' then
- elapsed<=0; countdown<=0; pending<='0'; remaining<=0; anchored<='0';
+ elapsed<=0; countdown<=0; pending<='0'; remaining<=0; anchored<='0'; fresh_anchor<='0';
  else
  age:=elapsed; r:=remaining;
  if tick='1' then
@@ -43,9 +45,17 @@ begin
  elsif anchored='1' and age<807 then age:=age+1;
  end if;
  end if;
+ -- Capture the original first-descriptor acceptance edge independently.
+ if capture_anchor='1' and anchored='0' and pending='0' then
+ age:=0; anchored<='1'; fresh_anchor<='1';
+ end if;
  if request='1' and pending='0' then
+ fresh_anchor<='0';
  if anchored='0' then age:=0; end if;
- if spacing<=age then missed<='1';
+ if fresh_anchor='1' and spacing=age and tick='1' and spacing>0 then
+ age:=0;
+ if r>0 then missed<='1'; else r:=width_ticks; end if;
+ elsif spacing<=age then missed<='1';
  else countdown<=spacing-age; anchored<='1'; pending<='1'; queued_width<=width_ticks; end if;
  end if;
  elapsed<=age; remaining<=r;
