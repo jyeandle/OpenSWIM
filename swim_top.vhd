@@ -15,7 +15,8 @@ entity swim_top is
  motor_state : out std_logic := '0';
  dat1byte : out std_logic := '0';
  phase_in : in std_logic_vector(3 downto 0) := "0000";
- ism_head_select : out std_logic := '0');
+ ism_head_select : out std_logic := '0';
+ ism_drive35_select : out std_logic := '0');
 end;
 architecture rtl of swim_top is
  signal rst, ism, old_ism, enter_ism, exit_ism, ft, access_s, write_s : std_logic;
@@ -38,6 +39,8 @@ begin
  rst<=not reset_n; ism_mode<=ism;
  -- Logical ISM mode bit only; not a verified physical HDSEL mapping.
  ism_head_select <= sm(5) and ism and reset_n;
+ -- Logical setup bit candidate; physical 3.5SEL polarity and IWM behavior unverified.
+ ism_drive35_select <= setup(1) and ism and reset_n;
  -- Logical motor state only; physical polarity and timer equivalence unverified.
  motor_state <= '0' when reset_n='0' else sm(7) when ism='1' else motor; enter_ism<=ism and not old_ism;
  process(clk) begin if rising_edge(clk) then if rst='1' then old_ism<='0'; else old_ism<=ism; end if; end if; end process;
