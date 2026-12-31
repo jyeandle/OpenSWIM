@@ -4,13 +4,15 @@ use std.env.all;
 entity tb_write_engine is end;
 architecture test of tb_write_engine is
  signal clk,rst,action,tick,request,ready,pulse,fault : std_logic := '0';
+ signal rr,rp,rf : std_logic;
  signal late_normal : std_logic_vector(7 downto 0) := x"97";
  signal prev,nxt : natural range 2 to 4 := 4;
 begin
  clk<=not clk after 5 ns;
  dut: entity work.swim_write_engine port map(clk,rst,action,tick,request,late_normal,x"1B",x"57",x"3B",prev,nxt,2,ready,pulse,fault);
+ registered_dut: entity work.swim_write_engine generic map(REGISTER_INTERVALS=>true) port map(clk,rst,action,tick,request,late_normal,x"1B",x"57",x"3B",prev,nxt,2,rr,rp,rf);
  process
- procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
+ procedure step is begin wait until rising_edge(clk); wait for 1 ns; assert rr=ready and rp=pulse and rf=fault report "registered engine differs from reference" severity failure; end;
  begin
  rst<='1'; step; rst<='0'; action<='1'; tick<='1'; nxt<=2; wait for 1 ns;
  assert ready='1' severity failure;
