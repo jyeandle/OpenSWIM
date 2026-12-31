@@ -23,7 +23,7 @@ begin
  idle <= '1' when pending='0' and remaining=0 else '0';
  pulse <= '1' when remaining>0 and action='1' and rst='0' else '0';
  process(clk)
- variable t,d : unsigned(COUNTER_BITS-1 downto 0);
+ variable t,d,elapsed : unsigned(COUNTER_BITS-1 downto 0);
  variable r : natural range 0 to 255;
  begin
  if rising_edge(clk) then
@@ -43,9 +43,17 @@ begin
  end if;
  end if;
  if request='1' and pending='0' then
- if anchored='0' then d:=t+to_unsigned(spacing,COUNTER_BITS);
- else d:=anchor+to_unsigned(spacing,COUNTER_BITS); end if;
- if spacing=0 or signed(d-t)<=0 then missed<='1';
+ if anchored='0' then
+ d:=t+to_unsigned(spacing,COUNTER_BITS);
+ elapsed:=(others=>'0');
+ else
+ d:=anchor+to_unsigned(spacing,COUNTER_BITS);
+ elapsed:=t-anchor;
+ end if;
+ -- Modular identity: d-t = spacing-elapsed. Compare the modular
+ -- elapsed value against the two boundaries of the valid half range.
+ if spacing=0 or (elapsed>=to_unsigned(spacing,COUNTER_BITS) and
+ elapsed<= (shift_left(to_unsigned(1,COUNTER_BITS),COUNTER_BITS-1)+to_unsigned(spacing,COUNTER_BITS))) then missed<='1';
  else deadline<=d; anchor<=d; anchored<='1'; pending<='1'; queued_width<=width_ticks; end if;
  end if;
  remaining<=r;
