@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 -- Experimental logical interface, NOT a verified physical pinout.
 entity swim_top is
- generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false);
+ generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000);
  port(clk, reset_n, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_data_in : in std_logic_vector(7 downto 0);
@@ -22,6 +22,7 @@ entity swim_top is
  drive35_n : out std_logic := '1');
 end;
 architecture rtl of swim_top is
+ signal ism_motor_effective : std_logic;
  signal rst, ism, old_ism, enter_ism, exit_ism, ft, access_s, write_s : std_logic;
  signal addr_q, addr_core, ip : std_logic_vector(3 downto 0);
  signal wd, rd, ir, sr, im, itx, irx, hs, sm, setup, sp, tx, rx, mr, gr : std_logic_vector(7 downto 0);
@@ -50,7 +51,7 @@ begin
  q3_hdsel_oe <= setup(0) and ism and reset_n;
  q3_hdsel_out <= sm(5) and setup(0) and ism and reset_n;
  -- Logical motor state only; physical polarity and timer equivalence unverified.
- motor_state <= '0' when reset_n='0' else sm(7) when ism='1' else motor; enter_ism<=ism and not old_ism;
+ motor_state <= '0' when reset_n='0' else ism_motor_effective when ism='1' else motor; enter_ism<=ism and not old_ism;
  process(clk) begin if rising_edge(clk) then if rst='1' then old_ism<='0'; else old_ism<=ism; end if; end if; end process;
  addr_core<=addr_q when access_s='1' else address;
  rd<=sr when ism='1' else ir;
@@ -94,8 +95,36 @@ begin
  phases<=sp(3 downto 0) when EXPERIMENTAL_SHARED_PHASE or ism='1' else ip;
  -- Experimental shared direction policy: preserve mask across mode changes.
  phases_oe<=sp(7 downto 4) when EXPERIMENTAL_SHARED_PHASE or ism='1' else "1111";
- drive1<=sm(7) and sm(1) when ism='1' else d1;
- drive2<=sm(7) and sm(2) when ism='1' else d2;
+ -- Provisional timer policy; raw MotorOn still gates write authorization.
+ legacy_motor: if not EXPERIMENTAL_ISM_MOTOR_TIMER generate
+ ism_motor_effective <= sm(7);
+ end generate;
+ delayed_motor: if EXPERIMENTAL_ISM_MOTOR_TIMER generate
+ signal prev_action,prev_motor,seen_action,armed : std_logic := '0';
+ signal remaining : natural range 0 to ISM_MOTOR_TICKS := 0;
+ begin
+ ism_motor_effective <= '1' when reset_n='1' and ism='1' and
+ (sm(7)='1' or (setup(7)='1' and ((prev_motor='1' and armed='1') or remaining>0))) else '0';
+ process(clk) begin
+ if rising_edge(clk) then
+ if rst='1' or ism='0' or setup(7)='0' then
+ prev_action<='0'; prev_motor<='0'; seen_action<='0'; armed<='0'; remaining<=0;
+ else
+ prev_action<=sm(3); prev_motor<=sm(7);
+ if sm(3)='1' and prev_action='0' then seen_action<='1'; end if;
+ if sm(3)='0' and prev_action='1' and seen_action='1' then armed<='1'; seen_action<='0'; end if;
+ if sm(7)='1' then remaining<=0;
+ elsif prev_motor='1' then
+ if armed='1' then remaining<=ISM_MOTOR_TICKS; else remaining<=0; end if;
+ armed<='0';
+ elsif ft='1' and remaining>0 then remaining<=remaining-1;
+ end if;
+ end if;
+ end if;
+ end process;
+ end generate;
+ drive1<=ism_motor_effective and sm(1) when ism='1' else d1;
+ drive2<=ism_motor_effective and sm(2) when ism='1' else d2;
  prog<=active and sm(4) and not gcr when PROGRAMMABLE_MFM else '0';
  u_programmable: entity work.swim_programmable_tx generic map(SESSION_CRC_RESET) port map(clk,rst or init,prog,fclk,setup(3),tx,valid,mark,cr,params,ppop,pp,pf,pu,pc);
  legacy_wrreq<=writing and ((active and sm(7) and ism) or (motor and not ism)) and reset_n when ALLOW_WRITE else '0';
