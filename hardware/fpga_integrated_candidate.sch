@@ -533,5 +533,13 @@ Wire Wire Line
 Text Label 30800 15000 0 50 ~ 0
 GND
 Text Notes 1000 19000 0 60 ~ 0
-141 unassigned balls and two isolated write outputs intentionally unwired; not approved NC.
+141 unassigned balls intentionally unwired; not approved NC. Write outputs routed to candidate driver.
+Wire Wire Line
+	21600 14400 22800 14400
+Text Label 22800 14400 0 50 ~ 0
+CORE_WRREQ
+Wire Wire Line
+	29600 14800 30800 14800
+Text Label 30800 14800 0 50 ~ 0
+CORE_WRDATA
 $EndSCHEMATC

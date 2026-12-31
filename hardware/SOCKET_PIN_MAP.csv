@@ -1,7 +1,7 @@
 pin,original_signal,net,status
 1,GND,GND,candidate_unverified
-2,WRDATA,HOST_WRDATA,driver_pending
-3,/WRREQ,HOST_WRREQ_N,driver_pending
+2,WRDATA,HOST_WRDATA,candidate_driver_local_label
+3,/WRREQ,HOST_WRREQ_N,candidate_driver_local_label
 4,D0,HOST_D0,candidate_unverified
 5,D1,HOST_D1,candidate_unverified
 6,NC,,unresolved_candidate_nc

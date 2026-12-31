@@ -162,5 +162,13 @@ Wire Wire Line
 Text Label 10800 7100 0 50 ~ 0
 5V_HOST
 Text Notes 2000 9000 0 60 ~ 0
-Pins 2 and 3 unwired; verify host inactive write bias before connection. Six candidate NC pins unresolved.
+Pins 2 and 3 routed to candidate write driver; verify polarity and inactive bias. Six candidate NC pins unresolved.
+Wire Wire Line
+	6800 3100 5200 3100
+Text Label 5200 3100 0 50 ~ 0
+HOST_WRDATA
+Wire Wire Line
+	6800 3300 5200 3300
+Text Label 5200 3300 0 50 ~ 0
+HOST_WRREQ_N
 $EndSCHEMATC
