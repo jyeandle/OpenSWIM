@@ -1,0 +1,8 @@
+reference,gate,input_net,output_net,input_bias,output_bias
+U16,1,HOST_TX_OE_N,HOST_TX_REQUEST,3V3 via 10k candidate,GND via 10k existing
+U16,2,FIXED_TX_OE_N,FIXED_TX_REQUEST,3V3 via 10k candidate,GND via 10k existing
+U16,3,PHASE_TX_OE_N0,PHASE0_REQUEST,3V3 via 10k candidate,GND via 10k existing
+U16,4,PHASE_TX_OE_N1,PHASE1_REQUEST,3V3 via 10k candidate,GND via 10k existing
+U16,5,PHASE_TX_OE_N2,PHASE2_REQUEST,3V3 via 10k candidate,GND via 10k existing
+U16,6,PHASE_TX_OE_N3,PHASE3_REQUEST,3V3 via 10k candidate,GND via 10k existing
+U17,1,Q3_TX_OE_N,Q3_REQUEST,3V3 via 10k candidate,GND via 10k existing
