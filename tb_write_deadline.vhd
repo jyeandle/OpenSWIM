@@ -44,6 +44,14 @@ begin
    for i in 1 to 805 loop step; assert pulse='0' and missed='0' severity failure; end loop;
    step; assert pulse='1' and missed='0' severity failure;
  end loop;
+ -- A stale anchor must never become valid again after timestamp wrap.
+ action<='0'; step;
+ action<='1'; spacing<=4; width_ticks<=1; request<='1'; step; request<='0';
+ for i in 1 to 4 loop step; end loop;
+ assert pulse='1' severity failure;
+ for i in 1 to 2048 loop step; assert pulse='0' severity failure; end loop;
+ request<='1'; step; request<='0';
+ assert missed='1' and pulse='0' report "stale anchor accepted after prolonged idle" severity failure;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
