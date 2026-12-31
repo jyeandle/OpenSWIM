@@ -26,3 +26,4 @@ tb_crc_vectors
 tb_crc_session
 tb_crc_insert
 tb_crc_abort
+tb_mfm_sector
