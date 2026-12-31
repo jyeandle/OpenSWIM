@@ -1,0 +1,38 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use std.env.all;
+entity tb_buffered_write_engine is end;
+architecture test of tb_buffered_write_engine is
+ signal clk,rst,action,tick,request,first,ready,pulse,fault,idle : std_logic := '0';
+ signal prev,nxt : natural range 2 to 4 := 2;
+begin
+ clk<=not clk after 5 ns;
+ dut: entity work.swim_write_engine
+ generic map(REGISTER_INTERVALS=>true,BUFFER_DESCRIPTOR=>true)
+ port map(clk,rst,action,tick,request,x"97",x"1B",x"57",x"3B",prev,nxt,2,ready,pulse,fault,idle,first);
+ process
+ procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
+ begin
+ rst<='1'; step; rst<='0'; step;
+ action<='1'; tick<='1'; first<='1'; step;
+ assert ready='1' severity failure;
+ request<='1'; step; request<='0'; first<='0';
+ for i in 1 to 14 loop step; assert pulse='0' and fault='0' severity failure; end loop;
+ step; assert pulse='1' and fault='0' severity failure;
+ -- Normal offset unchanged: second transition exactly 63 ticks later.
+ request<='1'; step; request<='0';
+ assert ready='0' and idle='0' severity failure;
+ step;
+ for i in 3 to 62 loop step; assert pulse='0' and fault='0' severity failure; end loop;
+ step; assert pulse='1' and fault='0' severity failure;
+ -- Cancel a buffered descriptor before it reaches the scheduler.
+ request<='1'; step; request<='0'; action<='0'; step;
+ assert pulse='0' and ready='0' and idle='1' severity failure;
+ action<='1'; first<='1'; step;
+ request<='1'; step; request<='0'; first<='0';
+ for i in 1 to 14 loop step; assert pulse='0' severity failure; end loop;
+ step; assert pulse='1' and fault='0' severity failure;
+ report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ end process;
+ process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
+end;
