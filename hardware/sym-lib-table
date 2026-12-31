@@ -10,4 +10,5 @@
  (lib (name "OpenSWIM_request_rx")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_request_rx.lib")(options "")(descr "Request and RX candidate"))
  (lib (name "OpenSWIM_fpga_integrated")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_fpga_integrated.lib")(options "")(descr "Integrated FPGA candidate"))
  (lib (name "OpenSWIM_socket")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_socket.lib")(options "")(descr "Original socket candidate"))
+ (lib (name "OpenSWIM_write")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_write.lib")(options "")(descr "Write driver candidate"))
 )

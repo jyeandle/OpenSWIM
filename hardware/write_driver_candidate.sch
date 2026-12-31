@@ -1,0 +1,124 @@
+EESchema Schematic File Version 4
+EELAYER 29 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title "Normal write driver candidate"
+Rev "0.201"
+Comment1 "Host polarity and physical pins unverified"
+$EndDescr
+$Comp
+L OpenSWIM_write:WRITE_NAND_CANDIDATE U20
+U 1 1 66240000
+P 5500 3000
+F 0 "U20" H 5600 2950 50 0000 L CNN
+F 1 "SN74AHCT00" H 5600 3050 50 0000 L CNN
+ 1 5500 3000
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	4650 2350 3550 2350
+Text Label 3550 2350 0 50 ~ 0
+CORE_WRREQ
+Wire Wire Line
+	4650 2480 3550 2480
+Text Label 3550 2480 0 50 ~ 0
+RUN_OK
+Wire Wire Line
+	6350 2350 7450 2350
+Text Label 7450 2350 0 50 ~ 0
+HOST_WRREQ_N
+Wire Wire Line
+	4650 2610 3550 2610
+Text Label 3550 2610 0 50 ~ 0
+CORE_WRDATA
+Wire Wire Line
+	4650 2740 3550 2740
+Text Label 3550 2740 0 50 ~ 0
+RUN_OK
+Wire Wire Line
+	6350 2480 7450 2480
+Text Label 7450 2480 0 50 ~ 0
+WRITE_DATA_N
+Wire Wire Line
+	4650 2870 3550 2870
+Text Label 3550 2870 0 50 ~ 0
+GND
+Wire Wire Line
+	6350 2610 7450 2610
+Text Label 7450 2610 0 50 ~ 0
+HOST_WRDATA
+Wire Wire Line
+	4650 3000 3550 3000
+Text Label 3550 3000 0 50 ~ 0
+WRITE_DATA_N
+Wire Wire Line
+	4650 3130 3550 3130
+Text Label 3550 3130 0 50 ~ 0
+WRITE_DATA_N
+NoConn ~ 6350 2740
+Wire Wire Line
+	4650 3260 3550 3260
+Text Label 3550 3260 0 50 ~ 0
+GND
+Wire Wire Line
+	4650 3390 3550 3390
+Text Label 3550 3390 0 50 ~ 0
+GND
+Wire Wire Line
+	4650 3520 3550 3520
+Text Label 3550 3520 0 50 ~ 0
+5V_HOST
+$Comp
+L Device:R R40
+U 1 1 66240001
+P 2500 5500
+F 0 "R40" H 2600 5450 50 0000 L CNN
+F 1 "10k" H 2600 5550 50 0000 L CNN
+ 1 2500 5500
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	2500 5350 2500 5150
+Text Label 2500 5150 0 50 ~ 0
+CORE_WRREQ
+Wire Wire Line
+	2500 5650 2500 5850
+Text Label 2500 5850 0 50 ~ 0
+GND
+$Comp
+L Device:R R41
+U 1 1 66240002
+P 5500 5500
+F 0 "R41" H 5600 5450 50 0000 L CNN
+F 1 "10k" H 5600 5550 50 0000 L CNN
+ 1 5500 5500
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	5500 5350 5500 5150
+Text Label 5500 5150 0 50 ~ 0
+CORE_WRDATA
+Wire Wire Line
+	5500 5650 5500 5850
+Text Label 5500 5850 0 50 ~ 0
+GND
+$Comp
+L Device:C C47
+U 1 1 66240003
+P 8500 5500
+F 0 "C47" H 8600 5450 50 0000 L CNN
+F 1 "100n" H 8600 5550 50 0000 L CNN
+ 1 8500 5500
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	8500 5350 8500 5150
+Text Label 8500 5150 0 50 ~ 0
+5V_HOST
+Wire Wire Line
+	8500 5650 8500 5850
+Text Label 8500 5850 0 50 ~ 0
+GND
+$EndSCHEMATC
