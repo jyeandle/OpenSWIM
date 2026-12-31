@@ -21,6 +21,8 @@ entity swim_board is
 end;
 architecture rtl of swim_board is
  signal ready : std_logic_vector(2 downto 0) := (others=>'0');
+ signal core_ready : std_logic_vector(2 downto 0) := (others=>'0');
+ signal core_reset_n : std_logic;
  signal permit, bus_oe, q_oe, motor, d1,d2, wr, wd : std_logic;
  signal p_oe : std_logic_vector(3 downto 0);
 begin
@@ -30,7 +32,13 @@ begin
  elsif rising_edge(clk) then ready<=ready(1 downto 0)&'1'; end if;
  end process;
  fpga_ready<=ready(2);
- permit<=run_ok and host_reset_n and ready(2);
+ -- Core reset is independent of the wrapper readiness handshake.
+ process(clk,host_reset_n,run_ok) begin
+ if host_reset_n='0' or run_ok='0' then core_ready<=(others=>'0');
+ elsif rising_edge(clk) then core_ready<=core_ready(1 downto 0)&'1'; end if;
+ end process;
+ core_reset_n<=core_ready(2);
+ permit<=run_ok and host_reset_n and ready(2) and core_reset_n;
  host_tx_oe_n<=not (permit and bus_oe);
  phase_tx_oe_n<=not (p_oe and (3 downto 0=>permit));
  q3_tx_oe_n<=not (permit and q_oe);
@@ -44,7 +52,7 @@ begin
  EXPERIMENTAL_SHARED_PHASE=>EXPERIMENTAL_SHARED_PHASE,
  EXPERIMENTAL_ISM_MOTOR_TIMER=>EXPERIMENTAL_ISM_MOTOR_TIMER,
  EXPERIMENTAL_Q3_CAPTURE=>EXPERIMENTAL_Q3_CAPTURE)
- port map(clk=>clk,reset_n=>host_reset_n,fclk=>fclk,dev_n=>dev_n,
+ port map(clk=>clk,reset_n=>core_reset_n,fclk=>fclk,dev_n=>dev_n,
  address=>address,host_data_in=>host_rx,host_data_out=>host_tx,
  host_data_oe=>bus_oe,rddata_n=>rddata_n,sense=>sense,
  phases=>phase_tx,phases_oe=>p_oe,drive1=>d1,drive2=>d2,
