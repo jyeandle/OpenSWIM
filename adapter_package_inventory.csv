@@ -198,7 +198,7 @@ N4,BANK6_IO,unused_user_io,6
 N5,BANK6_IO,unused_user_io,6
 N6,BANK6_IO,unused_user_io,6
 N7,BANK8_IO,reserved_configuration_io,8
-N8,BANK8_IO,reserved_configuration_io,8
+N8,CSSPIN,configuration_candidate,8
 N9,CCLK,configuration_candidate,
 N10,CFG0,configuration_candidate,
 N11,rddata_n,assigned_candidate,3
@@ -230,7 +230,7 @@ R4,BANK6_IO,unused_user_io,6
 R5,BANK6_IO,unused_user_io,6
 R6,BANK8_IO,reserved_configuration_io,8
 R7,BANK8_IO,reserved_configuration_io,8
-R8,CSN,configuration_candidate,8
+R8,CSN,reserved_configuration_io,8
 R9,PROGRAMN,configuration_candidate,
 R10,CFG2,configuration_candidate,
 R11,TDI,configuration_candidate,

@@ -198,7 +198,7 @@ N4,BANK6_IO,,unused_user_io,candidate_unverified
 N5,BANK6_IO,,unused_user_io,candidate_unverified
 N6,BANK6_IO,,unused_user_io,candidate_unverified
 N7,BANK8_IO,,reserved_configuration_io,candidate_unverified
-N8,BANK8_IO,,reserved_configuration_io,candidate_unverified
+N8,CSSPIN,SPI_CS_N,config,candidate_unverified
 N9,CCLK,SPI_CLK,config,candidate_unverified
 N10,CFG0,CFG0,config,candidate_unverified
 N11,rddata_n,FPGA_RDDATA_N,rtl,candidate_unverified
@@ -230,7 +230,7 @@ R4,BANK6_IO,,unused_user_io,candidate_unverified
 R5,BANK6_IO,,unused_user_io,candidate_unverified
 R6,BANK8_IO,,reserved_configuration_io,candidate_unverified
 R7,BANK8_IO,,reserved_configuration_io,candidate_unverified
-R8,CSN,SPI_CS_N,config,candidate_unverified
+R8,CSN,,reserved_configuration_io,candidate_unverified
 R9,PROGRAMN,PROGRAM_N,config,candidate_unverified
 R10,CFG2,CFG2,config,candidate_unverified
 R11,TDI,JTAG_TDI,config,candidate_unverified
