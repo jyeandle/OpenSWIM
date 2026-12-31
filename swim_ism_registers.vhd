@@ -1,6 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 entity swim_ism_registers is
+ generic(EXPERIMENTAL_PHASE_READBACK : boolean := false);
  port(clk, reset, selected, access_strobe, enter_ism : in std_logic;
  address : in std_logic_vector(3 downto 0);
  data_in : in std_logic_vector(7 downto 0);
@@ -15,7 +16,8 @@ entity swim_ism_registers is
  iwm_config : out std_logic_vector(7 downto 5);
  live_address : in std_logic_vector(3 downto 0) := "0000";
  separate_live : in std_logic := '0';
- dat1byte : out std_logic := '0');
+ dat1byte : out std_logic := '0';
+ phase_in : in std_logic_vector(3 downto 0) := "0000");
 end;
 architecture rtl of swim_ism_registers is
  signal m,s,p,e,pr : std_logic_vector(7 downto 0) := (others=>'0');
@@ -24,6 +26,7 @@ architecture rtl of swim_ism_registers is
  signal wr,rd,st,cl,init,ov,un,err : std_logic;
  signal cfg : std_logic_vector(7 downto 5) := "000";
  signal la : std_logic_vector(3 downto 0);
+ signal phase_read : std_logic_vector(7 downto 0);
  signal hs : std_logic_vector(7 downto 0);
 begin
  iwm_config<=cfg; mode<=m; setup<=s; phases<=p; fifo_init<=init;
@@ -44,7 +47,11 @@ begin
  hs(5)<='1' when e/=x"00" else '0';
  hs(4)<=m(7); hs(3)<=sense; hs(2)<=rddata; hs(1)<=not crc_ok; hs(0)<=q(8) when n>0 else '0';
  la<=live_address when separate_live='1' else address;
- with la select data_out<=q(7 downto 0) when x"8"|x"9", e when x"A", pr when x"B", p when x"C", s when x"D", m when x"E", hs when x"F", x"FF" when others;
+ phase_read(7 downto 4) <= p(7 downto 4);
+ phase_bits: for i in 0 to 3 generate
+ phase_read(i) <= phase_in(i) when EXPERIMENTAL_PHASE_READBACK and p(i+4)='0' else p(i);
+ end generate;
+ with la select data_out<=q(7 downto 0) when x"8"|x"9", e when x"A", pr when x"B", phase_read when x"C", s when x"D", m when x"E", hs when x"F", x"FF" when others;
  process(clk) variable v:std_logic_vector(7 downto 0); begin
  if rising_edge(clk) then
  if reset='1' then cfg<="000"; s<=x"00"; p<=x"00"; e<=x"00";
