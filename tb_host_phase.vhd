@@ -13,6 +13,9 @@ architecture test of tb_host_phase is
 begin
  clk<=not clk after T/2;
  dut: entity work.swim_host_bus port map(clk,rst_n,dev,'0',addr,din,x"00",open,wd,oe,access_s,wr,completed);
+ process(oe,dev) begin
+ if dev='0' then assert oe='0' report "host output enabled during write" severity failure; end if;
+ end process;
  process(clk) begin
  if rising_edge(clk) and access_s='1' then
  assert completed=addr and wd=din and wr='1' report "host phase metadata mismatch" severity failure;
