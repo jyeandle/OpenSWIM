@@ -18,9 +18,14 @@ begin
  -- Eleven signed bits cover the full -30 through 807 range.
  delta <= signed(to_unsigned(nominal,11)) + signed(to_unsigned(offset_ticks,11))
           - signed(to_unsigned(previous_offset,11));
- positive_delta <= '1' when delta(10)='0' and delta(9 downto 0)/=to_signed(0,10) else '0';
- valid <= positive_delta and action and not rst;
- spacing <= to_integer(unsigned(delta(9 downto 0))) when positive_delta='1' else 0;
+ process(all)
+ begin
+ positive_delta<='0'; valid<='0'; spacing<=0;
+ if delta(10)='0' and delta(9 downto 0)/=to_signed(0,10) then
+ positive_delta<='1'; valid<=action and not rst;
+ spacing<=to_integer(unsigned(delta(9 downto 0)));
+ end if;
+ end process;
  process(clk)
  begin
  if rising_edge(clk) then
