@@ -35,3 +35,4 @@ tb_mfm_flux_jitter
 tb_mfm_flux_drift
 tb_mfm_flux_combined
 tb_default_write
+tb_buffered_write_engine
