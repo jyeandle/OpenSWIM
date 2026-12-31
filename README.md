@@ -1,4 +1,31 @@
-# OpenSWIM 0.1 — preliminary primitives
+# OpenSWIM — experimental SWIM1 controller reconstruction
+
+Independent VHDL-2008 behavioral reconstruction of Apple's SWIM1 floppy controller. This is an experimental implementation, not a qualified replacement IC.
+
+## Current verified baseline
+
+- Default top-level configuration enables writes (ALLOW_WRITE=true); explicit read-only builds remain available.
+- 37 functional regression tests and four generic synthesis configurations passed at the optimized RTL baseline.
+- ECP5-25K, CABGA256, speed grade 6, 96 MHz internal clock: five unconstrained placement seeds passed, with final routed frequencies of 120.29–130.09 MHz.
+- Programmable MFM is optional and undergoing separate ECP5 timing evaluation.
+- Physical pin assignments, external timing, electrical compatibility and hardware operation are not qualified. Do not treat fabric evaluation as a deployable socket replacement.
+
+## Build and verification
+
+```sh
+sh run_tests.sh
+sh run_synthesis.sh
+ECP5_SEED=1 sh run_ecp5.sh
+ECP5_PROGRAMMABLE_MFM=true ECP5_SEED=1 sh run_ecp5.sh
+```
+
+GHDL is required for regression and synthesis; FPGA evaluation additionally requires Yosys and nextpnr-ecp5. The FPGA workflow evaluates five placement seeds per MFM configuration and retains diagnostic artifacts. No qualified bitstream is produced.
+
+Verified baseline: [FPGA evaluation #6](https://github.com/jyeandle/OpenSWIM/actions/runs/53015966862), [regression and synthesis](https://github.com/jyeandle/OpenSWIM/actions/runs/53015966860).
+
+## Historical development notes
+
+### OpenSWIM 0.1 — preliminary primitives (historical)
 Independent VHDL-2008 behavioral reconstruction targeting SWIM1. Not a complete controller or replacement IC. No HDL simulator was available; compilation, synthesis and testbench execution are pending.
 
 Sources: Apple SWIM Chip User's Reference, Jan 1988, pp. 12, 23, 29 (https://bitsavers.org/pdf/apple/disk/sony/SWIM_Chip_Users_Ref_198801.pdf); https://github.com/MiSTer-devel/MacLC_MiSTer/blob/master/docs/swim_ism_read_reference.md
