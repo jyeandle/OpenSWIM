@@ -4,6 +4,12 @@ permissions:
   contents: read
 jobs:
   ecp5:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2, 3, 4, 5]
+    env:
+      ECP5_SEED: ${{ matrix.seed }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -23,7 +29,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ecp5-evaluation
+          name: ecp5-evaluation-seed-${{ matrix.seed }}
           path: |
             ecp5.log
             ecp5-results/
