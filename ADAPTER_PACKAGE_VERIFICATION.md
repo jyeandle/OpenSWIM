@@ -1,0 +1,5 @@
+# Release 0.147 — manufacturer package reconciliation
+Candidate ordering code LFE5U-25F-6BG256C; exact ordering suffix remains to verify.
+Sources actually located: https://www.latticesemi.com/api/document/download?id=50461 (family data sheet section 4.3.2); https://www.latticesemi.com/Products/FPGAandCPLD/ECP5?ActiveTab=Data+Sheet (lists FPGA-SC-02033 v2.0 and ECP5-25F-CABGA256-DD v1.0).
+LFE5U-25 caBGA256 bank user IO counts 0:24, 1:32, 2:32, 3:32, 4:0, 6:32, 7:32, 8:13. Total 197. Supply balls VCC 6, VCCAUX 2, VCCIO 13 (two each banks 0,1,2,3,6,7 and one bank 8), GND 27; TAP 4, miscellaneous dedicated 7. Sum 256.
+Reserve bank 8 from ordinary adapter signals pending configuration review. Candidate group allocation bank 1 host 22, bank 2 phase/Q3 15, bank 3 drive 11, bank 0 clock/supervision 5 subject to clock pin availability. Banks 6/7 spare. All candidate only; individual ball CSV not yet retrieved. No physical pin assignments or LPF. Verify actual clock-capable pins, configuration multiplexing, package drawing, supply and unused-pin treatment before schematic. No RTL changes.
