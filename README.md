@@ -111,3 +111,7 @@ Release 0.42: CRC session regression and redundant expression cleanup; see RELEA
 Release 0.43: CRC insertion collision correction and regression; see RELEASE_0.43.md.
 
 Release 0.45: verification infrastructure; see RELEASE_0.45.md. Run `sh run_tests.sh`; logs in regression-results/.
+
+### ECP5 speed-grade qualification (iteration 0.322)
+
+The provisional target is ECP5-25K CABGA256 speed grade 8 (LFE5U-25F-8BG256C candidate). Workflow [53055211165](https://github.com/jyeandle/OpenSWIM/actions/runs/53055211165) evaluated identical RTL at 96 MHz across grades 6, 7 and 8. Programmable MFM passed 0/5, 0/5 and 5/5 seeds respectively. Grade 8 final routed frequencies (MHz), seeds 1–5: 105.52, 97.90, 109.29, 102.44, 103.78. Minimum margin is 1.98%; the preferred 10% margin is not achieved across all seeds. Both functional regressions and synthesis passed. One standard grade-8 job was still pending at this checkpoint. Use `ECP5_SPEED=8 ECP5_PROGRAMMABLE_MFM=true sh run_ecp5.sh` for evaluation. This is unconstrained fabric timing, not board-level timing or electrical qualification. Default write capability is unchanged.
