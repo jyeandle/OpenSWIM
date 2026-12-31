@@ -116,6 +116,13 @@ begin
  prev<=2; nxt<=2; request<='1'; step; request<='0';
  for i in 2 to 58 loop step; assert pulse='0' and fault='0' severity failure; end loop;
  step; assert pulse='1' and fault='0' report "normal offset history mismatch" severity failure;
+ -- Reset immediately after first descriptor capture, before history commit.
+ action<='0'; step; action<='1'; first<='1'; step;
+ request<='1'; step; request<='0'; rst<='1'; step;
+ assert pulse='0' and fault='0' severity failure;
+ late_normal<=x"00"; early_normal<=x"00"; rst<='0'; step;
+ request<='1'; step; request<='0'; first<='0';
+ step; assert pulse='1' and fault='0' report "reset leaked deferred history" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
