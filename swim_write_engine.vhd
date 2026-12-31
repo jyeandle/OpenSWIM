@@ -62,7 +62,7 @@ begin
  -- Capture the first anchor at acceptance; all descriptors are registered.
  ready<=sched_ready and params_ok and interval_ok and not pending;
  accept<=request and ready;
- capture_anchor<=accept and first;
+ capture_anchor<=request and sched_ready and not pending and first and active and not rst;
  sched_request<=pending;
  sched_spacing<=saved_spacing;
  sched_width<=saved_width;
