@@ -27,6 +27,7 @@ begin
  process(clk)
  variable a : natural range 0 to 807;
  variable r : natural range 0 to 255;
+ variable difference : signed(10 downto 0);
  begin
  if rising_edge(clk) then
  missed<='0';
@@ -47,8 +48,10 @@ begin
  end if;
  if request='1' and pending='0' then
  if anchored='0' then a:=0; age_next<=1; end if;
- if spacing<=a then missed<='1';
- else countdown<=spacing-a; pending<='1'; anchored<='1'; queued_width<=width_ticks; end if;
+ -- Share one bounded subtraction for expiry and countdown loading.
+ difference:=to_signed(spacing,11)-to_signed(a,11);
+ if difference<=0 then missed<='1';
+ else countdown<=to_integer(unsigned(difference(9 downto 0))); pending<='1'; anchored<='1'; queued_width<=width_ticks; end if;
  end if;
  age<=a; remaining<=r;
  end if;
