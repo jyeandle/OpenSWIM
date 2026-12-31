@@ -38,6 +38,19 @@ begin
  assert oe='0' report "write transaction drove host bus" severity failure;
  end loop;
  end loop;
+ -- Characterize half-cycle pulses: exactly eight of sixteen phases
+ -- intersect a rising sample edge in this ideal digital model.
+ for phase in 0 to 15 loop
+ wait until rising_edge(clk); wait for T*(2*phase+1)/32;
+ before:=count;
+ dev<='0'; wait for T/2; dev<='1';
+ wait for 6*T;
+ if phase<8 then
+ assert count=before report "unexpected subcycle capture" severity failure;
+ else
+ assert count=before+1 report "expected subcycle capture missing" severity failure;
+ end if;
+ end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
