@@ -32,6 +32,18 @@ begin
  request<='1'; step; request<='0'; first<='0';
  for i in 1 to 14 loop step; assert pulse='0' severity failure; end loop;
  step; assert pulse='1' and fault='0' severity failure;
+ -- Reset while a descriptor is buffered, independently of ACTION.
+ request<='1'; step; request<='0'; rst<='1'; step;
+ assert pulse='0' and ready='0' and idle='1' severity failure;
+ rst<='0'; action<='0'; step;
+ -- A delayed request at the next deadline must fault, not emit a pulse.
+ action<='1'; first<='1'; step;
+ request<='1'; step; request<='0'; first<='0';
+ for i in 1 to 15 loop step; end loop;
+ assert pulse='1' severity failure;
+ for i in 1 to 61 loop step; end loop;
+ request<='1'; step; request<='0'; step;
+ assert fault='1' and pulse='0' report "buffered deadline miss not inhibited" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
