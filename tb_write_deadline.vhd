@@ -120,6 +120,24 @@ begin
  rst<='1'; step; rst<='0'; spacing<=1; request<='1'; step; request<='0';
  assert pulse='0' and missed='0' severity failure;
  step; assert pulse='1' and missed='0' severity failure;
+ -- Two fabric cycles of descriptor processing after a previous transition.
+ for interval in 3 to 8 loop
+ for stalled in 0 to 1 loop
+ action<='0'; step;
+ action<='1'; tick<='1'; spacing<=interval; width_ticks<=1;
+ request<='1'; step; request<='0';
+ for i in 1 to interval loop step; end loop;
+ assert pulse='1' and missed='0' severity failure;
+ if stalled=1 then tick<='0'; end if;
+ step;
+ tick<='1'; request<='1'; step; request<='0';
+ assert pulse='0' and missed='0' severity failure;
+ for i in 3-stalled to interval-1 loop
+ step; assert pulse='0' and missed='0' severity failure;
+ end loop;
+ step; assert pulse='1' and missed='0' report "two-stage descriptor shifted deadline" severity failure;
+ end loop;
+ end loop;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
