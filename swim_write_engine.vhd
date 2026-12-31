@@ -27,12 +27,14 @@ begin
  if first='1' then nominal<=1;
  elsif is_x(time0 & time1) then nominal<=0;
  else
- a:=resize(unsigned(time0),10)+4;
- b:=resize(unsigned(time1),10)+4;
+ a:=resize(unsigned(time0),10);
+ b:=resize(unsigned(time1),10);
+ -- Fold the fixed timing biases into each branch, rather than
+ -- adding four to both operands before combining them.
  case previous_cells is
- when 2 => nominal<=to_integer(b);
- when 3 => nominal<=to_integer(b+a);
- when 4 => nominal<=to_integer(b+shift_left(a,1));
+ when 2 => nominal<=to_integer(b+4);
+ when 3 => nominal<=to_integer(b+a+8);
+ when 4 => nominal<=to_integer(b+shift_left(a,1)+12);
  end case;
  end if;
  end process;
