@@ -55,8 +55,9 @@ begin
  end if;
  -- Modular identity: d-t = spacing-elapsed. Compare the modular
  -- elapsed value against the two boundaries of the valid half range.
- if spacing=0 or (elapsed>=to_unsigned(spacing,COUNTER_BITS) and
- elapsed<= (shift_left(to_unsigned(1,COUNTER_BITS),COUNTER_BITS-1)+to_unsigned(spacing,COUNTER_BITS))) then missed<='1';
+ if spacing=0 or
+ (elapsed(COUNTER_BITS-1)='0' and elapsed(COUNTER_BITS-2 downto 0)>=to_unsigned(spacing,COUNTER_BITS-1)) or
+ (elapsed(COUNTER_BITS-1)='1' and elapsed(COUNTER_BITS-2 downto 0)<=to_unsigned(spacing,COUNTER_BITS-1)) then missed<='1';
  else deadline<=d; anchor<=d; anchored<='1'; pending<='1'; queued_width<=width_ticks; end if;
  end if;
  remaining<=r; age<=a;
