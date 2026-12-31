@@ -1,0 +1,49 @@
+library ieee;
+use ieee.std_logic_1164.all;
+entity tb_host_q3 is end;
+architecture test of tb_host_q3 is
+ constant T : time := 10416666 fs;
+ signal clk : std_logic := '0';
+ signal rst_n, dev : std_logic := '1';
+ signal q3, en : std_logic := '0';
+ signal din, wd : std_logic_vector(7 downto 0) := x"00";
+ signal access_s, wr : std_logic;
+ signal count : natural := 0;
+ signal expected : std_logic_vector(7 downto 0) := x"00";
+begin
+ clk<=not clk after T/2;
+ dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>rst_n,dev_n=>dev,ism_selected=>'0',address=>x"1",data_in=>din,read_data=>x"00",data_out=>open,write_data=>wd,data_oe=>open,access_strobe=>access_s,write_strobe=>wr,access_address=>open,q3=>q3,q3_capture_enable=>en);
+ process(clk) begin
+ if rising_edge(clk) and access_s='1' then
+ assert wr='1' and wd=expected report "Q3 capture or fallback mismatch" severity failure;
+ count<=count+1;
+ end if;
+ end process;
+ process
+ variable before : natural;
+ begin
+ rst_n<='0'; wait for 3*T; rst_n<='1'; wait for 520 ns;
+ for phase in 0 to 15 loop
+ for mode in 0 to 2 loop
+ wait until rising_edge(clk); wait for T*(2*phase+1)/32;
+ before:=count;
+ if mode=2 then en<='0'; else en<='1'; end if;
+ if mode=0 then expected<=x"A5"; else expected<=x"5A"; end if;
+ q3<='0'; din<=x"A5"; wait for 40 ns;
+ dev<='0'; wait for 80 ns;
+ if mode/=1 then q3<='1'; end if;
+ wait for 20 ns; din<=x"5A"; wait for 40 ns;
+ dev<='1'; wait for 220 ns; q3<='0'; wait for 520 ns;
+ assert count=before+1 report "Q3 transaction missing or duplicated" severity failure;
+ end loop;
+ end loop;
+ before:=count; en<='1'; din<=x"A5"; dev<='0'; wait for 80 ns;
+ q3<='1'; wait for 20 ns; rst_n<='0'; dev<='1'; q3<='0';
+ wait for 3*T; rst_n<='1'; wait for 520 ns;
+ assert count=before report "reset emitted aborted transaction" severity failure;
+ expected<=x"5A"; din<=x"5A"; wait for 40 ns; dev<='0'; wait for 100 ns;
+ dev<='1'; wait for 520 ns;
+ assert count=before+1 report "post-reset fallback missing" severity failure;
+ report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ end process;
+end;
