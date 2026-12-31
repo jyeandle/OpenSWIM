@@ -12,8 +12,8 @@ begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(CLK_HZ=>100000000, PROGRAMMABLE_MFM=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism);
- assert reset_n/='1' or (wr='0' and wp='0') report "default write protection violated" severity failure;
+ dut: entity work.swim_top generic map(ALLOW_WRITE=>false, CLK_HZ=>100000000, PROGRAMMABLE_MFM=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism);
+ assert reset_n/='1' or (wr='0' and wp='0') report "explicit read-only protection violated" severity failure;
  process
  type bytes is array(0 to 15) of std_logic_vector(7 downto 0);
  constant fixture: bytes := (x"18",x"41",x"2E",x"2E",x"18",x"18",x"1B",x"1B",x"2F",x"2F",x"19",x"19",x"97",x"1B",x"57",x"3B");
