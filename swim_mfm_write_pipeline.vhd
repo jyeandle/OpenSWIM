@@ -17,7 +17,7 @@ begin
  done<=drained and empty and active and not rst;
  adapter: entity work.swim_mfm_lookahead generic map(EMIT_ANCHOR=>true)
  port map(clk,rst,active,byte_valid,mark,finish,data_in,br,pr,pv,a,b,drained,af,first);
- engine: entity work.swim_write_engine
+ engine: entity work.swim_write_engine generic map(REGISTER_INTERVAL=>true)
  port map(clk,rst,active,tick,pv,late_normal,time0,early_normal,time1,a,b,width_ticks,pr,pulse,ef,empty,first);
  process(clk) begin
  if rising_edge(clk) then
