@@ -18,7 +18,8 @@ entity swim_top is
  ism_head_select : out std_logic := '0';
  ism_drive35_select : out std_logic := '0';
  q3_hdsel_out : out std_logic := '0';
- q3_hdsel_oe : out std_logic := '0');
+ q3_hdsel_oe : out std_logic := '0';
+ drive35_n : out std_logic := '1');
 end;
 architecture rtl of swim_top is
  signal rst, ism, old_ism, enter_ism, exit_ism, ft, access_s, write_s : std_logic;
@@ -43,6 +44,8 @@ begin
  ism_head_select <= sm(5) and ism and reset_n;
  -- Logical setup bit candidate; physical 3.5SEL polarity and IWM behavior unverified.
  ism_drive35_select <= setup(1) and ism and reset_n;
+ -- Candidate active-low adapter signal; original IWM behavior unverified.
+ drive35_n <= not ism_drive35_select;
  -- Provisional multifunction output; Q3 input capture is not implemented.
  q3_hdsel_oe <= setup(0) and ism and reset_n;
  q3_hdsel_out <= sm(5) and setup(0) and ism and reset_n;
