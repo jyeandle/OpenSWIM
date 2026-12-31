@@ -64,6 +64,30 @@ begin
  assert ready='0' severity failure;
  dev<='1'; wait for 50 ns; rst<='1'; wait for 50 ns;
  assert poe="0000" and qoe='1' and hoe='1' and wr='0' and wd='0' report "ISM reset recovery" severity failure;
+ -- Repeated sub-cycle faults must restart the release pipeline.
+ dev<='1';
+ for trial in 1 to 4 loop
+ wait until falling_edge(clk); wait for 1 ns;
+ run_ok<='0'; wait for 1 ns; disabled;
+ assert ready='1' report "fault changed wrapper readiness" severity failure;
+ run_ok<='1'; wait for 1 ns; disabled;
+ for i in 1 to 3 loop
+ wait until rising_edge(clk); wait for 1 ns;
+ if i<3 then disabled;
+ else assert foe='0' and poe="0000" and qoe='1' and wr='0' and wd='0'
+ report "repeated fault recovery" severity failure; end if;
+ end loop;
+ end loop;
+ -- Interrupt recovery after one clock; release must restart from zero.
+ run_ok<='0'; wait for 1 ns; disabled;
+ run_ok<='1'; wait until rising_edge(clk); wait for 1 ns; disabled;
+ run_ok<='0'; wait for 1 ns; disabled;
+ run_ok<='1';
+ for i in 1 to 3 loop
+ wait until rising_edge(clk); wait for 1 ns;
+ if i<3 then disabled;
+ else assert foe='0' and wr='0' and wd='0' report "restart recovery" severity failure; end if;
+ end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
