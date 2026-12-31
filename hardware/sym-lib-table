@@ -1,0 +1,3 @@
+(sym_lib_table
+ (lib (name "OpenSWIM_power_candidate")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_power_candidate.lib")(options "")(descr "Unverified candidate regulator symbols"))
+)
