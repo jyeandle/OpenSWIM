@@ -29,3 +29,4 @@ tb_crc_abort
 tb_mfm_sector
 tb_mfm_sector_tx
 tb_programmable_sector
+tb_gcr_stream
