@@ -165,8 +165,8 @@ begin
  if cycle=2 then request<='1'; else request<='0'; end if;
  step;
  if phase=1 then
- if cycle>=2 then assert missed='1' and pulse='0' report "late phase not inhibited" severity failure;
- else assert pulse='0' severity failure; end if;
+ if cycle=2 then assert missed='1' and pulse='0' report "late phase not inhibited" severity failure;
+ else assert pulse='0' and missed='0' report "late phase notification or pulse persisted" severity failure; end if;
  elsif cycle=phase then
  assert pulse='1' and missed='0' report "phase sweep shifted deadline" severity failure;
  elsif cycle<phase then
