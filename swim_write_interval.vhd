@@ -1,5 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 -- Converts nominal intervals and absolute offsets to relative pulse spacing.
 -- This is a reference interface, not a physical pulse scheduler.
 entity swim_write_interval is
@@ -11,11 +12,12 @@ entity swim_write_interval is
 end;
 architecture rtl of swim_write_interval is
  signal previous_offset : natural range 0 to 30 := 0;
- signal delta : integer range -30 to 807;
+ -- Signed 11 bits cover the full -30 to +807 tick range.
+ signal delta : signed(10 downto 0);
 begin
- delta <= nominal + offset_ticks - previous_offset;
+ delta <= to_signed(nominal,11) + to_signed(offset_ticks,11) - to_signed(previous_offset,11);
  valid <= '1' when delta>0 and action='1' and rst='0' else '0';
- spacing <= delta when delta>0 else 0;
+ spacing <= to_integer(delta) when delta>0 else 0;
  process(clk)
  begin
  if rising_edge(clk) then
