@@ -11,14 +11,17 @@ trap 'rm -rf "$work"' EXIT
 printf 'test,status\n' > "$logs/summary.csv"
 ghdl --version > "$logs/version.log"
 cat "$logs/version.log"
-if ! (while IFS= read -r f; do ghdl -a --std=08 --workdir="$work" "$src/$f" || exit 1; done < rtl.f) > "$logs/analysis.log" 2>&1; then
+echo "OpenSWIM 0.49 diagnostic runner: debug analysis and warning backtraces"
+sha256sum "$src/run_tests.sh"
+if ! (while IFS= read -r f; do ghdl -a -g --std=08 --workdir="$work" "$src/$f" || exit 1; done < rtl.f) > "$logs/analysis.log" 2>&1; then
  cat "$logs/analysis.log"; exit 1
 fi
 failed=0
 while IFS= read -r tb; do
  echo "=== $tb ==="
+ echo "ghdl -r --std=08 $tb --assert-level=error --backtrace-severity=warning --stop-time=10ms"
  status=PASS
- if ! (cd "$work" && ghdl -a --std=08 --workdir="$work" "$src/$tb.vhd" && ghdl -e --std=08 --workdir="$work" "$tb" && ghdl -r --std=08 --workdir="$work" "$tb" --assert-level=error --backtrace-severity=warning --stop-time=10ms) > "$logs/$tb.log" 2>&1; then
+ if ! (cd "$work" && ghdl -a -g --std=08 --workdir="$work" "$src/$tb.vhd" && ghdl -e --std=08 --workdir="$work" "$tb" && ghdl -r --std=08 --workdir="$work" "$tb" --assert-level=error --backtrace-severity=warning --stop-time=10ms) > "$logs/$tb.log" 2>&1; then
   status=FAIL
  elif ! grep -q REGRESSION_PASS "$logs/$tb.log"; then
   status=INCOMPLETE
