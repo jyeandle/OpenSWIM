@@ -13,6 +13,7 @@ entity swim_write_engine is
       first : in std_logic := '0');
 end;
 architecture rtl of swim_write_engine is
+ signal base_ticks, short_ticks : natural range 4 to 259;
  signal unused_spacing,nominal : natural range 0 to 777;
  signal offset_ticks : natural range 0 to 30;
  signal spacing : natural range 0 to 807;
@@ -21,7 +22,12 @@ begin
  active <= action and not failed and not missed;
  decoder: entity work.swim_write_timing port map(late_normal,time0,early_normal,time1,previous_cells,next_cells,unused_spacing,offset_ticks,params_ok);
  -- Incoming interval, not the lookahead interval, determines this deadline.
- nominal <= 1 when first='1' else 0 when is_x(time0 & time1) else to_integer(unsigned(time1))+4+(previous_cells-2)*(to_integer(unsigned(time0))+4);
+ base_ticks <= 4 when is_x(time1) else to_integer(unsigned(time1))+4;
+ short_ticks <= 4 when is_x(time0) else to_integer(unsigned(time0))+4;
+ nominal <= 1 when first='1' else 0 when is_x(time0 & time1) else
+            base_ticks when previous_cells=2 else
+            base_ticks+short_ticks when previous_cells=3 else
+            base_ticks+2*short_ticks;
  ready <= sched_ready and params_ok and interval_ok;
  accept <= request and sched_ready and params_ok and interval_ok;
  converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing,interval_ok);
