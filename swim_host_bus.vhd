@@ -1,6 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
--- Provisional oversampled /DEV interface. No Q3 capture support yet.
+-- Provisional oversampled /DEV interface. Optional sampled Q3 capture; physical edge timing not qualified.
 entity swim_host_bus is
  port(clk, reset_n, dev_n, ism_selected : in std_logic;
       address : in std_logic_vector(3 downto 0);
@@ -10,7 +10,9 @@ entity swim_host_bus is
       access_address : out std_logic_vector(3 downto 0);
       capture_d7 : in std_logic := '0';
       rx_token : in std_logic_vector(32 downto 0) := (others=>'0');
-      completed_token : out std_logic_vector(32 downto 0) := (others=>'0'));
+      completed_token : out std_logic_vector(32 downto 0) := (others=>'0');
+      q3 : in std_logic := '0';
+      q3_capture_enable : in std_logic := '0');
 end;
 architecture rtl of swim_host_bus is
  signal d1,d2,prev : std_logic := '1';
@@ -22,6 +24,10 @@ architecture rtl of swim_host_bus is
  signal wr : std_logic := '0';
  signal sampled : std_logic_vector(7 downto 0) := (others=>'0');
  signal held_d7, captured : std_logic := '0';
+ signal q3_prev, q3_seen : std_logic := '0';
+ signal q3_data : std_logic_vector(7 downto 0) := (others=>'0');
+ signal q3_valid1,q3_valid2 : std_logic := '0';
+ signal q3_data1,q3_data2 : std_logic_vector(7 downto 0) := (others=>'0');
 begin
  data_out <= held_d7 & read_data(6 downto 0) when captured='1' and dev_n='0' else read_data;
  data_oe <= '1' when reset_n='1' and dev_n='0' and
@@ -29,6 +35,8 @@ begin
  (ism_selected='0' and address(0)='0')) else '0';
  process(clk,reset_n) begin
  if reset_n='0' then
+ q3_prev<='0'; q3_seen<='0'; q3_data<=(others=>'0');
+ q3_valid1<='0'; q3_valid2<='0'; q3_data1<=(others=>'0'); q3_data2<=(others=>'0');
  d1<='1'; d2<='1'; prev<='1'; a<=(others=>'0'); wr<='0';
  held_d7<='0'; captured<='0';
  token1<=(others=>'0'); token2<=(others=>'0'); token_active<=(others=>'0'); completed_token<=(others=>'0');
@@ -38,6 +46,16 @@ begin
  access_address<=(others=>'0'); write_data<=(others=>'0');
  elsif rising_edge(clk) then
  d1<=dev_n; d2<=d1; prev<=d2;
+ q3_prev<=q3;
+ if dev_n='0' then
+   if d1='1' then q3_seen<='0'; end if;
+   if q3_capture_enable='1' and q3='1' and q3_prev='0' then
+     q3_seen<='1'; q3_data<=data_in;
+   end if;
+ elsif d1='0' then
+   q3_valid1<=q3_seen; q3_data1<=q3_data;
+ end if;
+ q3_valid2<=q3_valid1; q3_data2<=q3_data1;
  -- Pipeline transaction metadata alongside the sampled select.
  if dev_n='0' and d1='1' then
  token1<=rx_token;
@@ -59,7 +77,8 @@ begin
  if d2='0' then sampled<=sample2; end if;
  if prev='0' and d2='1' then
  completed_token<=token_active;
- access_address<=a; write_data<=sampled;
+ access_address<=a;
+ if q3_valid2='1' then write_data<=q3_data2; else write_data<=sampled; end if;
  access_strobe<='1'; write_strobe<=wr;
  end if;
  end if;
