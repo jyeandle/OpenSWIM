@@ -1,0 +1,9 @@
+run_ok,qualified_physical_arm,core_wrreq,logical_write_permit,candidate_active_low_wrreq
+0,0,0,0,1
+0,0,1,0,1
+0,1,0,0,1
+0,1,1,0,1
+1,0,0,0,1
+1,0,1,0,1
+1,1,0,0,1
+1,1,1,1,0
