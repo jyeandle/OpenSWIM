@@ -30,6 +30,9 @@ architecture rtl of swim_write_engine is
  signal offset_q : natural range 0 to 30 := 0;
  signal params_q : std_logic := '0';
  signal qualified : std_logic;
+ signal history : natural range 0 to 30 := 0;
+ signal correction_q : signed(5 downto 0) := (others=>'0');
+ signal delta_q : signed(10 downto 0);
 begin
  active <= action and not failed and not missed;
  decoder: entity work.swim_write_timing port map(late_normal,time0,early_normal,time1,previous_cells,next_cells,unused_spacing,offset_raw,params_raw);
@@ -73,12 +76,28 @@ begin
  if rst='1' or active='0' or accept='1' or request='0' then prepared<='0'; computed<='0';
  elsif REGISTER_INTERVAL and prepared='0' and first='0' then
  nominal_q<=nominal_raw; offset_q<=offset_raw; params_q<=params_raw; prepared<='1';
+ correction_q<=to_signed(offset_raw,6)-to_signed(history,6);
  elsif REGISTER_INTERVAL and prepared='1' and computed='0' and first='0' then
  spacing_q<=spacing_raw; interval_q<=interval_raw; computed<='1';
  end if;
  end if;
  end process;
+ legacy: if not REGISTER_INTERVAL generate
  converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing_raw,interval_raw);
+ end generate;
+ registered_path: if REGISTER_INTERVAL generate
+ delta_q<=to_signed(nominal_q,11)+resize(correction_q,11);
+ spacing_raw<=to_integer(delta_q) when delta_q>0 else 0;
+ interval_raw<='1' when delta_q>0 and active='1' and rst='0' else '0';
+ process(clk) begin
+ if rising_edge(clk) then
+ if rst='1' or active='0' then history<=0;
+ elsif accept='1' then
+ if first='1' then history<=anchor_offset; else history<=offset_q; end if;
+ end if;
+ end if;
+ end process;
+ end generate;
  scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,accept,spacing,width_ticks,sched_ready,pulse,missed,idle);
  fault <= failed or missed;
  process(clk) begin
