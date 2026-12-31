@@ -1,0 +1,166 @@
+EESchema Schematic File Version 4
+EELAYER 29 0
+EELAYER END
+$Descr A3 16535 11693
+encoding utf-8
+Sheet 1 1
+Title "Original SWIM socket candidate"
+Rev "0.199"
+Comment1 "Unverified pinout; do not connect to host"
+$EndDescr
+$Comp
+L OpenSWIM_socket:SWIM_SOCKET_CANDIDATE J2
+U 1 1 66230001
+P 8000 5000
+F 0 "J2" H 8000 2500 50 0000 C CNN
+F 1 "SWIM_PLCC44_CANDIDATE" H 8000 2600 50 0000 C CNN
+ 1 8000 5000
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	6800 2900 5200 2900
+Text Label 5200 2900 0 50 ~ 0
+GND
+Wire Wire Line
+	6800 3500 5200 3500
+Text Label 5200 3500 0 50 ~ 0
+HOST_D0
+Wire Wire Line
+	6800 3700 5200 3700
+Text Label 5200 3700 0 50 ~ 0
+HOST_D1
+Wire Wire Line
+	6800 4300 5200 4300
+Text Label 5200 4300 0 50 ~ 0
+HOST_D2
+Wire Wire Line
+	6800 4500 5200 4500
+Text Label 5200 4500 0 50 ~ 0
+HOST_D3
+Wire Wire Line
+	6800 4700 5200 4700
+Text Label 5200 4700 0 50 ~ 0
+HOST_MOTOR_N
+Wire Wire Line
+	6800 4900 5200 4900
+Text Label 5200 4900 0 50 ~ 0
+5V_HOST
+Wire Wire Line
+	6800 5100 5200 5100
+Text Label 5200 5100 0 50 ~ 0
+GND
+Wire Wire Line
+	6800 5300 5200 5300
+Text Label 5200 5300 0 50 ~ 0
+HOST_D4
+Wire Wire Line
+	6800 5500 5200 5500
+Text Label 5200 5500 0 50 ~ 0
+HOST_D5
+Wire Wire Line
+	6800 5700 5200 5700
+Text Label 5200 5700 0 50 ~ 0
+HOST_D6
+Wire Wire Line
+	6800 5900 5200 5900
+Text Label 5200 5900 0 50 ~ 0
+HOST_DRIVE35_N
+Wire Wire Line
+	6800 6300 5200 6300
+Text Label 5200 6300 0 50 ~ 0
+HOST_D7
+Wire Wire Line
+	6800 6500 5200 6500
+Text Label 5200 6500 0 50 ~ 0
+HOST_DRIVE2_N
+Wire Wire Line
+	6800 6700 5200 6700
+Text Label 5200 6700 0 50 ~ 0
+HOST_DRIVE1_N
+Wire Wire Line
+	6800 6900 5200 6900
+Text Label 5200 6900 0 50 ~ 0
+HOST_SENSE
+Wire Wire Line
+	6800 7100 5200 7100
+Text Label 5200 7100 0 50 ~ 0
+5V_HOST
+Wire Wire Line
+	9200 2900 10800 2900
+Text Label 10800 2900 0 50 ~ 0
+GND
+Wire Wire Line
+	9200 3100 10800 3100
+Text Label 10800 3100 0 50 ~ 0
+HOST_RDDATA_N
+Wire Wire Line
+	9200 3300 10800 3300
+Text Label 10800 3300 0 50 ~ 0
+HOST_HOST_RESET_N
+Wire Wire Line
+	9200 3500 10800 3500
+Text Label 10800 3500 0 50 ~ 0
+HOST_FCLK
+Wire Wire Line
+	9200 3700 10800 3700
+Text Label 10800 3700 0 50 ~ 0
+HOST_Q3
+Wire Wire Line
+	9200 4300 10800 4300
+Text Label 10800 4300 0 50 ~ 0
+5V_HOST
+Wire Wire Line
+	9200 4500 10800 4500
+Text Label 10800 4500 0 50 ~ 0
+HOST_PHASE3
+Wire Wire Line
+	9200 4700 10800 4700
+Text Label 10800 4700 0 50 ~ 0
+HOST_PHASE1
+Wire Wire Line
+	9200 4900 10800 4900
+Text Label 10800 4900 0 50 ~ 0
+HOST_DAT1BYTE
+Wire Wire Line
+	9200 5100 10800 5100
+Text Label 10800 5100 0 50 ~ 0
+GND
+Wire Wire Line
+	9200 5300 10800 5300
+Text Label 10800 5300 0 50 ~ 0
+HOST_PHASE0
+Wire Wire Line
+	9200 5500 10800 5500
+Text Label 10800 5500 0 50 ~ 0
+HOST_PHASE2
+Wire Wire Line
+	9200 5700 10800 5700
+Text Label 10800 5700 0 50 ~ 0
+HOST_ADDRESS0
+Wire Wire Line
+	9200 5900 10800 5900
+Text Label 10800 5900 0 50 ~ 0
+HOST_HDSEL
+Wire Wire Line
+	9200 6300 10800 6300
+Text Label 10800 6300 0 50 ~ 0
+HOST_ADDRESS1
+Wire Wire Line
+	9200 6500 10800 6500
+Text Label 10800 6500 0 50 ~ 0
+HOST_ADDRESS2
+Wire Wire Line
+	9200 6700 10800 6700
+Text Label 10800 6700 0 50 ~ 0
+HOST_ADDRESS3
+Wire Wire Line
+	9200 6900 10800 6900
+Text Label 10800 6900 0 50 ~ 0
+HOST_DEV_N
+Wire Wire Line
+	9200 7100 10800 7100
+Text Label 10800 7100 0 50 ~ 0
+5V_HOST
+Text Notes 2000 9000 0 60 ~ 0
+Pins 2 and 3 unwired; verify host inactive write bias before connection. Six candidate NC pins unresolved.
+$EndSCHEMATC

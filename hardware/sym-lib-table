@@ -9,4 +9,5 @@
  (lib (name "OpenSWIM_oscillator")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_oscillator.lib")(options "")(descr "Oscillator candidate"))
  (lib (name "OpenSWIM_request_rx")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_request_rx.lib")(options "")(descr "Request and RX candidate"))
  (lib (name "OpenSWIM_fpga_integrated")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_fpga_integrated.lib")(options "")(descr "Integrated FPGA candidate"))
+ (lib (name "OpenSWIM_socket")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_socket.lib")(options "")(descr "Original socket candidate"))
 )
