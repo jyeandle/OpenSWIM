@@ -69,6 +69,15 @@ begin
  step; assert pulse='0' and fault='0' severity failure;
  step; assert pulse='0' and fault='0' severity failure;
  tick<='1'; step; assert pulse='1' and fault='0' severity failure;
+ -- Invalid descriptor with nonzero offset, followed by reset without ACTION drop.
+ action<='0'; step; action<='1'; first<='1'; late_normal<=x"96"; early_normal<=x"57"; step;
+ request<='1'; step; request<='0';
+ assert fault='1' and pulse='0' severity failure;
+ rst<='1'; step; late_normal<=x"00"; early_normal<=x"00"; rst<='0'; step;
+ assert fault='0' and ready='1' and pulse='0' severity failure;
+ request<='1'; step; request<='0'; first<='0';
+ assert fault='0' and pulse='0' severity failure;
+ step; assert pulse='1' and fault='0' report "reset retained speculative offset" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
