@@ -11,7 +11,7 @@ architecture test of tb_default_write is
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
- clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
+ clk<=not clk after 5.208333 ns; fclk<=not fclk after 32 ns;
  dut: entity work.swim_top port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism);
 
  process
