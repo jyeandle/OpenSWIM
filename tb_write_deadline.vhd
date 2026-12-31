@@ -174,6 +174,21 @@ begin
  end if;
  end loop;
  end loop;
+ -- Maximum first-anchor deadline: exact arrival succeeds; stale arrival fails.
+ for delay in 806 to 808 loop
+ action<='0'; step;
+ action<='1'; tick<='1'; spacing<=807; width_ticks<=1;
+ capture_anchor<='1'; step; capture_anchor<='0';
+ for i in 1 to delay loop
+ step; assert pulse='0' and missed='0' severity failure;
+ end loop;
+ request<='1'; step; request<='0';
+ if delay=806 then
+ assert pulse='1' and missed='0' report "maximum exact first deadline rejected" severity failure;
+ else
+ assert pulse='0' and missed='1' report "stale maximum first deadline accepted" severity failure;
+ end if;
+ end loop;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
