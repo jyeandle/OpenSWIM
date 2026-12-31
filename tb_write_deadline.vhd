@@ -98,6 +98,18 @@ begin
  assert pulse='1' and missed='0' report "first anchor timing shifted" severity failure;
  end loop;
  end loop;
+ -- Submit the first descriptor while the effective tick is stalled.
+ for interval in 1 to 8 loop
+ action<='0'; step;
+ action<='1'; tick<='1'; spacing<=interval; width_ticks<=1;
+ capture_anchor<='1'; step; capture_anchor<='0';
+ tick<='0'; request<='1'; step; request<='0';
+ assert pulse='0' and missed='0' severity failure;
+ step; step; assert pulse='0' and missed='0' severity failure;
+ tick<='1';
+ for i in 1 to interval-1 loop step; assert pulse='0' and missed='0' severity failure; end loop;
+ step; assert pulse='1' and missed='0' report "stalled submission shifted first deadline" severity failure;
+ end loop;
  -- First descriptor submitted after its deadline must fail.
  action<='0'; step; action<='1'; spacing<=1;
  capture_anchor<='1'; step; capture_anchor<='0'; step;
