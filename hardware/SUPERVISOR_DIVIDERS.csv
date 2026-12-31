@@ -1,0 +1,5 @@
+channel,rail,nominal_v,target_trip_v,upper_kohm,lower_kohm,nominal_calculated_trip_v,status
+1,1V1,1.1,1.045,16.2,10,1.048,illustrative_not_qualified
+2,2V5,2.5,2.375,49.9,10,2.396,illustrative_not_qualified
+3,3V3,3.3,3.135,68.1,10,3.124,illustrative_not_qualified
+4,5V_HOST,5,,,,,window_design_pending
