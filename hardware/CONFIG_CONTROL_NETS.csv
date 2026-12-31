@@ -1,0 +1,11 @@
+signal,fpga_ball,net,connection_status
+TCK,T10,JTAG_TCK,candidate
+TMS,T11,JTAG_TMS,candidate
+TDI,R11,JTAG_TDI,candidate
+TDO,M10,JTAG_TDO,candidate
+PROGRAMN,R9,PROGRAM_N,driver_pending
+INITN,T9,INIT_N,bias_pending
+DONE,P9,CONFIG_DONE,bias_pending
+CFG0,N10,CFG0,strap_pending
+CFG1,P10,CFG1,strap_pending
+CFG2,R10,CFG2,strap_pending
