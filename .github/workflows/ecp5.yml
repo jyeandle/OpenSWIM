@@ -7,9 +7,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        speed: [6, 7, 8]
         seed: [1, 2, 3, 4, 5]
         programmable: ['false', 'true']
     env:
+      ECP5_SPEED: ${{ matrix.speed }}
       ECP5_SEED: ${{ matrix.seed }}
       ECP5_PROGRAMMABLE_MFM: ${{ matrix.programmable }}
     runs-on: ubuntu-24.04
@@ -31,7 +33,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ecp5-evaluation-mfm-${{ matrix.programmable }}-seed-${{ matrix.seed }}
+          name: ecp5-evaluation-speed-${{ matrix.speed }}-mfm-${{ matrix.programmable }}-seed-${{ matrix.seed }}
           path: |
             ecp5.log
             ecp5-results/
