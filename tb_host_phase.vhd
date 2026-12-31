@@ -1,0 +1,40 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity tb_host_phase is end;
+architecture test of tb_host_phase is
+ constant T : time := 10416666 fs;
+ signal clk : std_logic := '0';
+ signal rst_n, dev : std_logic := '1';
+ signal addr, completed : std_logic_vector(3 downto 0) := x"1";
+ signal din, wd : std_logic_vector(7 downto 0) := x"A5";
+ signal access_s, wr, oe : std_logic;
+ signal count : natural := 0;
+begin
+ clk<=not clk after T/2;
+ dut: entity work.swim_host_bus port map(clk,rst_n,dev,'0',addr,din,x"00",open,wd,oe,access_s,wr,completed);
+ process(clk) begin
+ if rising_edge(clk) and access_s='1' then
+ assert completed=addr and wd=din and wr='1' report "host phase metadata mismatch" severity failure;
+ count<=count+1;
+ end if;
+ end process;
+ process
+ variable before : natural;
+ begin
+ rst_n<='0'; wait for 3*T; rst_n<='1'; wait for 3*T;
+ for width in 1 to 4 loop
+ for phase in 0 to 15 loop
+ wait until rising_edge(clk); wait for T*(2*phase+1)/32;
+ before:=count;
+ din<=std_logic_vector(to_unsigned(width*16+phase,8));
+ wait for 2*T;
+ dev<='0'; wait for width*T; dev<='1';
+ wait for 6*T;
+ assert count=before+1 report "host phase transaction missing or duplicated" severity failure;
+ assert oe='0' report "write transaction drove host bus" severity failure;
+ end loop;
+ end loop;
+ report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ end process;
+end;
