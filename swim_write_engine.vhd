@@ -68,7 +68,7 @@ begin
  ready<=sched_ready and not pending when REGISTER_VALIDATION else
         sched_ready and params_ok and interval_ok and not pending;
  capture<=request and ready;
- accept<=capture and params_ok and interval_ok;
+ accept<=capture when REGISTER_VALIDATION else capture and params_ok and interval_ok;
  validation_fault<=pending and not saved_valid when REGISTER_VALIDATION else '0';
  capture_anchor<=request and sched_ready and not pending and first and active and not rst;
  sched_request<=pending and saved_valid when REGISTER_VALIDATION else pending;
@@ -87,7 +87,7 @@ begin
  end if;
  end process;
  end generate;
- converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing,interval_ok);
+ converter: entity work.swim_write_interval generic map(SPECULATIVE_OFFSET=>REGISTER_VALIDATION) port map(clk,rst,active,accept,nominal,offset_ticks,spacing,interval_ok);
  scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,sched_request,sched_spacing,sched_width,sched_ready,pulse,missed,sched_idle,capture_anchor);
  fault <= failed or missed or validation_fault;
  process(clk) begin
