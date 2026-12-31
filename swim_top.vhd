@@ -92,7 +92,8 @@ begin
  -- Internal diagnostics are not equivalent to documented physical error flags.
  errors<=(6=>collision, 0=>(pulse_collision or pu), 3=>pf, others=>'0');
  phases<=sp(3 downto 0) when EXPERIMENTAL_SHARED_PHASE or ism='1' else ip;
- phases_oe<=sp(7 downto 4) when ism='1' else "1111";
+ -- Experimental shared direction policy: preserve mask across mode changes.
+ phases_oe<=sp(7 downto 4) when EXPERIMENTAL_SHARED_PHASE or ism='1' else "1111";
  drive1<=sm(7) and sm(1) when ism='1' else d1;
  drive2<=sm(7) and sm(2) when ism='1' else d2;
  prog<=active and sm(4) and not gcr when PROGRAMMABLE_MFM else '0';
