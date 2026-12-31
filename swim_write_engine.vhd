@@ -4,7 +4,7 @@ use ieee.numeric_std.all;
 -- Experimental integration. Input describes a transition and its two adjacent intervals.
 -- Producer must hold inputs until ready; tick is already divided if required.
 entity swim_write_engine is
- generic(REGISTER_INTERVALS : boolean := false; BUFFER_DESCRIPTOR : boolean := false; REGISTER_VALIDATION : boolean := false; REGISTER_INPUT : boolean := false; PREPARE_FIRST : boolean := false);
+ generic(REGISTER_INTERVALS : boolean := false; BUFFER_DESCRIPTOR : boolean := false; REGISTER_VALIDATION : boolean := false; REGISTER_INPUT : boolean := false; PREPARE_FIRST : boolean := false; DEFER_HISTORY : boolean := false);
  port(clk,rst,action,tick,request : in std_logic;
       late_normal,time0,early_normal,time1 : in std_logic_vector(7 downto 0);
       previous_cells,next_cells : in natural range 2 to 4;
@@ -30,6 +30,10 @@ architecture rtl of swim_write_engine is
  signal input_offset : natural range 0 to 30 := 0;
  signal input_width : natural range 1 to 255 := 1;
  signal input_valid : std_logic := '0';
+ signal history_pending : std_logic := '0';
+ signal history_offset : natural range 0 to 30 := 0;
+ signal history_accept : std_logic;
+ signal history_input : natural range 0 to 30;
  signal conv_nominal : natural range 0 to 777;
  signal conv_offset : natural range 0 to 30;
  signal first_offset_calc,first_offset_saved : natural range 0 to 30 := 0;
@@ -40,6 +44,19 @@ begin
  assert not REGISTER_VALIDATION or BUFFER_DESCRIPTOR severity failure;
  assert not REGISTER_INPUT or REGISTER_VALIDATION severity failure;
  assert not PREPARE_FIRST or REGISTER_INPUT severity failure;
+ assert not DEFER_HISTORY or REGISTER_INPUT severity failure;
+ history_accept<=history_pending when DEFER_HISTORY else accept;
+ history_input<=history_offset when DEFER_HISTORY and history_pending='1' else conv_offset;
+ deferred: if DEFER_HISTORY generate
+ process(clk) begin
+ if rising_edge(clk) then
+ if rst='1' or active='0' then history_pending<='0';
+ else history_pending<=accept;
+ if accept='1' then history_offset<=conv_offset; end if;
+ end if;
+ end if;
+ end process;
+ end generate;
  prepared: if PREPARE_FIRST generate
  first_decoder: entity work.swim_write_timing port map(late_normal,time0,early_normal,time1,2,2,open,first_offset_calc,first_valid_calc);
  process(clk) begin
@@ -89,7 +106,7 @@ begin
  signal saved_width : natural range 1 to 255 := 1;
  begin
  -- Capture the first anchor at acceptance; all descriptors are registered.
- ready<=sched_ready and not pending and not input_pending when REGISTER_VALIDATION else
+ ready<=sched_ready and not pending and not input_pending and not history_pending when REGISTER_VALIDATION else
         sched_ready and params_ok and interval_ok and not pending;
  capture<=request and ready;
  accept<=(input_pending and input_valid and interval_ok) when REGISTER_INPUT and input_pending='1' else
@@ -125,7 +142,7 @@ begin
  end if;
  end process;
  end generate;
- converter: entity work.swim_write_interval port map(clk,rst,active,accept,conv_nominal,conv_offset,spacing,interval_ok);
+ converter: entity work.swim_write_interval generic map(SPECULATIVE_OFFSET=>DEFER_HISTORY) port map(clk,rst,active,history_accept,conv_nominal,history_input,spacing,interval_ok);
  scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,sched_request,sched_spacing,sched_width,sched_ready,pulse,missed,sched_idle,capture_anchor);
  fault <= failed or missed or validation_fault;
  process(clk) begin
