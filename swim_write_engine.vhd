@@ -4,7 +4,7 @@ use ieee.numeric_std.all;
 -- Experimental integration. Input describes a transition and its two adjacent intervals.
 -- Producer must hold inputs until ready; tick is already divided if required.
 entity swim_write_engine is
- generic(REGISTER_INTERVALS : boolean := false; BUFFER_DESCRIPTOR : boolean := false; REGISTER_VALIDATION : boolean := false);
+ generic(REGISTER_INTERVALS : boolean := false; BUFFER_DESCRIPTOR : boolean := false; REGISTER_VALIDATION : boolean := false; REGISTER_INPUT : boolean := false);
  port(clk,rst,action,tick,request : in std_logic;
       late_normal,time0,early_normal,time1 : in std_logic_vector(7 downto 0);
       previous_cells,next_cells : in natural range 2 to 4;
@@ -25,9 +25,19 @@ architecture rtl of swim_write_engine is
  signal validation_fault : std_logic := '0';
  signal capture_anchor : std_logic := '0';
  signal sched_width : natural range 1 to 255;
+ signal input_pending : std_logic := '0';
+ signal input_nominal : natural range 0 to 777 := 0;
+ signal input_offset : natural range 0 to 30 := 0;
+ signal input_width : natural range 1 to 255 := 1;
+ signal input_valid : std_logic := '0';
+ signal conv_nominal : natural range 0 to 777;
+ signal conv_offset : natural range 0 to 30;
  signal params_ok,interval_ok,sched_ready,accept,missed,failed,active : std_logic := '0';
 begin
  assert not REGISTER_VALIDATION or BUFFER_DESCRIPTOR severity failure;
+ assert not REGISTER_INPUT or REGISTER_VALIDATION severity failure;
+ conv_nominal<=input_nominal when REGISTER_INPUT and input_pending='1' else nominal;
+ conv_offset<=input_offset when REGISTER_INPUT and input_pending='1' else offset_ticks;
  active <= action and not failed and not missed and not validation_fault;
  decoder: entity work.swim_write_timing port map(late_normal,time0,early_normal,time1,previous_cells,next_cells,unused_spacing,offset_ticks,params_ok);
  -- Incoming interval, not the lookahead interval, determines this deadline.
@@ -65,29 +75,38 @@ begin
  signal saved_width : natural range 1 to 255 := 1;
  begin
  -- Capture the first anchor at acceptance; all descriptors are registered.
- ready<=sched_ready and not pending when REGISTER_VALIDATION else
+ ready<=sched_ready and not pending and not input_pending when REGISTER_VALIDATION else
         sched_ready and params_ok and interval_ok and not pending;
  capture<=request and ready;
- accept<=capture and params_ok and interval_ok;
+ accept<=(input_pending and input_valid and interval_ok) when REGISTER_INPUT and input_pending='1' else
+ capture and params_ok and interval_ok when not REGISTER_INPUT or first='1' else '0';
  validation_fault<=pending and not saved_valid when REGISTER_VALIDATION else '0';
  capture_anchor<=request and sched_ready and not pending and first and active and not rst;
  sched_request<=pending and saved_valid when REGISTER_VALIDATION else pending;
  sched_spacing<=saved_spacing;
  sched_width<=saved_width;
- idle<=sched_idle and not pending;
+ idle<=sched_idle and not pending and not input_pending;
  process(clk) begin
  if rising_edge(clk) then
- if rst='1' or active='0' then pending<='0';
+ if rst='1' or active='0' then pending<='0'; input_pending<='0';
  elsif pending='1' then
  if sched_ready='1' then pending<='0'; end if;
+ elsif input_pending='1' then
+ input_pending<='0'; pending<='1'; saved_spacing<=spacing; saved_width<=input_width;
+ saved_valid<=input_valid and interval_ok;
  elsif capture='1' then
+ if REGISTER_INPUT and first='0' then
+ input_pending<='1'; input_nominal<=nominal; input_offset<=offset_ticks;
+ input_width<=width_ticks; input_valid<=params_ok;
+ else
  pending<='1'; saved_spacing<=spacing; saved_width<=width_ticks;
  saved_valid<=params_ok and interval_ok;
  end if;
  end if;
+ end if;
  end process;
  end generate;
- converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing,interval_ok);
+ converter: entity work.swim_write_interval port map(clk,rst,active,accept,conv_nominal,conv_offset,spacing,interval_ok);
  scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,sched_request,sched_spacing,sched_width,sched_ready,pulse,missed,sched_idle,capture_anchor);
  fault <= failed or missed or validation_fault;
  process(clk) begin
