@@ -37,3 +37,4 @@ tb_mfm_flux_combined
 tb_default_write
 tb_buffered_write_engine
 tb_registered_validation
+tb_registered_input
