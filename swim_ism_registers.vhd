@@ -1,7 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 entity swim_ism_registers is
- generic(EXPERIMENTAL_PHASE_READBACK : boolean := false);
+ generic(EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false);
  port(clk, reset, selected, access_strobe, enter_ism : in std_logic;
  address : in std_logic_vector(3 downto 0);
  data_in : in std_logic_vector(7 downto 0);
@@ -58,6 +58,16 @@ begin
  if reset='1' then cfg<="000"; s<=x"00"; p<=x"F0"; e<=x"00";
  else
  v:=e;
+ -- In IWM mode, phase soft switches update the same output latch.
+ if EXPERIMENTAL_SHARED_PHASE and selected='0' and access_strobe='1' then
+ case address is
+ when x"0"|x"1"=>p(0)<=address(0);
+ when x"2"|x"3"=>p(1)<=address(0);
+ when x"4"|x"5"=>p(2)<=address(0);
+ when x"6"|x"7"=>p(3)<=address(0);
+ when others=>null;
+ end case;
+ end if;
 
  if selected='1' then
  if access_strobe='1' then
