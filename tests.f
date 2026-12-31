@@ -39,3 +39,4 @@ tb_buffered_write_engine
 tb_registered_validation
 tb_registered_input
 tb_prepared_first
+tb_deferred_history
