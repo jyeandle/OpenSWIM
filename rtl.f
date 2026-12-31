@@ -31,3 +31,4 @@ swim_ism_gcr.vhd
 swim_programmable_tx.vhd
 swim_read_guard.vhd
 swim_top.vhd
+swim_board.vhd
