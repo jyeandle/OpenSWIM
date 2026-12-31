@@ -20,6 +20,26 @@ begin
  step; assert pulse='0' severity failure;
  step; assert pulse='1' severity failure;
  action<='0'; step; assert pulse='0' and ready='0' severity failure;
+ -- Reset session and exercise a deadline crossing the 11-bit wrap.
+ action<='1'; tick<='1'; spacing<=4; width_ticks<=1;
+ for i in 1 to 2045 loop step; end loop;
+ request<='1'; step; request<='0'; -- t=2046, deadline=2
+ assert missed='0' and ready='0' severity failure;
+ for i in 1 to 3 loop
+ step; assert pulse='0' and missed='0' severity failure;
+ end loop;
+ step; assert pulse='1' and missed='0' and ready='1'
+ report "wrapped deadline not serviced" severity failure;
+ -- Accept a new interval exactly at its deadline: must reject.
+ for i in 1 to 3 loop step; end loop;
+ request<='1'; step; request<='0';
+ assert missed='1' and ready='1' and pulse='0'
+ report "zero remaining deadline accepted" severity failure;
+ -- A zero spacing is invalid even on a fresh session.
+ action<='0'; step; action<='1'; spacing<=0; request<='1'; step;
+ request<='0';
+ assert missed='1' and ready='1' and pulse='0'
+ report "zero spacing accepted" severity failure;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
