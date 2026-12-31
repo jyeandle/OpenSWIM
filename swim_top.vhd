@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 -- Experimental logical interface, NOT a verified physical pinout.
 entity swim_top is
- generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false);
+ generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := true; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false);
  port(clk, reset_n, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_data_in : in std_logic_vector(7 downto 0);
