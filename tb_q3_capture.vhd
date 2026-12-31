@@ -7,12 +7,26 @@ architecture test of tb_q3_capture is
  signal a,aa : std_logic_vector(3 downto 0) := x"4";
  signal di,wd : std_logic_vector(7 downto 0) := x"00";
  signal oe,access_s,write_s : std_logic;
+ signal burst : boolean := false;
+ signal burst_count : natural := 0;
 begin
  clk<=not clk after 5 ns;
  dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>reset_n,dev_n=>dev_n,
  ism_selected=>ism,address=>a,data_in=>di,read_data=>x"00",data_out=>open,
  write_data=>wd,data_oe=>oe,access_strobe=>access_s,write_strobe=>write_s,
  access_address=>aa,q3_in=>q3,q3_enable=>enable);
+ process(access_s)
+ begin
+ if rising_edge(access_s) and burst then
+ assert write_s='1' report "burst write strobe" severity failure;
+ case burst_count is
+ when 0 => assert aa=x"4" and wd=x"A5" report "first burst byte corrupted" severity failure;
+ when 1 => assert aa=x"5" and wd=x"3C" report "second burst byte corrupted" severity failure;
+ when others => assert false report "extra burst transaction" severity failure;
+ end case;
+ burst_count<=burst_count+1;
+ end if;
+ end process;
  process
  procedure txn(ad:std_logic_vector(3 downto 0); en,mode,edge_present:std_logic;
  expected:std_logic_vector(7 downto 0); expected_write:std_logic) is begin
@@ -37,6 +51,15 @@ begin
  txn(x"F",'0','0','1',x"69",'1');
  reset_n<='0'; wait for 20 ns; reset_n<='1'; wait for 100 ns;
  txn(x"4",'1','1','0',x"69",'1');
+ -- One system-clock high gap: both /DEV edges are sampled.
+ burst<=true; a<=x"4"; di<=x"A5"; q3<='0'; wait for 50 ns;
+ dev_n<='0'; wait for 40 ns; q3<='1'; wait for 30 ns;
+ q3<='0'; di<=x"69"; wait for 50 ns; dev_n<='1';
+ wait for 10 ns; a<=x"5"; di<=x"3C"; dev_n<='0'; q3<='1';
+ wait for 60 ns; q3<='0'; di<=x"96"; wait for 60 ns; dev_n<='1';
+ wait for 100 ns;
+ assert burst_count=2 report "missing burst transaction" severity failure;
+ burst<=false;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
