@@ -15,6 +15,8 @@ architecture rtl of swim_write_deadline is
  signal now_tick,anchor,deadline : unsigned(COUNTER_BITS-1 downto 0) := (others=>'0');
  -- Age is valid whenever an anchored deadline has been serviced.
  signal age : unsigned(COUNTER_BITS-1 downto 0) := (others=>'0');
+ -- Registered lookahead removes tick increment from acceptance path.
+ signal age_next, time_next : unsigned(COUNTER_BITS-1 downto 0) := to_unsigned(1,COUNTER_BITS);
  signal pending : std_logic := '0';
  signal remaining : natural range 0 to 255 := 0;
  signal queued_width : natural range 1 to 255 := 1;
@@ -31,17 +33,18 @@ begin
  if rising_edge(clk) then
  missed<='0';
  if rst='1' or action='0' then
+ age_next<=to_unsigned(1,COUNTER_BITS); time_next<=to_unsigned(1,COUNTER_BITS);
  age<=(others=>'0'); now_tick<=(others=>'0'); anchor<=(others=>'0'); pending<='0'; remaining<=0; anchored<='0';
  else
  t:=now_tick; r:=remaining; a:=age;
  if tick='1' then
- t:=t+1; now_tick<=t;
- a:=a+1;
+ t:=time_next; now_tick<=t; time_next<=time_next+1;
+ a:=age_next; age_next<=age_next+1;
  if r>0 then r:=r-1; end if;
  -- A queued deadline is strictly future at acceptance; time advances
  -- by exactly one tick, so equality detects its first arrival, including wrap.
  if pending='1' and t=deadline then
- pending<='0'; a:=(others=>'0');
+ pending<='0'; a:=(others=>'0'); age_next<=to_unsigned(1,COUNTER_BITS);
  if r>0 then missed<='1'; else r:=queued_width; end if;
  end if;
  end if;
