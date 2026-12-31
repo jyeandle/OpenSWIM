@@ -101,6 +101,21 @@ begin
  end loop;
  step; assert pulse='1' and fault='0' report "first offset history sweep failed" severity failure;
  end loop;
+ -- Mixed offsets: normal 14, early 10, late 18, normal 14.
+ action<='0'; step; late_normal<=x"97"; early_normal<=x"57";
+ prev<=2; nxt<=2; first<='1'; action<='1'; tick<='1'; step;
+ request<='1'; step; request<='0'; first<='0';
+ for i in 1 to 14 loop step; assert pulse='0' and fault='0' severity failure; end loop;
+ step; assert pulse='1' and fault='0' severity failure;
+ prev<=2; nxt<=3; request<='1'; step; request<='0';
+ for i in 2 to 58 loop step; assert pulse='0' and fault='0' severity failure; end loop;
+ step; assert pulse='1' and fault='0' report "early offset history mismatch" severity failure;
+ prev<=3; nxt<=2; request<='1'; step; request<='0';
+ for i in 2 to 101 loop step; assert pulse='0' and fault='0' severity failure; end loop;
+ step; assert pulse='1' and fault='0' report "late offset history mismatch" severity failure;
+ prev<=2; nxt<=2; request<='1'; step; request<='0';
+ for i in 2 to 58 loop step; assert pulse='0' and fault='0' severity failure; end loop;
+ step; assert pulse='1' and fault='0' report "normal offset history mismatch" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
