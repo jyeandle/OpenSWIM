@@ -11,6 +11,7 @@ jobs:
         seed: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[1,2,3,4,5]' || '[1]') }}
         phase_readback: [false, true]
         shared_phase: [false, true]
+        motor_timer: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[false,true]' || '[true]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install evaluation tools
@@ -33,11 +34,11 @@ jobs:
             fixed_write) write=true;;
             programmable_write) write=true; prog=true;;
           esac
-          ghdl --synth --std=08 --workdir="$work" --out=verilog -gALLOW_WRITE="$write" -gPROGRAMMABLE_MFM="$prog" -gEXPERIMENTAL_PHASE_READBACK="${{ matrix.phase_readback }}" -gEXPERIMENTAL_SHARED_PHASE="${{ matrix.shared_phase }}" swim_top > fpga-results/core.v
+          ghdl --synth --std=08 --workdir="$work" --out=verilog -gALLOW_WRITE="$write" -gPROGRAMMABLE_MFM="$prog" -gEXPERIMENTAL_PHASE_READBACK="${{ matrix.phase_readback }}" -gEXPERIMENTAL_SHARED_PHASE="${{ matrix.shared_phase }}" -gEXPERIMENTAL_ISM_MOTOR_TIMER="${{ matrix.motor_timer }}" swim_top > fpga-results/core.v
           yosys -p 'read_verilog fpga-results/core.v; synth_ecp5 -top swim_top -json fpga-results/core.json; stat' 2>&1 | tee fpga-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 6 --json fpga-results/core.json --freq 96 --seed ${{ matrix.seed }} --lpf-allow-unconstrained --textcfg fpga-results/evaluation.config 2>&1 | tee fpga-results/timing.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ecp5-${{ matrix.config }}-seed-${{ matrix.seed }}-phase-${{ matrix.phase_readback }}-shared-${{ matrix.shared_phase }}
+          name: ecp5-${{ matrix.config }}-seed-${{ matrix.seed }}-phase-${{ matrix.phase_readback }}-shared-${{ matrix.shared_phase }}-timer-${{ matrix.motor_timer }}
           path: fpga-results/
