@@ -6,4 +6,5 @@
  (lib (name "OpenSWIM_floppy_translation")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_floppy_translation.lib")(options "")(descr "Logical only"))
  (lib (name "OpenSWIM_supervisor")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_supervisor.lib")(options "")(descr "Unverified supervisor candidate"))
  (lib (name "OpenSWIM_active_oe")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_active_oe.lib")(options "")(descr "Active OE candidate"))
+ (lib (name "OpenSWIM_oscillator")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_oscillator.lib")(options "")(descr "Oscillator candidate"))
 )

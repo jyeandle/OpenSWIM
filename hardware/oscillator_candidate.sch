@@ -1,0 +1,104 @@
+EESchema Schematic File Version 4
+EELAYER 29 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title "96 MHz oscillator candidate"
+Rev "0.194"
+Comment1 "Pinout provisional; not for fabrication"
+$EndDescr
+$Comp
+L OpenSWIM_oscillator:OSC96_CANDIDATE U18
+U 1 1 66200000
+P 5000 3000
+F 0 "U18" H 5100 2950 50 0000 L CNN
+F 1 "SIT8008BI-82-33E-96.000000" H 5100 3050 50 0000 L CNN
+ 1 5000 3000
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	4300 3000 3500 3000
+Text Label 3500 3000 0 50 ~ 0
+OSC_OE
+Wire Wire Line
+	5700 3000 6500 3000
+Text Label 6500 3000 0 50 ~ 0
+OSC_RAW
+Wire Wire Line
+	5000 2500 5000 2200
+Text Label 5000 2200 0 50 ~ 0
+3V3
+Wire Wire Line
+	5000 3500 5000 3800
+Text Label 5000 3800 0 50 ~ 0
+GND
+$Comp
+L Device:R R36
+U 1 1 66200001
+P 2000 5000
+F 0 "R36" H 2100 4950 50 0000 L CNN
+F 1 "10k" H 2100 5050 50 0000 L CNN
+ 1 2000 5000
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	2000 4850 2000 4650
+Text Label 2000 4650 0 50 ~ 0
+3V3
+Wire Wire Line
+	2000 5150 2000 5350
+Text Label 2000 5350 0 50 ~ 0
+OSC_OE
+$Comp
+L Device:R R37
+U 1 1 66200002
+P 8000 5000
+F 0 "R37" H 8100 4950 50 0000 L CNN
+F 1 "33" H 8100 5050 50 0000 L CNN
+ 1 8000 5000
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	8000 4850 8000 4650
+Text Label 8000 4650 0 50 ~ 0
+OSC_RAW
+Wire Wire Line
+	8000 5150 8000 5350
+Text Label 8000 5350 0 50 ~ 0
+FPGA_CLK
+$Comp
+L Device:C C44
+U 1 1 66200003
+P 3500 5000
+F 0 "C44" H 3600 4950 50 0000 L CNN
+F 1 "100n" H 3600 5050 50 0000 L CNN
+ 1 3500 5000
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	3500 4850 3500 4650
+Text Label 3500 4650 0 50 ~ 0
+3V3
+Wire Wire Line
+	3500 5150 3500 5350
+Text Label 3500 5350 0 50 ~ 0
+GND
+$Comp
+L Device:C C45
+U 1 1 66200004
+P 6500 5000
+F 0 "C45" H 6600 4950 50 0000 L CNN
+F 1 "1u" H 6600 5050 50 0000 L CNN
+ 1 6500 5000
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	6500 4850 6500 4650
+Text Label 6500 4650 0 50 ~ 0
+3V3
+Wire Wire Line
+	6500 5150 6500 5350
+Text Label 6500 5350 0 50 ~ 0
+GND
+$EndSCHEMATC
