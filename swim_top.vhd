@@ -53,12 +53,12 @@ begin
  with timing_sel select bit_in<=b1 when "00",b2 when "01",b4 when others;
  with timing_sel select collision<=c1 when "00",c2 when "01",c4 when others;
  -- Free-running transmit timing, independent of incoming flux.
- process(clk) variable count : natural range 0 to CLK_HZ/250000 := 0; variable period : positive; begin
+ process(clk) variable count : natural range 0 to CLK_HZ/250000 := 0; variable expired : boolean; begin
  if rising_edge(clk) then
  write_tick<='0';
- case timing_sel is when "00"=>period:=CLK_HZ/1000000; when "01"=>period:=CLK_HZ/500000; when others=>period:=CLK_HZ/250000; end case;
+ case timing_sel is when "00"=>expired:=count>=CLK_HZ/1000000-1; when "01"=>expired:=count>=CLK_HZ/500000-1; when others=>expired:=count>=CLK_HZ/250000-1; end case;
  if rst='1' or writing='0' then count:=0;
- elsif count>=period-1 then count:=0; write_tick<='1'; else count:=count+1; end if;
+ elsif expired then count:=0; write_tick<='1'; else count:=count+1; end if;
  end if; end process;
  serial_tick<=write_tick when writing='1' else tick;
  -- Snapshot qualification with the host address at first sampled assertion.
