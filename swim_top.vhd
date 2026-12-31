@@ -12,7 +12,8 @@ entity swim_top is
  rddata_n, sense : in std_logic;
  phases, phases_oe : out std_logic_vector(3 downto 0);
  drive1, drive2, wrreq, wrdata, ism_mode : out std_logic;
- motor_state : out std_logic := '0');
+ motor_state : out std_logic := '0';
+ dat1byte : out std_logic := '0');
 end;
 architecture rtl of swim_top is
  signal rst, ism, old_ism, enter_ism, exit_ism, ft, access_s, write_s : std_logic;
@@ -68,7 +69,7 @@ begin
  token_in <= (iready and data_read_selected and motor and not ism and not iw and not access_s) & std_logic_vector(rx_gen);
  qualified_read <= iread and token_out(32) and not ism and motor and not iw when unsigned(token_out(31 downto 0))=rx_gen else '0';
  u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,serial_tick,bit_in and tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen);
- u_regs: entity work.swim_ism_registers port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1');
+ u_regs: entity work.swim_ism_registers port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte);
  u_mfm: entity work.swim_ism_mfm generic map(SESSION_CRC_RESET) port map(clk,rst,init,active and not gcr and not prog,sm(4),serial_tick,bit_in,tx,valid,mark,cr,mpop,mout,merr,mcrc,mpush,mmark,mr);
  u_gcr: entity work.swim_ism_gcr port map(clk,rst or init,active and gcr,sm(4),serial_tick,bit_in,tx,valid,gpop,gout,gerr,gpush,gr);
  pop<=ppop when prog='1' else gpop when gcr='1' else mpop; rx<=gr when gcr='1' else mr; rpush<=gpush when gcr='1' else mpush;
