@@ -1,0 +1,5 @@
+source_net,destination_net,valid_state,fault_state,implementation_status
+CORE_OK_OD,CORE_1V1_OK,1,0,isolated_noninverting_candidate_required
+AUX_OK_OD,AUX_2V5_OK,1,0,isolated_noninverting_candidate_required
+IO_OK_OD,IO_3V3_OK,1,0,isolated_noninverting_candidate_required
+HOST_OK_OD,HOST_5V_OK,1,0,isolated_noninverting_candidate_required
