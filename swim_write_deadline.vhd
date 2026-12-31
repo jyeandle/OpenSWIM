@@ -35,9 +35,11 @@ begin
  if tick='1' then
  t:=t+1; now_tick<=t;
  if r>0 then r:=r-1; end if;
- if pending='1' and signed(t-deadline)>=0 then
+ -- A queued deadline is strictly future at acceptance; time advances
+ -- by exactly one tick, so equality detects its first arrival, including wrap.
+ if pending='1' and t=deadline then
  pending<='0';
- if t/=deadline or r>0 then missed<='1'; else r:=queued_width; end if;
+ if r>0 then missed<='1'; else r:=queued_width; end if;
  end if;
  end if;
  if request='1' and pending='0' then
