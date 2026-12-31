@@ -36,3 +36,4 @@ tb_mfm_flux_drift
 tb_mfm_flux_combined
 tb_dat1byte
 tb_phase_readback
+tb_shared_phase
