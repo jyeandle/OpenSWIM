@@ -7,12 +7,12 @@ architecture test of tb_swim_top is
  signal dev_n : std_logic := '1';
  signal a,p,po : std_logic_vector(3 downto 0) := x"0";
  signal di,dout : std_logic_vector(7 downto 0) := x"00";
- signal oe,d1,d2,wr,wp,ism,motor_state,head_select,drive35 : std_logic;
+ signal oe,d1,d2,wr,wp,ism,motor_state,head_select,drive35,q3_out,q3_oe : std_logic;
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(CLK_HZ=>100000000,FCLK_HZ=>32) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,motor_state,open,"0000",head_select,drive35);
+ dut: entity work.swim_top generic map(CLK_HZ=>100000000,FCLK_HZ=>32) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,motor_state,open,"0000",head_select,drive35,q3_out,q3_oe);
  assert reset_n/='1' or (wr='0' and wp='0') report "default write protection violated" severity failure;
  process
  procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
@@ -20,7 +20,7 @@ begin
  end;
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
- assert ism='0' and wr='0' and motor_state='0' and head_select='0' and drive35='0' report "reset" severity failure;
+ assert ism='0' and wr='0' and motor_state='0' and head_select='0' and drive35='0' and q3_oe='0' and q3_out='0' report "reset" severity failure;
  access_bus(x"9",x"00"); assert motor_state='1' report "IWM motor on" severity failure;
  access_bus(x"8",x"00"); assert motor_state='1' report "IWM motor delay" severity failure;
  wait for 3 us; assert motor_state='0' report "IWM motor timeout" severity failure;
@@ -28,8 +28,15 @@ begin
  access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
  assert ism='1' report "ISM entry" severity failure;
  assert head_select='0' report "head select initial" severity failure;
+ assert q3_oe='0' and q3_out='0' report "Q3 input initial" severity failure;
+ access_bus(x"5",x"01"); assert q3_oe='1' and q3_out='0' report "HDSEL output low" severity failure;
  access_bus(x"7",x"20"); assert head_select='1' report "head select set" severity failure;
+ assert q3_oe='1' and q3_out='1' report "HDSEL output high" severity failure;
+ access_bus(x"5",x"00"); assert q3_oe='0' and q3_out='0' and head_select='1' report "Q3 direction release" severity failure;
+ access_bus(x"5",x"01"); assert q3_oe='1' and q3_out='1' report "HDSEL direction restore" severity failure;
  access_bus(x"6",x"20"); assert head_select='0' report "head select clear" severity failure;
+ assert q3_oe='1' and q3_out='0' report "HDSEL clear" severity failure;
+ access_bus(x"5",x"00");
  access_bus(x"7",x"80"); assert motor_state='1' report "ISM motor set" severity failure;
  access_bus(x"6",x"80"); assert motor_state='0' report "ISM motor clear" severity failure;
  assert drive35='0' report "drive35 initial" severity failure;
@@ -39,15 +46,16 @@ begin
  assert oe='1' and dout=x"12" report "setup read" severity failure;
  dev_n<='1'; wait for 150 ns;
  access_bus(x"7",x"20"); assert head_select='1' severity failure;
- access_bus(x"6",x"40"); assert ism='0' and head_select='0' and drive35='0' report "ISM exit" severity failure;
+ access_bus(x"5",x"13"); assert q3_oe='1' and q3_out='1' severity failure;
+ access_bus(x"6",x"40"); assert q3_oe='0' and q3_out='0' report "Q3 mode exit" severity failure; assert ism='0' and head_select='0' and drive35='0' report "ISM exit" severity failure;
  access_bus(x"9",x"00"); assert motor_state='1' report "IWM restart" severity failure;
  reset_n<='0'; wait for 1 ns; assert motor_state='0' report "motor reset override" severity failure;
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
  access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
  assert ism='1' severity failure;
  access_bus(x"7",x"20"); assert head_select='1' severity failure;
- access_bus(x"5",x"02"); assert drive35='1' severity failure;
- reset_n<='0'; wait for 1 ns; assert drive35='0' severity failure; assert head_select='0' report "head select reset override" severity failure;
+ access_bus(x"5",x"03"); assert drive35='1' and q3_oe='1' and q3_out='1' severity failure;
+ reset_n<='0'; wait for 1 ns; assert drive35='0' and q3_oe='0' and q3_out='0' severity failure; assert head_select='0' report "head select reset override" severity failure;
  report "top smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
