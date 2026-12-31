@@ -16,6 +16,8 @@ end;
 architecture rtl of swim_write_engine is
  signal unused_spacing,nominal,nominal_raw : natural range 0 to 777;
  signal offset_ticks,offset_raw : natural range 0 to 30;
+ signal spacing_raw,spacing_q : natural range 0 to 807 := 0;
+ signal interval_raw,interval_q,computed : std_logic := '0';
  signal spacing : natural range 0 to 807;
  signal first_params_ok : std_logic;
  signal first_offset : natural range 0 to 30;
@@ -55,18 +57,22 @@ begin
  port map(late_normal,time0,early_normal,time1,2,2,open,first_offset,first_params_ok);
  offset_ticks <= offset_raw when not REGISTER_INTERVAL else first_offset when first='1' else offset_q;
  params_ok <= params_raw when not REGISTER_INTERVAL else first_params_ok when first='1' else params_q;
- qualified <= '1' when not REGISTER_INTERVAL else first or prepared;
+ qualified <= '1' when not REGISTER_INTERVAL else first or computed;
+ spacing <= spacing_raw when not REGISTER_INTERVAL or first='1' else spacing_q;
+ interval_ok <= interval_raw when not REGISTER_INTERVAL or first='1' else interval_q;
  ready <= sched_ready and params_ok and interval_ok and qualified;
  accept <= request and ready;
  process(clk) begin
  if rising_edge(clk) then
- if rst='1' or active='0' or accept='1' or request='0' then prepared<='0';
+ if rst='1' or active='0' or accept='1' or request='0' then prepared<='0'; computed<='0';
  elsif REGISTER_INTERVAL and prepared='0' and first='0' then
  nominal_q<=nominal_raw; offset_q<=offset_raw; params_q<=params_raw; prepared<='1';
+ elsif REGISTER_INTERVAL and prepared='1' and computed='0' and first='0' then
+ spacing_q<=spacing_raw; interval_q<=interval_raw; computed<='1';
  end if;
  end if;
  end process;
- converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing,interval_ok);
+ converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing_raw,interval_raw);
  scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,accept,spacing,width_ticks,sched_ready,pulse,missed,idle);
  fault <= failed or missed;
  process(clk) begin
