@@ -3,4 +3,5 @@
  (lib (name "OpenSWIM_fpga_power_candidate")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_fpga_power_candidate.lib")(options "")(descr "Power-only provisional view"))
  (lib (name "OpenSWIM_flash_candidate")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_flash_candidate.lib")(options "")(descr "Provisional SPI flash"))
  (lib (name "OpenSWIM_host_translation")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_host_translation.lib")(options "")(descr "Logical only"))
+ (lib (name "OpenSWIM_floppy_translation")(type "Legacy")(uri "${KIPRJMOD}/OpenSWIM_floppy_translation.lib")(options "")(descr "Logical only"))
 )
