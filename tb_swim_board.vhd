@@ -22,6 +22,11 @@ begin
  assert hoe='1' and poe="1111" and qoe='1' and foe='1' and wr='0' and wd='0'
  report "wrapper fault inhibit" severity failure;
  end;
+ procedure txn(ad:std_logic_vector(3 downto 0); value:std_logic_vector(7 downto 0)) is
+ begin
+ a<=ad; rx<=value; wait for 50 ns; dev<='0'; wait for 100 ns;
+ dev<='1'; wait for 100 ns;
+ end;
  begin
  wait for 50 ns; disabled;
  assert ready='0' report "ready during reset" severity failure;
@@ -43,6 +48,20 @@ begin
  dev<='1'; run_ok<='0'; wait for 50 ns; rst<='1'; wait for 50 ns;
  disabled; assert ready='1' severity failure;
  run_ok<='1'; wait for 1 ns; assert foe='0' and poe="0000" and wr='0' and wd='0' severity failure;
+ -- Enter ISM and exercise mixed direction outputs.
+ txn(x"D",x"00"); txn(x"F",x"40"); txn(x"F",x"00");
+ txn(x"F",x"40"); txn(x"F",x"40");
+ txn(x"4",x"A5"); txn(x"5",x"01");
+ assert poe="0101" and p="0101" and qoe='0' report "ISM direction mapping" severity failure;
+ a<=x"C"; dev<='0'; wait for 1 ns;
+ assert hoe='0' report "ISM read enable" severity failure;
+ run_ok<='0'; wait for 1 ns; disabled;
+ run_ok<='1'; wait for 1 ns;
+ assert hoe='0' and poe="0101" and qoe='0' report "ISM restore" severity failure;
+ rst<='0'; wait for 1 ns; disabled;
+ assert ready='0' severity failure;
+ dev<='1'; wait for 50 ns; rst<='1'; wait for 50 ns;
+ assert poe="0000" and qoe='1' and hoe='1' and wr='0' and wd='0' report "ISM reset recovery" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
