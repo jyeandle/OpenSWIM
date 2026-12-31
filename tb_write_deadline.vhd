@@ -40,6 +40,20 @@ begin
  request<='0';
  assert missed='1' and ready='1' and pulse='0'
  report "zero spacing accepted" severity failure;
+ -- Intermittent effective ticks must not advance either counter.
+ action<='0'; step; action<='1'; tick<='0'; spacing<=3; width_ticks<=2;
+ request<='1'; step; request<='0';
+ assert ready='0' and missed='0' severity failure;
+ for i in 1 to 2 loop
+ for j in 1 to 5 loop step; assert pulse='0' and missed='0' severity failure; end loop;
+ tick<='1'; step; tick<='0'; assert pulse='0' severity failure;
+ end loop;
+ tick<='1'; step; tick<='0';
+ assert pulse='1' and ready='1' severity failure;
+ for i in 1 to 5 loop step; assert pulse='1' severity failure; end loop;
+ tick<='1'; step; tick<='0'; assert pulse='1' severity failure;
+ step; assert pulse='1' severity failure;
+ tick<='1'; step; assert pulse='0' severity failure;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
