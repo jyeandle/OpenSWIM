@@ -46,7 +46,55 @@ begin
             to_integer(interval4);
  ready <= sched_ready and params_ok and interval_ok;
  accept <= request and sched_ready and params_ok and interval_ok;
+ reference_converter: if not REGISTER_INTERVALS generate
  converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing,interval_ok);
+ end generate;
+ session_converter: if REGISTER_INTERVALS generate
+ type interval_bank is array(2 to 4,0 to 2) of unsigned(9 downto 0);
+ type offset_bank is array(0 to 2) of unsigned(4 downto 0);
+ signal adjusted : interval_bank;
+ signal offsets : offset_bank;
+ signal selected : unsigned(9 downto 0);
+ signal previous_offset : unsigned(4 downto 0) := (others=>'0');
+ signal delta : signed(10 downto 0);
+ signal choice : natural range 0 to 2;
+ begin
+ -- Session parameters must be stable before action, as enforced by TX.
+ process(clk)
+ variable o : offset_bank;
+ variable n : unsigned(9 downto 0);
+ begin
+ if rising_edge(clk) then
+ o(0):=shift_left(resize(unsigned(late_normal(3 downto 0)),5),1);
+ o(1):=shift_left(resize(unsigned(early_normal(7 downto 4)),5),1);
+ o(2):=shift_left(resize(unsigned(late_normal(7 downto 4)),5),1);
+ offsets<=o;
+ for i in 2 to 4 loop
+ case i is
+ when 2=>n:=calc2;
+ when 3=>n:=calc3;
+ when others=>n:=calc4;
+ end case;
+ for j in 0 to 2 loop
+ adjusted(i,j)<=n+resize(o(j),10);
+ end loop;
+ end loop;
+ end if;
+ end process;
+ choice<=2 when previous_cells>2 and next_cells=2 else
+         1 when previous_cells=2 and next_cells>2 else 0;
+ selected<=resize(offsets(choice),10)+1 when first='1' else adjusted(previous_cells,choice);
+ delta<=signed(resize(selected,11))-signed(resize(previous_offset,11));
+ interval_ok<='1' when delta>0 and active='1' and rst='0' and params_ok='1' else '0';
+ spacing<=to_integer(delta) when delta>0 and delta<=807 else 0;
+ process(clk) begin
+ if rising_edge(clk) then
+ if rst='1' or active='0' then previous_offset<=(others=>'0');
+ elsif accept='1' then previous_offset<=offsets(choice);
+ end if;
+ end if;
+ end process;
+ end generate;
  scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,accept,spacing,width_ticks,sched_ready,pulse,missed,idle);
  fault <= failed or missed;
  process(clk) begin
