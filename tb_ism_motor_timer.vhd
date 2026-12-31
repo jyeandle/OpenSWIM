@@ -1,0 +1,52 @@
+library ieee;
+use ieee.std_logic_1164.all;
+entity tb_ism_motor_timer is end;
+architecture test of tb_ism_motor_timer is
+ signal clk,fclk,reset_n : std_logic := '0';
+ signal dev_n : std_logic := '1';
+ signal a : std_logic_vector(3 downto 0) := x"0";
+ signal di : std_logic_vector(7 downto 0) := x"00";
+ signal ism,motor,d1,d2,wr,wp : std_logic;
+begin
+ clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
+ dut: entity work.swim_top
+ generic map(CLK_HZ=>100000000,EXPERIMENTAL_ISM_MOTOR_TIMER=>true,ISM_MOTOR_TICKS=>64)
+ port map(clk=>clk,reset_n=>reset_n,fclk=>fclk,dev_n=>dev_n,address=>a,
+ host_data_in=>di,host_data_out=>open,host_data_oe=>open,rddata_n=>'1',sense=>'0',
+ phases=>open,phases_oe=>open,drive1=>d1,drive2=>d2,wrreq=>wr,wrdata=>wp,ism_mode=>ism,motor_state=>motor);
+ assert reset_n/='1' or (wr='0' and wp='0') report "write protection" severity failure;
+ process
+ procedure bus_access(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
+ a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;
+ end;
+ procedure arm is begin
+ bus_access(x"7",x"08"); bus_access(x"6",x"08");
+ end;
+ begin
+ wait for 100 ns; reset_n<='1'; wait for 100 ns;
+ bus_access(x"D",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"40");
+ assert ism='1' severity failure;
+ bus_access(x"7",x"82"); assert motor='1' and d1='1' and d2='0' severity failure;
+ bus_access(x"6",x"80"); assert motor='0' and d1='0' report "disabled immediate off" severity failure;
+ bus_access(x"5",x"80");
+ bus_access(x"7",x"80"); bus_access(x"6",x"80");
+ assert motor='0' and d1='0' report "unarmed immediate off" severity failure;
+ bus_access(x"7",x"80"); arm; bus_access(x"6",x"80");
+ assert motor='1' and d1='1' and d2='0' report "armed hold" severity failure;
+ wait for 1 us; assert motor='1' and d1='1' report "premature timeout" severity failure;
+ wait for 4 us; assert motor='0' and d1='0' report "timeout" severity failure;
+ bus_access(x"7",x"80"); arm; bus_access(x"6",x"80");
+ assert motor='1' severity failure;
+ bus_access(x"7",x"80"); wait for 5 us;
+ assert motor='1' and d1='1' report "restart cancellation" severity failure;
+ bus_access(x"6",x"80"); assert motor='0' report "arm consumed" severity failure;
+ bus_access(x"7",x"80"); arm; bus_access(x"6",x"80");
+ assert motor='1' severity failure;
+ bus_access(x"5",x"00"); assert motor='0' and d1='0' report "disable cancellation" severity failure;
+ bus_access(x"5",x"80"); bus_access(x"7",x"80"); arm; bus_access(x"6",x"80");
+ assert motor='1' severity failure;
+ reset_n<='0'; wait for 1 ns;
+ assert motor='0' and d1='0' and d2='0' report "reset cancellation" severity failure;
+ report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ end process;
+end;

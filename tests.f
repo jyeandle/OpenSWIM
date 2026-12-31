@@ -37,3 +37,4 @@ tb_mfm_flux_combined
 tb_dat1byte
 tb_phase_readback
 tb_shared_phase
+tb_ism_motor_timer
