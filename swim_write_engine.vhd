@@ -21,6 +21,8 @@ architecture rtl of swim_write_engine is
  signal spacing : natural range 0 to 807;
  signal first_params_ok : std_logic;
  signal first_offset : natural range 0 to 30;
+ signal anchor_spacing : natural range 1 to 31 := 1;
+ signal anchor_valid : std_logic := '0';
  signal params_raw,params_ok,interval_ok,sched_ready,accept,missed,failed,active : std_logic := '0';
  signal prepared : std_logic := '0';
  signal nominal_q : natural range 0 to 777 := 0;
@@ -56,14 +58,17 @@ begin
  anchor_decoder: entity work.swim_write_timing
  port map(late_normal,time0,early_normal,time1,2,2,open,first_offset,first_params_ok);
  offset_ticks <= offset_raw when not REGISTER_INTERVAL else first_offset when first='1' else offset_q;
- params_ok <= params_raw when not REGISTER_INTERVAL else first_params_ok when first='1' else params_q;
+ params_ok <= params_raw when not REGISTER_INTERVAL else anchor_valid when first='1' else params_q;
  qualified <= '1' when not REGISTER_INTERVAL else first or computed;
- spacing <= spacing_raw when not REGISTER_INTERVAL or first='1' else spacing_q;
- interval_ok <= interval_raw when not REGISTER_INTERVAL or first='1' else interval_q;
+ spacing <= spacing_raw when not REGISTER_INTERVAL else anchor_spacing when first='1' else spacing_q;
+ interval_ok <= interval_raw when not REGISTER_INTERVAL else anchor_valid when first='1' else interval_q;
  ready <= sched_ready and params_ok and interval_ok and qualified;
  accept <= request and ready;
  process(clk) begin
  if rising_edge(clk) then
+ -- Session parameters precede the adapter's first pair by at least one clock.
+ -- The initial compensation history is zero, so spacing is 1 + offset.
+ anchor_spacing<=1+first_offset; anchor_valid<=first_params_ok;
  if rst='1' or active='0' or accept='1' or request='0' then prepared<='0'; computed<='0';
  elsif REGISTER_INTERVAL and prepared='0' and first='0' then
  nominal_q<=nominal_raw; offset_q<=offset_raw; params_q<=params_raw; prepared<='1';
