@@ -54,6 +54,20 @@ begin
  tick<='1'; step; tick<='0'; assert pulse='1' severity failure;
  step; assert pulse='1' severity failure;
  tick<='1'; step; assert pulse='0' severity failure;
+ -- A long idle gap must never alias into a valid future deadline.
+ action<='0'; step; action<='1'; tick<='1'; spacing<=1; width_ticks<=1;
+ request<='1'; step; request<='0'; step;
+ assert pulse='1' and ready='1' severity failure;
+ for i in 1 to 2048 loop step; assert pulse='0' severity failure; end loop;
+ spacing<=807; request<='1'; step; request<='0';
+ assert missed='1' and ready='1' and pulse='0'
+ report "long idle gap incorrectly accepted" severity failure;
+ -- Reset clears the saturated age and permits maximum spacing.
+ action<='0'; step; action<='1'; request<='1'; step; request<='0';
+ assert missed='0' and ready='0' severity failure;
+ for i in 1 to 806 loop step; assert pulse='0' and missed='0' severity failure; end loop;
+ step; assert pulse='1' and ready='1' and missed='0'
+ report "maximum spacing deadline incorrect" severity failure;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
