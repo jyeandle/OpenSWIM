@@ -14,6 +14,9 @@ begin
  process(all)
  variable n, e, l : natural;
  begin
+ if is_x(late_normal & time0 & early_normal & time1) then
+  spacing<=0; delay_ticks<=0; valid<='0';
+ else
  n := to_integer(unsigned(late_normal(3 downto 0)));
  e := to_integer(unsigned(early_normal(7 downto 4)));
  l := to_integer(unsigned(late_normal(7 downto 4)));
@@ -25,5 +28,6 @@ begin
  end if;
  valid <= '0';
  if late_normal(3 downto 0)=early_normal(3 downto 0) and e<=n and n<=l then valid<='1'; end if;
+ end if;
  end process;
 end;

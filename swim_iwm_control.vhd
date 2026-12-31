@@ -25,13 +25,16 @@ architecture rtl of swim_iwm_control is
  signal mw, tw : std_logic;
 begin
  process(all) variable v : std_logic_vector(7 downto 0); begin
- v := sw; v(to_integer(unsigned(address(3 downto 1)))) := address(0); next_sw <= v;
+ v := sw;
+ if not is_x(address) then v(to_integer(unsigned(address(3 downto 1)))) := address(0); end if;
+ next_sw <= v;
  end process;
  la <= live_address when separate_live='1' else address;
  process(all) variable v : std_logic_vector(7 downto 0); begin
  v:=sw;
  if access_strobe='1' and active='1' then v:=next_sw; end if;
- v(to_integer(unsigned(la(3 downto 1)))):=la(0); live_sw<=v;
+ if not is_x(la) then v(to_integer(unsigned(la(3 downto 1)))):=la(0); end if;
+ live_sw<=v;
  end process;
  mw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and motor='0' and next_sw(4)='0' else '0';
  tw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and motor='1' else '0';
