@@ -42,7 +42,8 @@ begin
  pending<='0'; countdown<=0; age:=0;
  if r>0 then missed<='1'; else r:=queued_width; end if;
  else countdown<=countdown-1; end if;
- elsif anchored='1' and age<807 then age:=age+1;
+ elsif anchored='1' then
+ if age<807 then age:=age+1; else fresh_anchor<='0'; end if;
  end if;
  end if;
  -- Capture the original first-descriptor acceptance edge independently.
@@ -52,7 +53,7 @@ begin
  if request='1' and pending='0' then
  fresh_anchor<='0';
  if anchored='0' then age:=0; end if;
- if fresh_anchor='1' and spacing=age and tick='1' and spacing>0 then
+ if fresh_anchor='1' and elapsed<807 and spacing=age and tick='1' and spacing>0 then
  age:=0;
  if r>0 then missed<='1'; else r:=width_ticks; end if;
  elsif spacing<=age then missed<='1';
