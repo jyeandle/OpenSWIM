@@ -22,6 +22,7 @@ architecture rtl of swim_write_engine is
  signal spacing : natural range 0 to 807;
  signal sched_spacing : natural range 0 to 807;
  signal sched_request,sched_idle : std_logic;
+ signal capture_anchor : std_logic := '0';
  signal sched_width : natural range 1 to 255;
  signal params_ok,interval_ok,sched_ready,accept,missed,failed,active : std_logic := '0';
 begin
@@ -50,6 +51,7 @@ begin
  unbuffered: if not BUFFER_DESCRIPTOR generate
  ready <= sched_ready and params_ok and interval_ok;
  accept <= request and sched_ready and params_ok and interval_ok;
+ capture_anchor<='0';
  sched_request<=accept; sched_spacing<=spacing; sched_width<=width_ticks; idle<=sched_idle;
  end generate;
  buffered: if BUFFER_DESCRIPTOR generate
@@ -57,27 +59,27 @@ begin
  signal saved_spacing : natural range 0 to 807 := 0;
  signal saved_width : natural range 1 to 255 := 1;
  begin
- -- Anchor bypass preserves first-transition timing. Subsequent requests
- -- are accepted only when the scheduler has room, then submitted next cycle.
+ -- Capture the first anchor at acceptance; all descriptors are registered.
  ready<=sched_ready and params_ok and interval_ok and not pending;
  accept<=request and ready;
- sched_request<=pending or (accept and first);
- sched_spacing<=saved_spacing when pending='1' else spacing;
- sched_width<=saved_width when pending='1' else width_ticks;
+ capture_anchor<=accept and first;
+ sched_request<=pending;
+ sched_spacing<=saved_spacing;
+ sched_width<=saved_width;
  idle<=sched_idle and not pending;
  process(clk) begin
  if rising_edge(clk) then
  if rst='1' or active='0' then pending<='0';
  elsif pending='1' then
  if sched_ready='1' then pending<='0'; end if;
- elsif accept='1' and first='0' then
+ elsif accept='1' then
  pending<='1'; saved_spacing<=spacing; saved_width<=width_ticks;
  end if;
  end if;
  end process;
  end generate;
  converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing,interval_ok);
- scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,sched_request,sched_spacing,sched_width,sched_ready,pulse,missed,sched_idle);
+ scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,sched_request,sched_spacing,sched_width,sched_ready,pulse,missed,sched_idle,capture_anchor);
  fault <= failed or missed;
  process(clk) begin
  if rising_edge(clk) then
