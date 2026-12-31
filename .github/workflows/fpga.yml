@@ -43,3 +43,35 @@ jobs:
         with:
           name: ecp5-${{ matrix.config }}-seed-${{ matrix.seed }}-phase-${{ matrix.phase_readback }}-shared-${{ matrix.shared_phase }}-timer-${{ matrix.motor_timer }}-q3-${{ matrix.q3_capture }}
           path: fpga-results/
+
+  board_ecp5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        experimental: [false, true]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install evaluation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl yosys nextpnr-ecp5
+      - name: Map and route board wrapper
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p board-results
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          while IFS= read -r f; do
+            ghdl -a --std=08 --workdir="$work" "$f"
+          done < rtl.f
+          ghdl --synth --std=08 --workdir="$work" --out=verilog -gALLOW_WRITE=false -gEXPERIMENTAL_PHASE_READBACK="${{ matrix.experimental }}" -gEXPERIMENTAL_SHARED_PHASE="${{ matrix.experimental }}" -gEXPERIMENTAL_ISM_MOTOR_TIMER="${{ matrix.experimental }}" -gEXPERIMENTAL_Q3_CAPTURE="${{ matrix.experimental }}" swim_board > board-results/board.v
+          yosys -p 'read_verilog board-results/board.v; synth_ecp5 -top swim_board -json board-results/board.json; stat' 2>&1 | tee board-results/mapping.log
+          nextpnr-ecp5 --25k --package CABGA256 --speed 6 --json board-results/board.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg board-results/evaluation.config 2>&1 | tee board-results/timing.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: board-ecp5-readonly-experimental-${{ matrix.experimental }}
+          path: board-results/
