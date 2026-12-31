@@ -155,6 +155,25 @@ begin
  end loop;
  assert pulse='1' and missed='0' report "three-cycle tick cadence shifted first deadline" severity failure;
  end loop;
+ -- Sweep the next effective tick across a two-cycle processing window.
+ for phase in 1 to 3 loop
+ action<='0'; step;
+ action<='1'; tick<='0'; spacing<=1; width_ticks<=1;
+ capture_anchor<='1'; step; capture_anchor<='0';
+ for cycle in 1 to 3 loop
+ if cycle=phase then tick<='1'; else tick<='0'; end if;
+ if cycle=2 then request<='1'; else request<='0'; end if;
+ step;
+ if phase=1 then
+ if cycle>=2 then assert missed='1' and pulse='0' report "late phase not inhibited" severity failure;
+ else assert pulse='0' severity failure; end if;
+ elsif cycle=phase then
+ assert pulse='1' and missed='0' report "phase sweep shifted deadline" severity failure;
+ elsif cycle<phase then
+ assert pulse='0' and missed='0' severity failure;
+ end if;
+ end loop;
+ end loop;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
