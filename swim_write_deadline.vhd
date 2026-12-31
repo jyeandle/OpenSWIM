@@ -13,6 +13,8 @@ entity swim_write_deadline is
 end;
 architecture rtl of swim_write_deadline is
  signal now_tick,anchor,deadline : unsigned(COUNTER_BITS-1 downto 0) := (others=>'0');
+ -- Age is valid whenever an anchored deadline has been serviced.
+ signal age : unsigned(COUNTER_BITS-1 downto 0) := (others=>'0');
  signal pending : std_logic := '0';
  signal remaining : natural range 0 to 255 := 0;
  signal queued_width : natural range 1 to 255 := 1;
@@ -23,22 +25,23 @@ begin
  idle <= '1' when pending='0' and remaining=0 else '0';
  pulse <= '1' when remaining>0 and action='1' and rst='0' else '0';
  process(clk)
- variable t,d,elapsed : unsigned(COUNTER_BITS-1 downto 0);
+ variable t,d,elapsed,a : unsigned(COUNTER_BITS-1 downto 0);
  variable r : natural range 0 to 255;
  begin
  if rising_edge(clk) then
  missed<='0';
  if rst='1' or action='0' then
- now_tick<=(others=>'0'); anchor<=(others=>'0'); pending<='0'; remaining<=0; anchored<='0';
+ age<=(others=>'0'); now_tick<=(others=>'0'); anchor<=(others=>'0'); pending<='0'; remaining<=0; anchored<='0';
  else
- t:=now_tick; r:=remaining;
+ t:=now_tick; r:=remaining; a:=age;
  if tick='1' then
  t:=t+1; now_tick<=t;
+ a:=a+1;
  if r>0 then r:=r-1; end if;
  -- A queued deadline is strictly future at acceptance; time advances
  -- by exactly one tick, so equality detects its first arrival, including wrap.
  if pending='1' and t=deadline then
- pending<='0';
+ pending<='0'; a:=(others=>'0');
  if r>0 then missed<='1'; else r:=queued_width; end if;
  end if;
  end if;
@@ -48,7 +51,7 @@ begin
  elapsed:=(others=>'0');
  else
  d:=anchor+to_unsigned(spacing,COUNTER_BITS);
- elapsed:=t-anchor;
+ elapsed:=a;
  end if;
  -- Modular identity: d-t = spacing-elapsed. Compare the modular
  -- elapsed value against the two boundaries of the valid half range.
@@ -56,7 +59,7 @@ begin
  elapsed<= (shift_left(to_unsigned(1,COUNTER_BITS),COUNTER_BITS-1)+to_unsigned(spacing,COUNTER_BITS))) then missed<='1';
  else deadline<=d; anchor<=d; anchored<='1'; pending<='1'; queued_width<=width_ticks; end if;
  end if;
- remaining<=r;
+ remaining<=r; age<=a;
  end if;
  end if;
  end process;
