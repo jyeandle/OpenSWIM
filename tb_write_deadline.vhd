@@ -4,11 +4,12 @@ use std.env.all;
 entity tb_write_deadline is end;
 architecture test of tb_write_deadline is
  signal clk,rst,action,tick,request,ready,pulse,missed : std_logic := '0';
+ signal capture_anchor : std_logic := '0';
  signal spacing : natural range 0 to 807 := 4;
  signal width_ticks : natural range 1 to 255 := 2;
 begin
  clk<=not clk after 5 ns;
- dut: entity work.swim_write_deadline generic map(11) port map(clk,rst,action,tick,request,spacing,width_ticks,ready,pulse,missed);
+ dut: entity work.swim_write_deadline generic map(11) port map(clk,rst,action,tick,request,spacing,width_ticks,ready,pulse,missed,open,capture_anchor);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  begin
@@ -81,6 +82,32 @@ begin
  for i in 1 to 7 loop step; end loop;
  request<='1'; step; request<='0';
  assert missed='1' and pulse='0' report "deadline-edge descriptor accepted" severity failure;
+ -- First descriptor captured independently of its submission.
+ for interval in 1 to 8 loop
+ for stalled in 0 to 1 loop
+ action<='0'; step;
+ action<='1'; tick<='1'; spacing<=interval; width_ticks<=1;
+ capture_anchor<='1'; step; capture_anchor<='0';
+ if stalled=1 then tick<='0'; step; step; end if;
+ tick<='1'; request<='1'; step; request<='0';
+ if interval>1 then
+ assert pulse='0' and missed='0' severity failure;
+ for i in 2 to interval-1 loop step; assert pulse='0' and missed='0' severity failure; end loop;
+ step;
+ end if;
+ assert pulse='1' and missed='0' report "first anchor timing shifted" severity failure;
+ end loop;
+ end loop;
+ -- First descriptor submitted after its deadline must fail.
+ action<='0'; step; action<='1'; spacing<=1;
+ capture_anchor<='1'; step; capture_anchor<='0'; step;
+ request<='1'; step; request<='0';
+ assert missed='1' and pulse='0' severity failure;
+ -- Reset discards a captured but unsubmitted anchor.
+ action<='0'; step; action<='1'; capture_anchor<='1'; step; capture_anchor<='0';
+ rst<='1'; step; rst<='0'; spacing<=1; request<='1'; step; request<='0';
+ assert pulse='0' and missed='0' severity failure;
+ step; assert pulse='1' and missed='0' severity failure;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
