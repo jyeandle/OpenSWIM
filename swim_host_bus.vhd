@@ -21,6 +21,8 @@ architecture rtl of swim_host_bus is
  signal sample1,sample2 : std_logic_vector(7 downto 0) := (others=>'0');
  signal token1, token2, token_active : std_logic_vector(32 downto 0) := (others=>'0');
  signal q3_prev,q3_valid : std_logic := '0';
+ signal q3_end_valid1,q3_end_valid2 : std_logic := '0';
+ signal q3_end_byte1,q3_end_byte2 : std_logic_vector(7 downto 0) := (others=>'0');
  signal q3_byte : std_logic_vector(7 downto 0) := (others=>'0');
  signal wr : std_logic := '0';
  signal sampled : std_logic_vector(7 downto 0) := (others=>'0');
@@ -34,6 +36,7 @@ begin
  if reset_n='0' then
  d1<='1'; d2<='1'; prev<='1'; a<=(others=>'0'); wr<='0';
  held_d7<='0'; captured<='0'; q3_prev<='0'; q3_valid<='0'; q3_byte<=(others=>'0');
+ q3_end_valid1<='0'; q3_end_valid2<='0'; q3_end_byte1<=(others=>'0'); q3_end_byte2<=(others=>'0');
  token1<=(others=>'0'); token2<=(others=>'0'); token_active<=(others=>'0'); completed_token<=(others=>'0');
  a1<=(others=>'0'); a2<=(others=>'0'); w1<='0'; w2<='0';
  sample1<=(others=>'0'); sample2<=(others=>'0');
@@ -42,6 +45,11 @@ begin
  elsif rising_edge(clk) then
  d1<=dev_n; d2<=d1; prev<=d2;
  q3_prev<=q3_in;
+ -- Snapshot at sampled release, aligned with d1/d2 completion pipeline.
+ if dev_n='1' and d1='0' then
+ q3_end_valid1<=q3_valid; q3_end_byte1<=q3_byte;
+ end if;
+ q3_end_valid2<=q3_end_valid1; q3_end_byte2<=q3_end_byte1;
  -- Capture the first sampled rising edge during a qualified write.
  if dev_n='0' and d1='1' then
  q3_valid<='0';
@@ -72,7 +80,7 @@ begin
  if prev='0' and d2='1' then
  completed_token<=token_active;
  access_address<=a;
- if q3_valid='1' and wr='1' then write_data<=q3_byte; else write_data<=sampled; end if;
+ if q3_end_valid2='1' and wr='1' then write_data<=q3_end_byte2; else write_data<=sampled; end if;
  access_strobe<='1'; write_strobe<=wr;
  end if;
  end if;
