@@ -20,6 +20,30 @@ begin
  step; assert pulse='0' severity failure;
  step; assert pulse='1' severity failure;
  action<='0'; step; assert pulse='0' and ready='0' severity failure;
+ -- Late request: anchor at first pulse, then wait beyond next deadline.
+ action<='1'; spacing<=4; width_ticks<=2; request<='1'; step; request<='0';
+ for i in 1 to 4 loop step; end loop;
+ assert pulse='1' severity failure;
+ for i in 1 to 4 loop step; end loop;
+ request<='1'; step; request<='0';
+ assert missed='1' and pulse='0' report "late request not rejected" severity failure;
+ action<='0'; step;
+ -- Overlap: next deadline arrives before previous pulse ends.
+ action<='1'; spacing<=2; width_ticks<=4; request<='1'; step; request<='0';
+ step; step; assert pulse='1' severity failure;
+ request<='1'; step; request<='0'; step;
+ assert missed='1' report "overlap not detected" severity failure;
+ action<='0'; step;
+ -- Maximum spacing, across the 11-bit timestamp rollover.
+ action<='1'; spacing<=807; width_ticks<=1; request<='1'; step; request<='0';
+ for i in 1 to 806 loop step; assert pulse='0' and missed='0' severity failure; end loop;
+ step; assert pulse='1' and missed='0' severity failure;
+ for j in 1 to 2 loop
+   request<='1'; step; request<='0';
+   assert pulse='0' and missed='0' severity failure;
+   for i in 1 to 805 loop step; assert pulse='0' and missed='0' severity failure; end loop;
+   step; assert pulse='1' and missed='0' severity failure;
+ end loop;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
