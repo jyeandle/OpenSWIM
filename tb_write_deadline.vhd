@@ -138,6 +138,23 @@ begin
  step; assert pulse='1' and missed='0' report "two-stage descriptor shifted deadline" severity failure;
  end loop;
  end loop;
+ -- Model a three-fabric-cycle effective tick cadence. Two processing
+ -- cycles after the first anchor must not consume an effective tick.
+ for interval in 1 to 8 loop
+ action<='0'; step;
+ action<='1'; tick<='1'; spacing<=interval; width_ticks<=1;
+ capture_anchor<='1'; step; capture_anchor<='0';
+ tick<='0'; step; request<='1'; step; request<='0';
+ assert pulse='0' and missed='0' severity failure;
+ for i in 1 to interval loop
+ tick<='1'; step;
+ if i<interval then
+ assert pulse='0' and missed='0' severity failure;
+ tick<='0'; step; step;
+ end if;
+ end loop;
+ assert pulse='1' and missed='0' report "three-cycle tick cadence shifted first deadline" severity failure;
+ end loop;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
