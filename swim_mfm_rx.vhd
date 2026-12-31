@@ -18,7 +18,9 @@ begin
  elsif bit_tick='1' then
  w:=sh(14 downto 0)&channel_bit; sh<=w;
  if seen<16 then seen<=seen+1; end if;
- if seen>=15 and (w=x"4489" or w=x"5224") then
+ -- Search all bit phases only during acquisition. Once locked,
+ -- recognize marks only at the established word boundary.
+ if seen>=15 and (locked='0' or count=15) and (w=x"4489" or w=x"5224") then
  locked<='1'; count<=0; valid<='1'; mark<='1';
  if w=x"4489" then data_out<=x"A1"; else data_out<=x"C2"; end if;
  elsif locked='1' then
