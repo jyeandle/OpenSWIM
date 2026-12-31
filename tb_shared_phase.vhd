@@ -31,9 +31,9 @@ begin
  assert p="0000" and po="1111" and ism='0' report "reset" severity failure;
  pattern:=std_logic_vector(to_unsigned(n,4)); other:=not pattern;
  for i in 0 to 3 loop
- bus_access(std_logic_vector(to_unsigned(2*i,3)) & pattern(i),x"00");
+ bus_access(std_logic_vector(to_unsigned(i,3)) & pattern(i),x"00");
  end loop;
- assert p=pattern severity failure;
+ assert p=pattern report "IWM phase pattern " & integer'image(n) severity failure;
  expected<=pattern; expected_oe<="1111"; monitor<=true; wait for 1 ns;
  bus_access(x"D",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"40");
  assert ism='1' and p=pattern and po="1111" report "ISM entry" severity failure;
