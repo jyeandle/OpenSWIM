@@ -21,7 +21,21 @@ begin
  active <= action and not failed and not missed;
  decoder: entity work.swim_write_timing port map(late_normal,time0,early_normal,time1,previous_cells,next_cells,unused_spacing,offset_ticks,params_ok);
  -- Incoming interval, not the lookahead interval, determines this deadline.
- nominal <= 1 when first='1' else 0 when is_x(time0 & time1) else to_integer(unsigned(time1))+4+(previous_cells-2)*(to_integer(unsigned(time0))+4);
+ process(all)
+ variable a,b : unsigned(9 downto 0);
+ begin
+ if first='1' then nominal<=1;
+ elsif is_x(time0 & time1) then nominal<=0;
+ else
+ a:=resize(unsigned(time0),10)+4;
+ b:=resize(unsigned(time1),10)+4;
+ case previous_cells is
+ when 2 => nominal<=to_integer(b);
+ when 3 => nominal<=to_integer(b+a);
+ when 4 => nominal<=to_integer(b+shift_left(a,1));
+ end case;
+ end if;
+ end process;
  ready <= sched_ready and params_ok and interval_ok;
  accept <= request and sched_ready and params_ok and interval_ok;
  converter: entity work.swim_write_interval port map(clk,rst,active,accept,nominal,offset_ticks,spacing,interval_ok);
