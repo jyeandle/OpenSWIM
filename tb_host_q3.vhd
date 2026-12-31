@@ -44,6 +44,19 @@ begin
  expected<=x"5A"; din<=x"5A"; wait for 40 ns; dev<='0'; wait for 100 ns;
  dev<='1'; wait for 520 ns;
  assert count=before+1 report "post-reset fallback missing" severity failure;
+ -- Q3 already high at select assertion must not count as a new edge.
+ before:=count; en<='1'; q3<='1'; din<=x"A5"; wait for 80 ns;
+ expected<=x"5A"; dev<='0'; wait for 60 ns;
+ din<=x"5A"; wait for 40 ns; dev<='1'; wait for 520 ns;
+ assert count=before+1 report "preexisting Q3 high fallback missing" severity failure;
+ q3<='0'; wait for 520 ns;
+ -- Q3 rising after select release must not contaminate the next transaction.
+ before:=count; expected<=x"5A"; dev<='0'; wait for 100 ns;
+ dev<='1'; wait for 20 ns; q3<='1'; din<=x"A5"; wait for 520 ns;
+ assert count=before+1 report "post-select Q3 transaction mismatch" severity failure;
+ before:=count; din<=x"5A"; wait for 40 ns; dev<='0'; wait for 100 ns;
+ dev<='1'; wait for 520 ns;
+ assert count=before+1 report "stale Q3 capture leaked into next transaction" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
