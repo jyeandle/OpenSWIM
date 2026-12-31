@@ -23,3 +23,25 @@ jobs:
           path: |
             regression.log
             regression-results/
+  synthesis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GHDL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl
+          ghdl --version
+      - name: Synthesize logical controller
+        shell: bash
+        run: |
+          set -o pipefail
+          sh run_synthesis.sh 2>&1 | tee synthesis.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthesis-results
+          path: |
+            synthesis.log
+            synthesis-results/
