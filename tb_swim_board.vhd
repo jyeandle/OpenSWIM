@@ -1,0 +1,48 @@
+library ieee;
+use ieee.std_logic_1164.all;
+entity tb_swim_board is end;
+architecture test of tb_swim_board is
+ signal clk,rst,run_ok,fc : std_logic := '0';
+ signal dev : std_logic := '1';
+ signal a : std_logic_vector(3 downto 0) := x"0";
+ signal rx,tx : std_logic_vector(7 downto 0) := x"00";
+ signal p,poe : std_logic_vector(3 downto 0);
+ signal hoe,qoe,foe,wr,wd,ready,m,d1,d2 : std_logic;
+begin
+ clk<=not clk after 5 ns;
+ fc<=not fc after 32 ns;
+ dut: entity work.swim_board port map(clk=>clk,host_reset_n=>rst,run_ok=>run_ok,
+ fclk=>fc,dev_n=>dev,address=>a,host_rx=>rx,host_tx=>tx,host_tx_oe_n=>hoe,
+ phase_rx=>"0000",phase_tx=>p,phase_tx_oe_n=>poe,q3_rx=>'0',rddata_n=>'1',
+ sense=>'0',q3_tx=>open,q3_tx_oe_n=>qoe,motor_n=>m,drive1_n=>d1,drive2_n=>d2,
+ drive35_n=>open,hdsel=>open,dat1byte=>open,fixed_tx_oe_n=>foe,
+ core_wrreq=>wr,core_wrdata=>wd,fpga_ready=>ready);
+ process
+ procedure disabled is begin
+ assert hoe='1' and poe="1111" and qoe='1' and foe='1' and wr='0' and wd='0'
+ report "wrapper fault inhibit" severity failure;
+ end;
+ begin
+ wait for 50 ns; disabled;
+ assert ready='0' report "ready during reset" severity failure;
+ run_ok<='1'; wait for 1 ns; disabled;
+ rst<='1';
+ for i in 1 to 3 loop
+ wait until rising_edge(clk); wait for 1 ns;
+ if i<3 then disabled; assert ready='0' severity failure;
+ else assert ready='1' and foe='0' and poe="0000" severity failure; end if;
+ end loop;
+ assert hoe='1' and qoe='1' and wr='0' and wd='0' severity failure;
+ dev<='0'; a<=x"0"; wait for 1 ns;
+ assert hoe='0' report "IWM read enable" severity failure;
+ run_ok<='0'; wait for 1 ns; disabled;
+ assert ready='1' report "readiness depends on RUN_OK" severity failure;
+ run_ok<='1'; wait for 1 ns; assert hoe='0' severity failure;
+ a<=x"1"; wait for 1 ns; assert hoe='1' report "IWM write bus contention" severity failure;
+ rst<='0'; wait for 1 ns; disabled; assert ready='0' severity failure;
+ dev<='1'; run_ok<='0'; wait for 50 ns; rst<='1'; wait for 50 ns;
+ disabled; assert ready='1' severity failure;
+ run_ok<='1'; wait for 1 ns; assert foe='0' and poe="0000" and wr='0' and wd='0' severity failure;
+ report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ end process;
+end;
