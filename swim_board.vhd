@@ -2,7 +2,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 -- Logical adapter interface only; no physical pinout or electrical qualification.
 entity swim_board is
- generic(ALLOW_WRITE : boolean := false;
+ generic(ALLOW_WRITE : boolean := true;
  EXPERIMENTAL_PHASE_READBACK : boolean := false;
  EXPERIMENTAL_SHARED_PHASE : boolean := false;
  EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false;

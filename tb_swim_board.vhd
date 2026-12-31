@@ -11,7 +11,7 @@ architecture test of tb_swim_board is
 begin
  clk<=not clk after 5 ns;
  fc<=not fc after 32 ns;
- dut: entity work.swim_board port map(clk=>clk,host_reset_n=>rst,run_ok=>run_ok,
+ dut: entity work.swim_board generic map(ALLOW_WRITE=>false) port map(clk=>clk,host_reset_n=>rst,run_ok=>run_ok,
  fclk=>fc,dev_n=>dev,address=>a,host_rx=>rx,host_tx=>tx,host_tx_oe_n=>hoe,
  phase_rx=>"0000",phase_tx=>p,phase_tx_oe_n=>poe,q3_rx=>'0',rddata_n=>'1',
  sense=>'0',q3_tx=>open,q3_tx_oe_n=>qoe,motor_n=>m,drive1_n=>d1,drive2_n=>d2,

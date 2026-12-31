@@ -1,5 +1,5 @@
 path,prototype_population,host_connection,qualification
-core_wrreq,DNP,none,verify host inactive bias before connection
-core_wrdata,DNP,none,verify idle and loading before connection
-write_arm_logic,DNP,none,deferred experimental
-write_guard,DNP,none,deferred experimental
+core_wrreq,required,candidate pin 3 via qualified driver,verify polarity and inactive bias
+core_wrdata,required,candidate pin 2 via qualified driver,verify polarity and timing
+write_arm_logic,not required,none,manual arming not default
+write_guard,not required,none,independent fault inhibition required
