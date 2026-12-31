@@ -52,6 +52,26 @@ begin
  for i in 1 to 2048 loop step; assert pulse='0' severity failure; end loop;
  request<='1'; step; request<='0';
  assert missed='1' and pulse='0' report "stale anchor accepted after prolonged idle" severity failure;
+ -- Delayed descriptor submission must preserve the anchored deadline.
+ for delay in 0 to 5 loop
+ action<='0'; step;
+ action<='1'; spacing<=8; width_ticks<=1; tick<='1';
+ request<='1'; step; request<='0';
+ for i in 1 to 8 loop step; end loop;
+ assert pulse='1' and missed='0' severity failure;
+ for i in 1 to delay loop
+ step; assert pulse='0' and missed='0' severity failure;
+ end loop;
+ -- A fabric cycle without an effective tick must not advance the deadline.
+ tick<='0'; step; step;
+ request<='1'; step; request<='0';
+ assert missed='0' severity failure;
+ tick<='1';
+ for i in delay+1 to 7 loop
+ step; assert pulse='0' and missed='0' severity failure;
+ end loop;
+ step; assert pulse='1' and missed='0' report "delayed descriptor shifted deadline" severity failure;
+ end loop;
  report "deadline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
