@@ -13,11 +13,13 @@ end;
 architecture rtl of swim_write_interval is
  signal previous_offset : natural range 0 to 30 := 0;
  signal delta : signed(10 downto 0);
+ signal offset_difference : signed(5 downto 0);
  signal positive_delta : std_logic;
 begin
  -- Eleven signed bits cover the full -30 through 807 range.
- delta <= signed(to_unsigned(nominal,11)) + signed(to_unsigned(offset_ticks,11))
-          - signed(to_unsigned(previous_offset,11));
+ -- Compute the small signed correction before the full-width addition.
+ offset_difference <= signed(to_unsigned(offset_ticks,6)) - signed(to_unsigned(previous_offset,6));
+ delta <= signed(to_unsigned(nominal,11)) + resize(offset_difference,11);
  process(all)
  begin
  positive_delta<='0'; valid<='0'; spacing<=0;
