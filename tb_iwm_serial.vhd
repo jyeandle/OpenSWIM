@@ -5,7 +5,7 @@ entity tb_iwm_serial is end;
 architecture test of tb_iwm_serial is
  signal clk : std_logic := '0';
  signal reset, enable, writing, cell, flux, rd, wr : std_logic := '0';
- signal tx, rx : std_logic_vector(7 downto 0) := x'D5';
+ signal tx, rx : std_logic_vector(7 downto 0) := x"D5";
  signal ready, overrun, space, underrun, pulse : std_logic;
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
@@ -14,7 +14,7 @@ begin
  dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
- constant pattern : std_logic_vector(7 downto 0) := x'D5';
+ constant pattern : std_logic_vector(7 downto 0) := x"D5";
  begin
  reset<='1'; step; reset<='0'; enable<='1';
  for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;

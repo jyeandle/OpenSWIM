@@ -27,6 +27,6 @@ begin
  seed<=x"1234"; load<='1'; valid<='1'; d<=x"FF"; step;
  assert crc=x"1234" report "seed priority" severity failure;
  rst<='1'; step; assert crc=x"FFFF" report "reset priority" severity failure;
- report "REGRESSION_PASS" severity note; wait;
+ report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
