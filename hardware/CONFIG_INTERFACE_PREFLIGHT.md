@@ -1,0 +1,3 @@
+# Release 0.206 — configuration interface preflight
+
+14 configuration entries extracted from integrated FPGA inventory. Ten JTAG/control entries agree with CONFIG_CONTROL_NETS.csv; four SPI entries remain candidate. JTAG VREF is target voltage sense, not a power input; connect only after cable specification and target bank voltage are confirmed. PROGRAM_N driver, INIT_N/DONE bias, CFG straps and SPI direction must be verified against exact device and package documentation. RUN_OK must fail low during configuration or loss of status validity. No strap values or component selections authorized by this preflight. Physical supervision isolation remains unresolved from 0.205. No schematic changes, ERC or new RTL. Default writes retained.
