@@ -1,0 +1,5 @@
+path,prototype_population,host_connection,qualification
+core_wrreq,DNP,none,verify host inactive bias before connection
+core_wrdata,DNP,none,verify idle and loading before connection
+write_arm_logic,DNP,none,deferred experimental
+write_guard,DNP,none,deferred experimental
