@@ -1,0 +1,31 @@
+library ieee;
+use ieee.std_logic_1164.all;
+package swim_pkg is
+  subtype byte_t is std_logic_vector(7 downto 0);
+  subtype word_t is std_logic_vector(15 downto 0);
+  constant REG_DATA : natural := 0;
+  constant REG_MARK : natural := 1;
+  constant REG_CRC_ERROR : natural := 2;
+  constant REG_PARAM : natural := 3;
+  constant REG_PHASE : natural := 4;
+  constant REG_SETUP : natural := 5;
+  constant REG_MODE_CLEAR_STATUS : natural := 6;
+  constant REG_MODE_SET_HANDSHAKE : natural := 7;
+  -- Apple SWIM reference, January 1988, pp.22-23,29.
+  constant MODE_CLEAR_FIFO : natural := 0;
+  constant MODE_DRIVE1 : natural := 1;
+  constant MODE_DRIVE2 : natural := 2;
+  constant MODE_ACTION : natural := 3;
+  constant MODE_WRITE : natural := 4;
+  constant MODE_HDSEL : natural := 5;
+  constant MODE_ISM : natural := 6;
+  constant MODE_MOTOR : natural := 7;
+  constant SETUP_HDSEL_OE : natural := 0;
+  constant SETUP_35SEL : natural := 1;
+  constant SETUP_GCR : natural := 2;
+  constant SETUP_DIV2 : natural := 3;
+  constant SETUP_CORRECTION : natural := 4;
+  constant SETUP_PULSES : natural := 5;
+  constant SETUP_BYPASS : natural := 6;
+  constant SETUP_TIMER : natural := 7;
+end package;

@@ -1,0 +1,2 @@
+# Release 0.37 — Host transaction metadata alignment
+Pipeline address, direction and write data alongside sampled DEV. Add a two-transaction bus-only regression with one sampled low and high cycle. This is a proposed digital timing model, not a guaranteed physical minimum. Read guard still uses raw sampled DEV and does not queue tokens; integration race remains open. No CRC changes or new primary-source evidence. Physical write defaults unchanged. No VHDL simulation available.

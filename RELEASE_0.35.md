@@ -1,0 +1,3 @@
+# Release 0.35 — receive generation tracking
+Adds a 32-bit receive generation counter incremented on completed bytes and a top-level read token captured at the first sampled /DEV low edge. Acknowledgment requires matching generation and initial availability. Counter intentionally persists through receiver disable/reset; top token invalidated by reset. Existing simultaneous completion priority retained.
+Limitations: assumes nonoverlapping host transactions until delayed acknowledgment; does not freeze full read data; first sampled edge may not match actual host sampling; wrap possible; original silicon semantics unverified. No new testbench or source research. GHDL unavailable; no compilation or simulation. Physical write defaults unchanged.

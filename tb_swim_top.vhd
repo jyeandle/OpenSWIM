@@ -1,0 +1,32 @@
+library ieee;
+use ieee.std_logic_1164.all;
+entity tb_swim_top is end;
+architecture test of tb_swim_top is
+ signal clk,fclk : std_logic := '0';
+ signal reset_n : std_logic := '0';
+ signal dev_n : std_logic := '1';
+ signal a,p,po : std_logic_vector(3 downto 0) := x"0";
+ signal di,dout : std_logic_vector(7 downto 0) := x"00";
+ signal oe,d1,d2,wr,wp,ism : std_logic;
+begin
+ watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
+
+ clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
+ dut: entity work.swim_top generic map(CLK_HZ=>100000000) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism);
+ assert reset_n/='1' or (wr='0' and wp='0') report "default write protection violated" severity failure;
+ process
+ procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
+ a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;
+ end;
+ begin
+ wait for 100 ns; reset_n<='1'; wait for 100 ns;
+ assert ism='0' and wr='0' report "reset" severity failure;
+ access_bus(x"1",x"00"); assert p(0)='1' severity failure;
+ access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ assert ism='1' report "ISM entry" severity failure;
+ access_bus(x"5",x"12"); a<=x"D"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"12" report "setup read" severity failure;
+ dev_n<='1'; wait for 150 ns; access_bus(x"6",x"40"); assert ism='0' report "ISM exit" severity failure;
+ report "top smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ end process;
+end;

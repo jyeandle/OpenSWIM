@@ -1,0 +1,3 @@
+# Release 0.38 — unified transaction metadata
+
+Host bus now pipelines a 33-bit receive token (valid plus generation) with address and direction. Top-level acknowledgment compares the completed token against current generation; standalone guard retained for regression/history. Existing back-to-back test checks distinct tokens. Capture is conservative: if a prior completion is active, qualification is suppressed because effective soft-switch state may be stale. This can omit a legitimate acknowledgment; closely spaced reads and mode changes still need integrated verification. Live read data is not latched with the token. No physical timing guarantee, no CRC changes, no new primary-source evidence. Physical writes remain disabled by default. No simulation claim.

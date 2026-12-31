@@ -1,0 +1,4 @@
+# Release 0.18 — drift-free write interval reference
+Adds a stateful interval converter and testbench. Relative spacing is nominal + current absolute offset - previous accepted offset. Invalid nonpositive spacing does not update history. Reset or ACTION cancellation clears history. First interval is relative to a zero-offset epoch, an engineering convention, not verified Apple behavior.
+
+The existing scheduler accepts requests relative to acceptance time, not the previous pulse start, and stays busy during pulse width. Directly feeding it relative spacing would introduce drift. Therefore encoder/lookahead and scheduler integration are deferred until an absolute-deadline scheduler or equivalent handshake is implemented. No physical write changes. No new primary source research. VHDL compilation/simulation blocked by missing GHDL.

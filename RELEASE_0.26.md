@@ -1,0 +1,2 @@
+# Release 0.26
+Adds a dedicated transmitter regression for single-byte drain, FIFO pop count, final pulse completion, CRC drain smoke coverage and ACTION cancellation. CRC smoke coverage checks additional pulses, not exact CRC waveform or original silicon ordering. No functional RTL changed. Host finish remains disconnected. Original CRC and ACTION semantics remain unresolved; no new primary-source evidence obtained. GHDL and NVC unavailable; test is uncompiled and unexecuted. Physical write defaults unchanged. Test uses synthetic FCLK and existing parameter fixture.

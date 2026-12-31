@@ -1,0 +1,6 @@
+# Release 0.5 — experimental IWM raw-bit datapath
+Adds swim_iwm_serial, swim_iwm_cells and tb_iwm_serial. All 0.4 files retained.
+The receiver consumes externally synchronized flux events and recovered cell strobes; the supplied free-running nominal cell generator is NOT a recovery loop. Default 63/31 FCLK ticks approximate 4/2 us at 15.6672 MHz. Exact divisor behavior is unresolved.
+RX framing shifts until bit 7 is set; latch is cleared on explicit read. Overrun overwrites the old byte. TX uses a holding byte and MSB-first shift register. Empty transmitter raises sticky underrun. These are experimental policies, not verified SWIM semantics. TX pulse is one internal clock cycle, not a physical write pulse specification. No mapping to IWM handshake bits, latch mode, asynchronous handshake, write gate, or host read strobe yet. No integration into the control plane. No new source research performed in this release; previous nominal assumptions retained.
+No GHDL/NVC available; compilation, simulation, synthesis and hardware tests not performed.
+Suggested test: ghdl -a --std=08 swim_iwm_serial.vhd swim_iwm_cells.vhd tb_iwm_serial.vhd; ghdl -e --std=08 tb_iwm_serial; ghdl -r --std=08 tb_iwm_serial --assert-level=error

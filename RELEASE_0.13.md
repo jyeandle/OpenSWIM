@@ -1,0 +1,3 @@
+# Release 0.13 — transition boundary reference model
+Source: Apple SWIM Chip User's Reference rev 1.5 pp. 13–15, https://bitsavers.org/pdf/apple/disk/sony/SWIM_Chip_Users_Ref_198801.pdf
+Adds combinational classifier using supplied previous/next interval classifications and raw parameter RAM. Restores MIN +6 and threshold increments +4 half-clocks. RPT cumulative upper bound and equality policy are provisional. Not a sequential transition-space machine: lookahead resolution, CSLS, repeated transitions, MULT correction and integration remain pending. No GHDL/NVC available; testbench unexecuted. No physical write enable changes.

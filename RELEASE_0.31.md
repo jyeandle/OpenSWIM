@@ -1,0 +1,5 @@
+# Release 0.31 — IWM timer override correction and D7 audit
+Apple SWIM Chip User's Reference rev 1.5, pp.12,20:
+https://mirrors.apple2.org.za/www.bitsavers.org/pdf/apple/disk/sony/SWIM_Chip_Users_Ref_198801.pdf
+Configuration bit 7 permits early timer cancellation only after MotorOn is cleared and drive selection changes. Corrected the immediate motor-off behavior from 0.30. Updated existing test to cover unchanged selection and both toggle directions. Timer duration model remains provisional.
+Bit 5 changes D7 latching in asynchronous mode to synchronous-style latching. Mode bit 0 controls D7 capture during /DEV low for read validity. Existing receiver has no separate bus-cycle D7 capture or synchronous/asynchronous receive policy; do not equate its byte-ready latch with the documented D7 latch. Bit 5 remains stored but not implemented pending bus-cycle timing reconciliation. No speculative changes to receiver. Physical writes remain disabled by default. GHDL unavailable; tests not executed.

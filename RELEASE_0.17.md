@@ -1,0 +1,4 @@
+# Release 0.17 — standalone write pulse scheduler
+Adds a single-entry scheduler with relative half-FCLK delay, programmable pulse width, optional divide-by-two, busy request collision and ACTION/reset cancellation. Requests accepted on a clock edge start counting on subsequent effective ticks. Zero delay starts immediately. Requests while busy are rejected even on the completion edge. Divider phase resets when ACTION is inactive; change divide2 only while inactive. Collision is a one-clock event. These are implementation choices, not verified SWIM behavior.
+
+The upstream lookahead, absolute transition scheduling, decoder connection and top-level integration remain pending. No physical write path changes. No new source research. Testbench covers delay, width, collision, cancellation and divider. Shell syntax and archive integrity checked; VHDL compilation/simulation blocked if GHDL unavailable.

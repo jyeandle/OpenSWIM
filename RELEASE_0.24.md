@@ -1,0 +1,2 @@
+# Release 0.24
+Snapshot timing RAM and divider on the first active clock, gate pipeline and FIFO acceptance until snapshot valid. Reset or ACTION low invalidates snapshot. This policy is experimental, not original silicon evidence. Added controller bus smoke test with programmable path selected and physical writes disabled; checks FIFO space, not waveform correctness. CRC ordering, starvation policy and final transition preservation remain unresolved. No compiler available; no simulation executed.

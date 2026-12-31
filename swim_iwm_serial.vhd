@@ -1,0 +1,64 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+-- Experimental raw-bit datapath. Cell ticks and flux events must already
+-- be recovered and synchronized by an external timing front end.
+entity swim_iwm_serial is
+ port(clk, reset, enable, write_mode, cell_tick, flux_event : in std_logic;
+      rx_read, tx_write : in std_logic;
+      tx_data : in std_logic_vector(7 downto 0);
+      rx_data : out std_logic_vector(7 downto 0);
+      rx_ready, rx_overrun, tx_ready, tx_underrun, wr_pulse : out std_logic;
+      rx_generation : out unsigned(31 downto 0) := (others=>'0'));
+end entity;
+architecture rtl of swim_iwm_serial is
+ signal shift_rx, latch_rx, shift_tx, hold_tx : std_logic_vector(7 downto 0) := (others=>'0');
+ signal seen, valid_rx, pending, overrun, underrun : std_logic := '0';
+ signal generation : unsigned(31 downto 0) := (others=>'0');
+ signal bits_left : natural range 0 to 7 := 0;
+begin
+ rx_generation <= generation;
+ rx_data <= latch_rx when valid_rx='1' else shift_rx;
+ rx_ready <= valid_rx; rx_overrun <= overrun;
+ tx_ready <= not pending; tx_underrun <= underrun;
+ process(clk)
+ variable r : std_logic_vector(7 downto 0);
+ variable p : std_logic;
+ begin
+ if rising_edge(clk) then
+  wr_pulse <= '0';
+  if reset='1' or enable='0' then
+   shift_rx <= (others=>'0'); latch_rx <= (others=>'0');
+   shift_tx <= (others=>'0'); hold_tx <= (others=>'0');
+   seen<='0'; valid_rx<='0'; pending<='0'; overrun<='0'; underrun<='0'; bits_left<=0;
+  elsif write_mode='0' then
+   pending<='0'; bits_left<=0; underrun<='0';
+   if rx_read='1' then valid_rx<='0'; end if;
+   if flux_event='1' then seen<='1'; end if;
+   if cell_tick='1' then
+    r := shift_rx(6 downto 0) & (seen or flux_event);
+    seen<='0';
+    if r(7)='1' then
+     if valid_rx='1' and rx_read='0' then overrun<='1'; end if;
+     generation<=generation+1; latch_rx<=r; valid_rx<='1'; shift_rx<=(others=>'0');
+    else shift_rx<=r; end if;
+   end if;
+  else
+   seen<='0'; valid_rx<='0'; shift_rx<=(others=>'0'); overrun<='0';
+   p := pending;
+   if cell_tick='1' then
+    if bits_left=0 then
+     if p='1' then
+      wr_pulse<=hold_tx(7); shift_tx<=hold_tx(6 downto 0)&'0'; bits_left<=7; p:='0';
+     else underrun<='1'; end if;
+    else
+     wr_pulse<=shift_tx(7); shift_tx<=shift_tx(6 downto 0)&'0'; bits_left<=bits_left-1;
+    end if;
+   end if;
+   if tx_write='1' and p='0' then hold_tx<=tx_data; p:='1'; end if;
+   pending<=p;
+  end if;
+ end if;
+ end process;
+end architecture;

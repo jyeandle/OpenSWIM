@@ -1,0 +1,2 @@
+# Release 0.36
+Extracted receive acknowledgment guard. Pending token cannot be overwritten before completion; completion retires token even for non-read accesses. Disable invalidates token. Same-edge completion/new assertion may capture a new token. Added directed guard regression. Overlapping accesses before completion are not queued; host bus minimum spacing remains unresolved. Full-byte coherency and original hardware timing remain unverified. No simulator installed; no simulation results. Physical write default unchanged.
