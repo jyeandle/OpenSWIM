@@ -6,13 +6,15 @@ for tool in ghdl yosys nextpnr-ecp5; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Missing tool: $tool" >&2; exit 127; }
 done
 seed=${ECP5_SEED:-1}
+programmable=${ECP5_PROGRAMMABLE_MFM:-false}
+case "$programmable" in true|false) ;; *) echo "Invalid ECP5_PROGRAMMABLE_MFM" >&2; exit 2;; esac
 mkdir -p ecp5-results
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 while IFS= read -r f; do
   ghdl -a --std=08 --workdir="$work" "$f"
 done < rtl.f
-ghdl --synth --std=08 --workdir="$work" --out=verilog swim_top > ecp5-results/swim_top.v
+ghdl --synth --std=08 --workdir="$work" --out=verilog -gPROGRAMMABLE_MFM="$programmable" swim_top > ecp5-results/swim_top.v
 yosys -Q -l ecp5-results/yosys.log -p 'read_verilog ecp5-results/swim_top.v; synth_ecp5 -top swim_top -json ecp5-results/swim_top.json; stat'
 nextpnr-ecp5 --seed "$seed" --25k --package CABGA256 --speed 6 --freq 96 --json ecp5-results/swim_top.json --lpf-allow-unconstrained --report ecp5-results/timing.json --log ecp5-results/nextpnr.log
 echo ECP5_EVALUATION_PASS
