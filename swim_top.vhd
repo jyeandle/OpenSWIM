@@ -11,7 +11,8 @@ entity swim_top is
  host_data_oe : out std_logic;
  rddata_n, sense : in std_logic;
  phases, phases_oe : out std_logic_vector(3 downto 0);
- drive1, drive2, wrreq, wrdata, ism_mode : out std_logic);
+ drive1, drive2, wrreq, wrdata, ism_mode : out std_logic;
+ motor_state : out std_logic := '0');
 end;
 architecture rtl of swim_top is
  signal rst, ism, old_ism, enter_ism, exit_ism, ft, access_s, write_s : std_logic;
@@ -31,7 +32,9 @@ architecture rtl of swim_top is
  signal qualified_read : std_logic := '0';
  signal timing_sel : std_logic_vector(1 downto 0);
 begin
- rst<=not reset_n; ism_mode<=ism; enter_ism<=ism and not old_ism;
+ rst<=not reset_n; ism_mode<=ism;
+ -- Logical motor state only; physical polarity and timer equivalence unverified.
+ motor_state <= '0' when reset_n='0' else sm(7) when ism='1' else motor; enter_ism<=ism and not old_ism;
  process(clk) begin if rising_edge(clk) then if rst='1' then old_ism<='0'; else old_ism<=ism; end if; end if; end process;
  addr_core<=addr_q when access_s='1' else address;
  rd<=sr when ism='1' else ir;
