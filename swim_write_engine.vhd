@@ -32,12 +32,18 @@ architecture rtl of swim_write_engine is
  signal input_valid : std_logic := '0';
  signal conv_nominal : natural range 0 to 777;
  signal conv_offset : natural range 0 to 30;
+ signal first_spacing : natural range 1 to 31;
+ signal converter_spacing : natural range 0 to 807;
+ signal converter_valid : std_logic;
  signal params_ok,interval_ok,sched_ready,accept,missed,failed,active : std_logic := '0';
 begin
  assert not REGISTER_VALIDATION or BUFFER_DESCRIPTOR severity failure;
  assert not REGISTER_INPUT or REGISTER_VALIDATION severity failure;
- conv_nominal<=input_nominal when REGISTER_INPUT and input_pending='1' else nominal;
+ conv_nominal<=input_nominal when REGISTER_INPUT else nominal;
  conv_offset<=input_offset when REGISTER_INPUT and input_pending='1' else offset_ticks;
+ first_spacing<=1+offset_ticks;
+ spacing<=first_spacing when REGISTER_INPUT and input_pending='0' else converter_spacing;
+ interval_ok<=active and not rst when REGISTER_INPUT and input_pending='0' else converter_valid;
  active <= action and not failed and not missed and not validation_fault;
  decoder: entity work.swim_write_timing port map(late_normal,time0,early_normal,time1,previous_cells,next_cells,unused_spacing,offset_ticks,params_ok);
  -- Incoming interval, not the lookahead interval, determines this deadline.
@@ -106,7 +112,7 @@ begin
  end if;
  end process;
  end generate;
- converter: entity work.swim_write_interval port map(clk,rst,active,accept,conv_nominal,conv_offset,spacing,interval_ok);
+ converter: entity work.swim_write_interval generic map(SPECULATIVE_OFFSET=>REGISTER_INPUT) port map(clk,rst,active,accept,conv_nominal,conv_offset,converter_spacing,converter_valid);
  scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,sched_request,sched_spacing,sched_width,sched_ready,pulse,missed,sched_idle,capture_anchor);
  fault <= failed or missed or validation_fault;
  process(clk) begin
