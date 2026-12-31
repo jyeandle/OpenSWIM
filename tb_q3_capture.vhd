@@ -22,6 +22,8 @@ begin
  case burst_count is
  when 0 => assert aa=x"4" and wd=x"A5" report "first burst byte corrupted" severity failure;
  when 1 => assert aa=x"5" and wd=x"3C" report "second burst byte corrupted" severity failure;
+ when 2 => assert aa=x"4" and wd=x"72" report "stale Q3 byte in fallback transaction" severity failure;
+ when 3 => assert aa=x"5" and wd=x"B6" report "capture after fallback corrupted" severity failure;
  when others => assert false report "extra burst transaction" severity failure;
  end case;
  burst_count<=burst_count+1;
@@ -57,8 +59,13 @@ begin
  q3<='0'; di<=x"69"; wait for 50 ns; dev_n<='1';
  wait for 10 ns; a<=x"5"; di<=x"3C"; dev_n<='0'; q3<='1';
  wait for 60 ns; q3<='0'; di<=x"96"; wait for 60 ns; dev_n<='1';
+ wait for 10 ns; a<=x"4"; di<=x"72"; dev_n<='0';
+ wait for 120 ns; dev_n<='1';
+ wait for 10 ns; a<=x"5"; di<=x"B6"; dev_n<='0';
+ wait for 40 ns; q3<='1'; wait for 30 ns;
+ q3<='0'; di<=x"18"; wait for 50 ns; dev_n<='1';
  wait for 100 ns;
- assert burst_count=2 report "missing burst transaction" severity failure;
+ assert burst_count=4 report "missing burst transaction" severity failure;
  burst<=false;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
