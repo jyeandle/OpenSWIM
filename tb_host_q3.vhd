@@ -57,6 +57,21 @@ begin
  before:=count; din<=x"5A"; wait for 40 ns; dev<='0'; wait for 100 ns;
  dev<='1'; wait for 520 ns;
  assert count=before+1 report "stale Q3 capture leaked into next transaction" severity failure;
+ -- Characterize a Q3 edge 1 ns before DEV release. The sampled
+ -- implementation captures Q3 only if a fabric rising edge lies in
+ -- that interval. This is an intentional limitation test, not compliance.
+ q3<='0'; wait for 520 ns;
+ for phase in 0 to 15 loop
+ wait until rising_edge(clk); wait for T*(2*phase+1)/32;
+ before:=count; en<='1'; din<=x"A5"; dev<='0';
+ wait for 10*T-1 ns; q3<='1';
+ -- The Q3-associated byte is stable through release; distinguish
+ -- capture source using a later test with legal data hold windows.
+ expected<=x"A5"; wait for 1 ns; dev<='1';
+ wait for 520 ns;
+ assert count=before+1 report "near-boundary Q3 lost transaction" severity failure;
+ q3<='0'; wait for 520 ns;
+ end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
