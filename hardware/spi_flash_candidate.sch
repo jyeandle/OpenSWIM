@@ -1,0 +1,124 @@
+EESchema Schematic File Version 4
+EELAYER 29 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title "OpenSWIM candidate SPI flash"
+Rev "0.171"
+Comment1 "UNVERIFIED pinout and boot mode - not for fabrication"
+$EndDescr
+$Comp
+L OpenSWIM_flash_candidate:W25Q32JV_CANDIDATE U5
+U 1 1 66020000
+P 5800 3200
+F 0 "U5" H 5800 2700 50 0000 C CNN
+F 1 "W25Q32JV_CANDIDATE" H 5800 2800 50 0000 C CNN
+ 1 5800 3200
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	5000 2900 4000 2900
+Text Label 4000 2900 0 50 ~ 0
+SPI_CS_N
+Wire Wire Line
+	5000 3100 4000 3100
+Text Label 4000 3100 0 50 ~ 0
+SPI_MISO
+Wire Wire Line
+	5000 3300 4000 3300
+Text Label 4000 3300 0 50 ~ 0
+FLASH_WP_N
+Wire Wire Line
+	5000 3500 4000 3500
+Text Label 4000 3500 0 50 ~ 0
+GND
+Wire Wire Line
+	6600 2900 7600 2900
+Text Label 7600 2900 0 50 ~ 0
+SPI_MOSI
+Wire Wire Line
+	6600 3100 7600 3100
+Text Label 7600 3100 0 50 ~ 0
+SPI_CLK
+Wire Wire Line
+	6600 3300 7600 3300
+Text Label 7600 3300 0 50 ~ 0
+FLASH_HOLD_RESET_N
+Wire Wire Line
+	6600 3500 7600 3500
+Text Label 7600 3500 0 50 ~ 0
+3V3
+$Comp
+L Device:R R3
+U 1 1 66020001
+P 2600 5100
+F 0 "R3" H 2700 5050 50 0000 L CNN
+F 1 "10k" H 2700 5150 50 0000 L CNN
+ 1 2600 5100
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	2600 4950 2600 4700
+Text Label 2600 4700 0 50 ~ 0
+3V3
+Wire Wire Line
+	2600 5250 2600 5500
+Text Label 2600 5500 0 50 ~ 0
+SPI_CS_N
+$Comp
+L Device:R R4
+U 1 1 66020002
+P 4400 5100
+F 0 "R4" H 4500 5050 50 0000 L CNN
+F 1 "10k" H 4500 5150 50 0000 L CNN
+ 1 4400 5100
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	4400 4950 4400 4700
+Text Label 4400 4700 0 50 ~ 0
+3V3
+Wire Wire Line
+	4400 5250 4400 5500
+Text Label 4400 5500 0 50 ~ 0
+FLASH_WP_N
+$Comp
+L Device:R R5
+U 1 1 66020003
+P 6200 5100
+F 0 "R5" H 6300 5050 50 0000 L CNN
+F 1 "10k" H 6300 5150 50 0000 L CNN
+ 1 6200 5100
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	6200 4950 6200 4700
+Text Label 6200 4700 0 50 ~ 0
+3V3
+Wire Wire Line
+	6200 5250 6200 5500
+Text Label 6200 5500 0 50 ~ 0
+FLASH_HOLD_RESET_N
+$Comp
+L Device:C C31
+U 1 1 66020004
+P 8000 5100
+F 0 "C31" H 8100 5050 50 0000 L CNN
+F 1 "100n" H 8100 5150 50 0000 L CNN
+ 1 8000 5100
+ 1 0 0 -1
+$EndComp
+Wire Wire Line
+	8000 4950 8000 4700
+Text Label 8000 4700 0 50 ~ 0
+3V3
+Wire Wire Line
+	8000 5250 8000 5500
+Text Label 8000 5500 0 50 ~ 0
+GND
+Text Notes 1600 1600 0 60 ~ 0
+Candidate FPGA mapping: N9 CLK, T8 MOSI, T7 MISO, R8 CS_N
+Text Notes 1600 1750 0 60 ~ 0
+Exact flash suffix, FPGA pin directions and CFG straps unresolved
+$EndSCHEMATC
