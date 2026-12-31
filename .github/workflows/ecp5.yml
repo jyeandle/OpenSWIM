@@ -8,8 +8,10 @@ jobs:
       fail-fast: false
       matrix:
         seed: [1, 2, 3, 4, 5]
+        programmable: ['false', 'true']
     env:
       ECP5_SEED: ${{ matrix.seed }}
+      ECP5_PROGRAMMABLE_MFM: ${{ matrix.programmable }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -21,7 +23,7 @@ jobs:
           ghdl --version
           yosys -V
           nextpnr-ecp5 --version
-      - name: Map and route default controller
+      - name: Map and route selected controller
         shell: bash
         run: |
           set -o pipefail
@@ -29,7 +31,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ecp5-evaluation-seed-${{ matrix.seed }}
+          name: ecp5-evaluation-mfm-${{ matrix.programmable }}-seed-${{ matrix.seed }}
           path: |
             ecp5.log
             ecp5-results/
