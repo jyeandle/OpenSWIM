@@ -1,0 +1,5 @@
+run_ok,fpga_request_n,physical_oe_n
+0,0,1
+0,1,1
+1,0,0
+1,1,1
