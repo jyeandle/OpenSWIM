@@ -4,7 +4,7 @@ use ieee.numeric_std.all;
 -- Experimental integration. Input describes a transition and its two adjacent intervals.
 -- Producer must hold inputs until ready; tick is already divided if required.
 entity swim_write_engine is
- generic(REGISTER_INTERVALS : boolean := false; BUFFER_DESCRIPTOR : boolean := false; REGISTER_VALIDATION : boolean := false; REGISTER_INPUT : boolean := false);
+ generic(REGISTER_INTERVALS : boolean := false; BUFFER_DESCRIPTOR : boolean := false; REGISTER_VALIDATION : boolean := false; REGISTER_INPUT : boolean := false; PREPARE_FIRST : boolean := false);
  port(clk,rst,action,tick,request : in std_logic;
       late_normal,time0,early_normal,time1 : in std_logic_vector(7 downto 0);
       previous_cells,next_cells : in natural range 2 to 4;
@@ -32,12 +32,26 @@ architecture rtl of swim_write_engine is
  signal input_valid : std_logic := '0';
  signal conv_nominal : natural range 0 to 777;
  signal conv_offset : natural range 0 to 30;
+ signal first_offset_calc,first_offset_saved : natural range 0 to 30 := 0;
+ signal first_valid_calc,first_valid_saved : std_logic := '0';
+ signal first_spacing_saved : natural range 1 to 31 := 1;
  signal params_ok,interval_ok,sched_ready,accept,missed,failed,active : std_logic := '0';
 begin
  assert not REGISTER_VALIDATION or BUFFER_DESCRIPTOR severity failure;
  assert not REGISTER_INPUT or REGISTER_VALIDATION severity failure;
+ assert not PREPARE_FIRST or REGISTER_INPUT severity failure;
+ prepared: if PREPARE_FIRST generate
+ first_decoder: entity work.swim_write_timing port map(late_normal,time0,early_normal,time1,2,2,open,first_offset_calc,first_valid_calc);
+ process(clk) begin
+ if rising_edge(clk) then
+ first_offset_saved<=first_offset_calc;
+ first_spacing_saved<=1+first_offset_calc;
+ first_valid_saved<=first_valid_calc;
+ end if;
+ end process;
+ end generate;
  conv_nominal<=input_nominal when REGISTER_INPUT and input_pending='1' else nominal;
- conv_offset<=input_offset when REGISTER_INPUT and input_pending='1' else offset_ticks;
+ conv_offset<=input_offset when REGISTER_INPUT and input_pending='1' else first_offset_saved when PREPARE_FIRST and first='1' else offset_ticks;
  active <= action and not failed and not missed and not validation_fault;
  decoder: entity work.swim_write_timing port map(late_normal,time0,early_normal,time1,previous_cells,next_cells,unused_spacing,offset_ticks,params_ok);
  -- Incoming interval, not the lookahead interval, determines this deadline.
@@ -79,6 +93,7 @@ begin
         sched_ready and params_ok and interval_ok and not pending;
  capture<=request and ready;
  accept<=(input_pending and input_valid and interval_ok) when REGISTER_INPUT and input_pending='1' else
+ capture and first_valid_saved when PREPARE_FIRST and first='1' else
  capture and params_ok and interval_ok when not REGISTER_INPUT or first='1' else '0';
  validation_fault<=pending and not saved_valid when REGISTER_VALIDATION else '0';
  capture_anchor<=request and sched_ready and not pending and first and active and not rst;
@@ -99,8 +114,12 @@ begin
  input_pending<='1'; input_nominal<=nominal; input_offset<=offset_ticks;
  input_width<=width_ticks; input_valid<=params_ok;
  else
- pending<='1'; saved_spacing<=spacing; saved_width<=width_ticks;
- saved_valid<=params_ok and interval_ok;
+ pending<='1'; saved_width<=width_ticks;
+ if PREPARE_FIRST and first='1' then
+ saved_spacing<=first_spacing_saved; saved_valid<=first_valid_saved;
+ else
+ saved_spacing<=spacing; saved_valid<=params_ok and interval_ok;
+ end if;
  end if;
  end if;
  end if;
