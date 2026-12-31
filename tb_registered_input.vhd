@@ -45,7 +45,12 @@ begin
  assert pulse='1' severity failure;
  for i in 1 to 61 loop step; end loop;
  request<='1'; step; request<='0'; step;
+ assert pulse='0' report "late descriptor emitted pulse during input processing" severity failure;
+ step;
  assert fault='1' and pulse='0' report "buffered deadline miss not inhibited" severity failure;
+ for i in 1 to 8 loop
+ step; assert fault='1' and pulse='0' report "late descriptor fault did not remain inhibited" severity failure;
+ end loop;
  -- Invalid first descriptor must never produce a pulse, even if its anchor is captured.
  action<='0'; step; action<='1'; first<='1'; late_normal<=x"96"; step;
  assert ready='1' severity failure;
