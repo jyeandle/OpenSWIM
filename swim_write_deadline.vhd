@@ -12,41 +12,43 @@ entity swim_write_deadline is
       idle : out std_logic := '0');
 end;
 architecture rtl of swim_write_deadline is
- signal now_tick,anchor,deadline : unsigned(COUNTER_BITS-1 downto 0) := (others=>'0');
- signal pending : std_logic := '0';
+ -- Retain COUNTER_BITS for source compatibility. Elapsed time saturates
+ -- at the largest legal interval, so stale anchors cannot wrap into validity.
+ signal elapsed, countdown : natural range 0 to 807 := 0;
+ signal pending, anchored : std_logic := '0';
  signal remaining : natural range 0 to 255 := 0;
  signal queued_width : natural range 1 to 255 := 1;
- signal anchored : std_logic := '0';
 begin
- assert COUNTER_BITS>=11 report "Counter must accommodate spacing within half range" severity failure;
+ assert COUNTER_BITS>=11 severity failure;
  ready <= not pending when action='1' and rst='0' else '0';
  idle <= '1' when pending='0' and remaining=0 else '0';
  pulse <= '1' when remaining>0 and action='1' and rst='0' else '0';
  process(clk)
- variable t,d : unsigned(COUNTER_BITS-1 downto 0);
+ variable age : natural range 0 to 807;
  variable r : natural range 0 to 255;
  begin
  if rising_edge(clk) then
  missed<='0';
  if rst='1' or action='0' then
- now_tick<=(others=>'0'); anchor<=(others=>'0'); pending<='0'; remaining<=0; anchored<='0';
+ elapsed<=0; countdown<=0; pending<='0'; remaining<=0; anchored<='0';
  else
- t:=now_tick; r:=remaining;
+ age:=elapsed; r:=remaining;
  if tick='1' then
- t:=t+1; now_tick<=t;
  if r>0 then r:=r-1; end if;
- if pending='1' and signed(t-deadline)>=0 then
- pending<='0';
- if t/=deadline or r>0 then missed<='1'; else r:=queued_width; end if;
+ if pending='1' then
+ if countdown=1 then
+ pending<='0'; countdown<=0; age:=0;
+ if r>0 then missed<='1'; else r:=queued_width; end if;
+ else countdown<=countdown-1; end if;
+ elsif anchored='1' and age<807 then age:=age+1;
  end if;
  end if;
  if request='1' and pending='0' then
- if anchored='0' then d:=t+to_unsigned(spacing,COUNTER_BITS);
- else d:=anchor+to_unsigned(spacing,COUNTER_BITS); end if;
- if spacing=0 or signed(d-t)<=0 then missed<='1';
- else deadline<=d; anchor<=d; anchored<='1'; pending<='1'; queued_width<=width_ticks; end if;
+ if anchored='0' then age:=0; end if;
+ if spacing<=age then missed<='1';
+ else countdown<=spacing-age; anchored<='1'; pending<='1'; queued_width<=width_ticks; end if;
  end if;
- remaining<=r;
+ elapsed<=age; remaining<=r;
  end if;
  end if;
  end process;
