@@ -15,13 +15,13 @@ architecture rtl of swim_csls_pair_resolver is
  signal cur_q,next_q:natural range 0 to 2047:=0;
  signal params_q:std_logic_vector(127 downto 0):=(others=>'0');
  signal count:natural range 0 to 4;
- signal request:std_logic;
+ signal request,done:std_logic;
 begin
  request<=submit and not busy;
  accepted<=ca;
  long_result<='1' when count>2 else '0';
- resolver:entity work.swim_transition_resolve port map(params_q,history_q,cur_q,next_q,count,rr,aa,ii);
- lifecycle:entity work.swim_csls_lifecycle port map(clk,reset,enable,flush,request,assumed_long,busy,rr,long_result,params_q,ca,ra,open,open,correction,open,comp_valid,open,open,duration);
+ resolver:entity work.swim_transition_resolve_pipe port map(clk,reset,enable and not flush,ca,params,previous_long,current_interval,following_interval,done,count,rr,aa,ii);
+ lifecycle:entity work.swim_csls_lifecycle port map(clk,reset,enable,flush,request,assumed_long,done,rr,long_result,params_q,ca,ra,open,open,correction,open,comp_valid,open,open,duration);
  process(clk) begin
   if rising_edge(clk) then
    result_valid<='0'; resolved<='0'; ambiguous<='0'; invalid<='0'; cells<=0;
