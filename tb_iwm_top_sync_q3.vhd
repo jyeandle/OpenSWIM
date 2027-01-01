@@ -18,6 +18,7 @@ begin
   signal a : std_logic_vector(3 downto 0) := x"0";
   signal di, dout : std_logic_vector(7 downto 0) := x"00";
   signal oe, wr, wp, ism : std_logic;
+  signal pulse_count : natural := 0;
   signal inhibit_monitor : std_logic := '0';
  begin
   fclk<=not fclk after hp/2;
@@ -26,7 +27,7 @@ begin
    port map(clk=>clk,reset_n=>reset_n,fclk=>fclk,dev_n=>dev_n,address=>a,host_data_in=>di,host_data_out=>dout,host_data_oe=>oe,rddata_n=>'1',sense=>'0',phases=>open,phases_oe=>open,drive1=>open,drive2=>open,wrreq=>wr,wrdata=>wp,ism_mode=>ism,q3_in=>q3);
   process(wp)
   begin
-   if rising_edge(wp) then report "SYNC_PULSE platform=" & integer'image(k) & " at=" & time'image(now) severity note; end if;
+   if rising_edge(wp) then pulse_count<=pulse_count+1; report "SYNC_PULSE platform=" & integer'image(k) & " at=" & time'image(now) severity note; end if;
   end process;
   process(clk)
   begin
@@ -40,6 +41,7 @@ begin
    variable periods : positive;
    variable previous, session_start : time;
    variable refill_start : time;
+   variable before_refill : natural;
   begin
    for mode in 0 to 3 loop
     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
@@ -60,14 +62,18 @@ begin
     while (now-session_start) mod 4 us > 100 ns loop
      wait for 50 ns;
     end loop;
-    refill_start:=now;
+    refill_start:=now; before_refill:=pulse_count;
     report "SYNC_REFILL platform=" & integer'image(k) & " mode=" & integer'image(mode) & " session_age=" & time'image(now-session_start) severity note;
     access_bus(x"F",x"FF");
     report "SYNC_REFILL_RETURN elapsed=" & time'image(now-refill_start) & " wrreq=" & std_logic'image(wr) & " q3=" & std_logic'image(q3) severity note;
-    for b in 1 to 8 loop
-     wait until rising_edge(wp) for 10 us;
-     assert wp='1' and wr='1' report "synchronous refill failed platform=" & integer'image(k) & " mode=" & integer'image(mode) & " bit=" & integer'image(b) severity failure;
-    end loop;
+    -- Count from before the host transaction, including pulses during it.
+    if pulse_count<before_refill+8 then
+     wait until pulse_count>=before_refill+8 for 10*periods*hp;
+    end if;
+    assert pulse_count=before_refill+8 and wr='1'
+     report "synchronous refill count mismatch platform=" & integer'image(k) & " mode=" & integer'image(mode) & " count=" & integer'image(pulse_count-before_refill) severity failure;
+    wait for periods*hp;
+    assert pulse_count=before_refill+8 and wr='1' report "unexpected extra refill pulse" severity failure;
     access_bus(x"E",x"00");
     assert wr='0' report "IWM write session did not terminate" severity failure;
    end loop;
