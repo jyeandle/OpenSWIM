@@ -14,6 +14,9 @@ entity swim_host_bus is
       q3_in : in std_logic := '0'; q3_enable : in std_logic := '0');
 end;
 architecture rtl of swim_host_bus is
+ -- Half-cycle input snapshot; candidate pending physical timing qualification.
+ signal half_dev, half_q3 : std_logic := '1';
+ signal half_data : std_logic_vector(7 downto 0) := (others=>'0');
  signal d1,d2,prev : std_logic := '1';
  signal a : std_logic_vector(3 downto 0) := (others=>'0');
  signal a1,a2 : std_logic_vector(3 downto 0) := (others=>'0');
@@ -34,6 +37,12 @@ begin
  data_oe <= '1' when reset_n='1' and dev_n='0' and
  ((ism_selected='1' and address(3)='1') or
  (ism_selected='0' and address(0)='0')) else '0';
+ process(clk,reset_n)
+ begin
+  if reset_n='0' then half_dev<='1'; half_q3<='0'; half_data<=(others=>'0');
+  elsif falling_edge(clk) then half_dev<=dev_n; half_q3<=q3_in; half_data<=data_in;
+  end if;
+ end process;
  process(clk,reset_n) begin
  if reset_n='0' then
  d1<='1'; d2<='1'; prev<='1'; a<=(others=>'0'); wr<='0';
@@ -53,7 +62,9 @@ begin
  q3_end_valid1<=q3_valid; q3_end_byte1<=q3_byte;
  -- IWM: a rising /DEV qualifies only if the previous OR level was low.
  if iwm_q3='1' and w1='1' and q3_prev='0' then
- q3_end_valid1<='1'; q3_end_byte1<=data_in;
+ q3_end_valid1<='1';
+ if half_dev='1' or (half_dev='0' and half_q3='1') then q3_end_byte1<=half_data;
+ else q3_end_byte1<=data_in; end if;
  end if;
  end if;
  iwm_q3_end2<=iwm_q3_end1;
@@ -64,7 +75,9 @@ begin
  if q3_enable='1' and ism_selected='1' and address(3)='0' and q3_in='1' and q3_prev='0' then
  q3_byte<=data_in; q3_valid<='1'; end if;
  elsif dev_n='0' and q3_enable='1' and w1='1' and (q3_valid='0' or iwm_q3='1') and q3_in='1' and q3_prev='0' then
- q3_byte<=data_in; q3_valid<='1';
+ if iwm_q3='1' and half_dev='0' and half_q3='1' then q3_byte<=half_data;
+ else q3_byte<=data_in; end if;
+ q3_valid<='1';
  end if;
  -- Pipeline transaction metadata alongside the sampled select.
  if dev_n='0' and d1='1' then
