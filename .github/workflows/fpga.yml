@@ -337,3 +337,32 @@ jobs:
         with:
           name: csls-observer-ecp5-speed8-seed1
           path: csls-observer-results/
+
+  csls_threshold_ecp5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install evaluation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl yosys nextpnr-ecp5
+      - name: Map and route experimental CSLS observer
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p csls-threshold-results
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          while IFS= read -r f; do
+            ghdl -a --std=08 --workdir="$work" "$f"
+          done < rtl.f
+          ghdl -a --std=08 --workdir="$work" swim_csls_threshold_eval.vhd
+          ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_threshold_eval > csls-threshold-results/csls.v
+          yosys -p 'read_verilog csls-threshold-results/csls.v; synth_ecp5 -top swim_csls_threshold_eval -json csls-threshold-results/csls.json; stat' 2>&1 | tee csls-threshold-results/mapping.log
+          nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-threshold-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-threshold-results/evaluation.config 2>&1 | tee csls-threshold-results/timing.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: csls-threshold-ecp5-speed8-seed1
+          path: csls-threshold-results/
