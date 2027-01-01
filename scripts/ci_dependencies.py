@@ -29,6 +29,15 @@ TARGETS = {
 }
 DIAGNOSTICS = set("swim_flux_interval swim_transition_bounds swim_correction_params swim_correction_acquire swim_correction_path".split())
 
+def validate_manifest(root):
+    entries = (root / "rtl.f").read_text().splitlines()
+    if not entries or len(entries) != len(set(entries)):
+        raise ValueError("empty or duplicate RTL manifest")
+    for entry in entries:
+        if not re.fullmatch(r"[A-Za-z0-9_]+\.vhd", entry) or not (root / entry).is_file():
+            raise ValueError("invalid RTL manifest entry: " + entry)
+    return set(entries)
+
 def report(base, head):
     files = sorted(ROOT.glob("*.vhd"))
     units, tokens, graph = {}, {}, {}
@@ -61,7 +70,13 @@ def report(base, head):
     if actual != (TARGETS.keys() | extra | ({"diagnostic_summary", "execution_plan"} if extra else set())):
         raise ValueError("FPGA job inventory changed")
     if extra:
+        manifest = validate_manifest(ROOT)
         targets["standalone_synthesis"] = closure(DIAGNOSTICS)
+        for job, deps in targets.items():
+            outside = set(deps) - manifest
+            allowed = {TARGETS[job] + ".vhd"} if job in TARGETS and TARGETS[job].endswith("_eval") else set()
+            if outside - allowed:
+                raise ValueError("unmanifested dependencies: " + job + ": " + str(sorted(outside - allowed)))
     changed = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", base, head], cwd=ROOT, text=True).splitlines()
     unknown = [p for p in changed if (p not in graph or p in opaque) and not p.lower().endswith(".md")]
     if opaque and any(p.lower().endswith(".vhd") for p in changed):
