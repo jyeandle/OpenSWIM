@@ -14,14 +14,14 @@ begin
  procedure pulse is begin tr<='1'; step; tr<='0'; end;
  procedure gap(n:natural) is begin for i in 1 to n-1 loop step; end loop; pulse; end;
  procedure check_bits(n:natural) is begin
- bt<='1'; for i in 1 to n loop step; assert valid='1' severity failure;
+ step; bt<='1'; for i in 1 to n loop step; assert valid='1' severity failure;
  if i=n then assert value='1' severity failure; else assert value='0' severity failure; end if;
  end loop; bt<='0'; end;
  begin
  rst<='1'; step; rst<='0'; pulse; gap(63); gap(94); check_bits(2);
  -- Four output clock steps are included in the next measured interval only as elapsed time.
- gap(123); check_bits(3);
- gap(60); check_bits(4);
+ gap(122); check_bits(3);
+ gap(59); check_bits(4);
  report "transition stream PASS"; report "REGRESSION_PASS" severity note; std.env.finish;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
