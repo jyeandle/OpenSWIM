@@ -142,6 +142,29 @@ begin
     end loop;
     dev_n<='1'; wait for 100 ns; access_bus(x"E",x"00");
    end loop;
+   -- Sweep external DEV release lead time without the access_bus
+   -- procedure's fixed post-release delay. Q3 is held low.
+   for mode in 0 to 3 loop
+    for lead in 1 to 4 loop
+     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
+     access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8+3,8)));
+     access_bus(x"E",x"00"); access_bus(x"9",x"00");
+     case mode is when 0=>periods:=56; when 1=>periods:=28; when 2=>periods:=64; when others=>periods:=32; end case;
+     access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+     for b in 1 to 8 loop
+      wait until rising_edge(wp) for 10 us; assert wp='1' severity failure;
+     end loop;
+     previous:=now;
+     wait for periods*hp-lead*100 ns-200 ns;
+     a<=x"F"; di<=x"FF"; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1';
+     for b in 1 to 8 loop
+      wait until rising_edge(wp) for 10 us;
+      assert wp='1' and abs(now-previous-periods*hp)<30 ns report "DEV release lead sweep failed: "&integer'image(lead*100)&" ns" severity failure;
+      previous:=now;
+     end loop;
+     access_bus(x"E",x"00");
+    end loop;
+   end loop;
    -- Cancel an initial pending load through host Q7-off or reset.
    for reason in 0 to 1 loop
     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
