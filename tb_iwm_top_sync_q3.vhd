@@ -13,8 +13,6 @@ begin
   begin if k=0 then return 15667200; else return 14318000; end if; end;
   constant hp : time := 1 sec/host;
   function qhalf return time is begin if k=0 then return 4*hp; else return 250 ns; end if; end;
-  function recurrence return time is begin if k=0 then return 64*hp; else return 4 us; end if; end;
-  constant window_period : time := recurrence;
   signal fclk, reset_n : std_logic := '0';
   signal q3 : std_logic := '0';
   signal dev_n : std_logic := '1';
@@ -61,13 +59,12 @@ begin
     end loop;
     wait for 2*periods*hp;
     assert wr='1' and wp='0' report "synchronous empty buffer inhibited session" severity failure;
-    -- Align refill to the initial successful host write phase.
-    while (now-session_start) mod window_period > 100 ns loop
-     wait for 50 ns;
-    end loop;
+    for phase in 0 to 7 loop
     refill_start:=now; before_refill:=pulse_count;
     report "SYNC_REFILL platform=" & integer'image(k) & " mode=" & integer'image(mode) & " session_age=" & time'image(now-session_start) severity note;
-    access_bus(x"F",x"FF");
+    -- Vary refill timing relative to Q3 without a recurrence constraint.
+    wait for phase*qhalf/4;
+    a<=x"F"; di<=x"FF"; wait for 30 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;
     report "SYNC_REFILL_RETURN elapsed=" & time'image(now-refill_start) & " wrreq=" & std_logic'image(wr) & " q3=" & std_logic'image(q3) severity note;
     -- Count from before the host transaction, including pulses during it.
     if pulse_count<before_refill+8 then
@@ -77,6 +74,7 @@ begin
      report "synchronous refill count mismatch platform=" & integer'image(k) & " mode=" & integer'image(mode) & " count=" & integer'image(pulse_count-before_refill) severity failure;
     wait for periods*hp;
     assert pulse_count=before_refill+8 and wr='1' report "unexpected extra refill pulse" severity failure;
+    end loop;
     access_bus(x"E",x"00");
     assert wr='0' report "IWM write session did not terminate" severity failure;
    end loop;
