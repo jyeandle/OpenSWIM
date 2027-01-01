@@ -34,6 +34,9 @@ begin
  tick;
  assert rv='0' and c='0' and cv='0' severity failure;
  sub<='0'; x<=2047; y<=2047; p<=(others=>'0'); h<=not h; a<=not a;
+ for stage in 1 to 3 loop
+ tick; assert rv='0' and c='0' and cv='0' severity failure;
+ end loop;
  tick;
  assert rv='1' and cells=ec and r=er and amb=ea and inv=ei and c=expected severity failure;
  assert cv='0' severity failure;
@@ -56,7 +59,7 @@ begin
  rst<='0'; en<='1'; fl<='0'; tick;
  assert rv='0' and c='0' and cv='0' severity failure;
  end loop;
- p<=nominal; x<=63; y<=94; h<='0'; a<='1'; sub<='1'; tick; sub<='0'; tick;
+ p<=nominal; x<=63; y<=94; h<='0'; a<='1'; sub<='1'; tick; sub<='0'; for stage in 1 to 4 loop tick; end loop;
  assert c='1' severity failure;
  fl<='1'; tick; assert cv='0' and duration=0 severity failure;
  report "pair corrections=" & integer'image(corrections) & " ambiguous=" & integer'image(ambiguities) & " invalid=" & integer'image(invalids) severity note;
