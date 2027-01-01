@@ -39,3 +39,4 @@ swim_top.vhd
 swim_board.vhd
 swim_marginal_counter.vhd
 swim_csls_compensation.vhd
+swim_csls_event.vhd
