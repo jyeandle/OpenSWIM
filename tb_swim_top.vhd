@@ -13,7 +13,7 @@ begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(CLK_HZ=>100000000,FCLK_HZ=>32,IWM_MOTOR_TICKS=>32,EXPERIMENTAL_Q3_CAPTURE=>true,EXPERIMENTAL_SHARED_PHASE=>true,EXPERIMENTAL_PHASE_READBACK=>true,PROGRAMMABLE_MFM=>true,EXPERIMENTAL_ISM_MOTOR_TIMER=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,motor_state,open,"0000",head_select,drive35,q3_out,q3_oe,drive35_n,q3_in);
+ dut: entity work.swim_top generic map(CLK_HZ=>100000000,FCLK_HZ=>32,IWM_MOTOR_TICKS=>32,EXPERIMENTAL_Q3_CAPTURE=>true,EXPERIMENTAL_SHARED_PHASE=>true,EXPERIMENTAL_PHASE_READBACK=>true,PROGRAMMABLE_MFM=>true,EXPERIMENTAL_ISM_MOTOR_TIMER=>true,EXPERIMENTAL_CORRECTION=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,motor_state,open,"0000",head_select,drive35,q3_out,q3_oe,drive35_n,q3_in);
  assert reset_n/='1' or (wr='0' and wp='0') report "default write protection violated" severity failure;
  process
  procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
@@ -66,6 +66,17 @@ begin
  assert drive35='0' and drive35_n='1' report "drive35 initial" severity failure;
  access_bus(x"5",x"02"); assert drive35='1' and drive35_n='0' report "drive35 set" severity failure;
  access_bus(x"5",x"00"); assert drive35='0' and drive35_n='1' report "drive35 clear" severity failure;
+ -- No flux is present: correction readback must not pop an empty FIFO.
+ access_bus(x"5",x"10");
+ access_bus(x"7",x"08"); wait for 10 us; access_bus(x"6",x"08");
+ for i in 0 to 3 loop
+ a<=x"8"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"00" report "idle correction readback" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ end loop;
+ a<=x"A"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"00" report "correction read caused FIFO underrun" severity failure;
+ dev_n<='1'; wait for 150 ns;
  access_bus(x"5",x"12"); assert drive35='1' and drive35_n='0' severity failure; a<=x"D"; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"12" report "setup read" severity failure;
  dev_n<='1'; wait for 150 ns;
