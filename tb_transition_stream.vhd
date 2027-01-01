@@ -6,7 +6,7 @@ architecture test of tb_transition_stream is
  signal clk : std_logic := '0';
  signal en : std_logic := '1';
  signal rst, tr, bt, valid, value, narrow, wide, overrun : std_logic := '0';
- constant p : std_logic_vector(127 downto 0) := x"3B571B9719192F2F1B1B18182E2E4118";
+ signal p : std_logic_vector(127 downto 0) := x"3B571B9719192F2F1B1B18182E2E4118";
 begin
  clk<=not clk after 5 ns;
  dut: entity work.swim_transition_stream port map(clk,rst,en,'1',tr,bt,p,valid,value,narrow,wide,overrun);
@@ -63,6 +63,22 @@ begin
  bt<='0';
  -- Disable discards the unresolved interval; reacquisition starts fresh.
  en<='0'; step; en<='1'; pulse; gap(63); gap(94); check_bits(2);
+ -- Distinct history banks: SS b=50, SL b=70, LS b=90, LL b=110.
+ -- L widths are 64 in every bank, keeping these probes in range.
+ p(31 downto 24)<=x"10"; p(23 downto 16)<=x"24";
+ p(79 downto 72)<=x"38"; p(71 downto 64)<=x"4C";
+ p(47 downto 40)<=x"40"; p(39 downto 32)<=x"40";
+ p(95 downto 88)<=x"40"; p(87 downto 80)<=x"40";
+ rst<='1'; step; rst<='0'; pulse; gap(60); gap(40); check_bits(3);
+ -- Previous long, current 40, following short: LS -> two cells.
+ gap(35); check_bits(2);
+ -- Previous short, current 40, following long: SL -> two cells.
+ gap(56); check_bits(2);
+ -- Current 60 with following long selects SL, not SS.
+ gap(56); check_bits(2);
+ -- Separate LL discriminator: previous long, current 100, following long.
+ rst<='1'; step; rst<='0'; pulse; gap(80); gap(100); check_bits(3);
+ gap(55); check_bits(2);
  report "transition stream PASS"; report "REGRESSION_PASS" severity note; std.env.finish;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
