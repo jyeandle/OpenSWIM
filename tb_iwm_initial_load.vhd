@@ -86,6 +86,36 @@ begin
  ft<='1'; cell<='1'; step; assert pulse='1' severity failure; ft<='0'; cell<='0'; step;
  for b in 6 downto 0 loop bitcell(first(b)); end loop;
  cell<='1'; step; assert under='1' severity failure;
+ -- Cancel after parallel load but before D7, including coincident
+ -- cancellation and ninth FCLK tick. Cancellation must take priority.
+ for reason in 0 to 2 loop
+  for coincident in 0 to 1 loop
+   rst<='1'; en<='0'; mode<='1'; cell<='0'; ft<='0'; step;
+   rst<='0'; en<='1'; step;
+   d<=first; wr<='1'; step; wr<='0'; step;
+   for i in 1 to 8 loop tick; end loop;
+   assert ready='1' and pulse='0' and under='0' severity failure;
+   case reason is
+    when 0=>rst<='1';
+    when 1=>mode<='0';
+    when others=>en<='0';
+   end case;
+   if coincident=1 then ft<='1'; cell<='1'; end if;
+   step;
+   assert pulse='0' and ready='1' and under='0' report "cancel before D7" severity failure;
+   ft<='0'; cell<='0'; step;
+   rst<='0'; en<='1'; mode<='1'; step;
+   for i in 1 to 10 loop
+    ft<='1'; step; assert pulse='0' and ready='1' and under='0' severity failure;
+    ft<='0'; step;
+   end loop;
+   d<=second; wr<='1'; step; wr<='0'; step;
+   for i in 1 to 7 loop tick; assert ready='0' severity failure; end loop;
+   ft<='1'; step; assert ready='1' and pulse='0' severity failure; ft<='0'; step;
+   ft<='1'; step; assert pulse='1' severity failure; ft<='0'; step;
+   for b in 6 downto 0 loop bitcell(second(b)); end loop;
+  end loop;
+ end loop;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
