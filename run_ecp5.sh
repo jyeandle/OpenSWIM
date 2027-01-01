@@ -6,7 +6,7 @@ for tool in ghdl yosys nextpnr-ecp5; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Missing tool: $tool" >&2; exit 127; }
 done
 seed=${ECP5_SEED:-1}
-speed=${ECP5_SPEED:-6}
+speed=${ECP5_SPEED:-8}
 case "$speed" in 6|7|8) ;; *) echo "Invalid ECP5_SPEED" >&2; exit 2;; esac
 programmable=${ECP5_PROGRAMMABLE_MFM:-false}
 case "$programmable" in true|false) ;; *) echo "Invalid ECP5_PROGRAMMABLE_MFM" >&2; exit 2;; esac
