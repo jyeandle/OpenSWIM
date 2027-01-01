@@ -18,8 +18,8 @@ jobs:
       - name: Compute advisory execution plan
         id: plan
         env:
-          QUALIFIED_BASELINE: 5b943ba07122508cc1c7d7c13a78f35ec48ceb00
-          TARGETED_EXECUTION: "false"
+          QUALIFIED_BASELINE: ${{ vars.OPENSWIM_QUALIFIED_BASELINE || '5b943ba07122508cc1c7d7c13a78f35ec48ceb00' }}
+          TARGETED_EXECUTION: ${{ vars.OPENSWIM_TARGETED_EXECUTION || 'false' }}
           HEAD: ${{ github.sha }}
         run: |
           set -o pipefail
@@ -642,7 +642,7 @@ jobs:
       - name: Aggregate timing diagnostics
         if: always()
         env:
-          QUALIFIED_BASELINE: 5b943ba07122508cc1c7d7c13a78f35ec48ceb00
+          QUALIFIED_BASELINE: ${{ vars.OPENSWIM_QUALIFIED_BASELINE || '5b943ba07122508cc1c7d7c13a78f35ec48ceb00' }}
         run: |
           python3 scripts/fpga_aggregate.py collected-results ${{ github.event_name == 'workflow_dispatch' && 94 || 30 }}
           cat fpga-matrix-summary.md >> "$GITHUB_STEP_SUMMARY"
