@@ -12,6 +12,10 @@ programmable=${ECP5_PROGRAMMABLE_MFM:-false}
 case "$programmable" in true|false) ;; *) echo "Invalid ECP5_PROGRAMMABLE_MFM" >&2; exit 2;; esac
 target=${ECP5_TARGET:-swim_top}
 case "$target" in swim_top|swim_q3_host_prototype) ;; *) echo "Invalid ECP5_TARGET" >&2; exit 2;; esac
+early=${ECP5_EARLY_DELIVERY:-false}
+case "$early" in true|false) ;; *) echo "Invalid ECP5_EARLY_DELIVERY" >&2; exit 2;; esac
+guard=${ECP5_GUARD_CYCLES:-4}
+case "$guard" in 1|2|3|4) ;; *) echo "Invalid ECP5_GUARD_CYCLES" >&2; exit 2;; esac
 mkdir -p ecp5-results
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -21,7 +25,7 @@ done < rtl.f
 if [ "$target" = swim_top ]; then
   ghdl --synth --std=08 --workdir="$work" --out=verilog -gPROGRAMMABLE_MFM="$programmable" "$target" > "ecp5-results/$target.v"
 else
-  ghdl --synth --std=08 --workdir="$work" --out=verilog "$target" > "ecp5-results/$target.v"
+  ghdl --synth --std=08 --workdir="$work" --out=verilog -gEARLY_DELIVERY="$early" -gGUARD_CYCLES="$guard" "$target" > "ecp5-results/$target.v"
 fi
 yosys -Q -l ecp5-results/yosys.log -p "read_verilog ecp5-results/$target.v; synth_ecp5 -top $target -json ecp5-results/$target.json; stat"
 nextpnr-ecp5 --seed "$seed" --25k --package CABGA256 --speed "$speed" --freq 96 --json "ecp5-results/$target.json" --lpf-allow-unconstrained --report ecp5-results/timing.json --log ecp5-results/nextpnr.log
