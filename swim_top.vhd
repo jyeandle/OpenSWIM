@@ -40,6 +40,8 @@ architecture rtl of swim_top is
  signal token_in, token_out : std_logic_vector(32 downto 0);
  signal qualified_read : std_logic := '0';
  signal iwm_tx_tick, iwm_rx_tick, iwm_rx_bit, iwm_serial_tick : std_logic;
+ signal serial_q3_meta, serial_q3_sync, serial_q3_last : std_logic := '0';
+ signal serial_q3_rise : std_logic;
  signal iwm_rx_ticks, iwm_rx_bits, iwm_rx_collisions : std_logic_vector(3 downto 0);
  signal iwm_sel : std_logic_vector(1 downto 0);
  -- Rounded nominal FPGA cycles; real FCLK drives transmit directly.
@@ -56,7 +58,7 @@ begin
  ism_drive35_select <= setup(1) and ism and reset_n;
  -- Candidate active-low adapter signal; original IWM behavior unverified.
  drive35_n <= not ism_drive35_select;
- -- Provisional multifunction output; Q3 input capture is not implemented.
+ -- Q3/HDSEL direction and host capture; serial Q3 timing is separate.
  q3_hdsel_oe <= setup(0) and ism and reset_n;
  q3_hdsel_out <= sm(5) and setup(0) and ism and reset_n;
  -- Logical motor state only; physical polarity and timer equivalence unverified.
@@ -108,6 +110,14 @@ begin
  end generate;
  iwm_rx_tick<=iwm_rx_ticks(to_integer(unsigned(iwm_sel)));
  iwm_rx_bit<=iwm_rx_bits(to_integer(unsigned(iwm_sel)));
+ process(clk)
+ begin
+  if rising_edge(clk) then
+   if rst='1' then serial_q3_meta<='0'; serial_q3_sync<='0'; serial_q3_last<='0';
+   else serial_q3_meta<=q3_in; serial_q3_sync<=serial_q3_meta; serial_q3_last<=serial_q3_sync; end if;
+  end if;
+ end process;
+ serial_q3_rise<=serial_q3_sync and not serial_q3_last;
  iwm_serial_tick<=iwm_tx_tick when iw='1' else iwm_rx_tick;
  -- Snapshot qualification with the host address at first sampled assertion.
  token_in <= (iready and data_read_selected and motor and not ism and not iw and not access_s) & std_logic_vector(rx_gen);
