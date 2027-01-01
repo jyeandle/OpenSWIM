@@ -55,6 +55,18 @@ begin
  sample(96,'0'); for i in 1 to 7 loop tick; end loop;
  mv<='1'; mm<='1'; tick; mv<='0';
  assert ready='1' report "last eligible mark lost" severity failure;
+ -- Characterize all output encodings for the current provisional MULT=64
+ -- arithmetic: even sum=8*k, odd sum=8*k+7; both truncate to k.
+ for k in 193 to 448 loop
+  en<='0'; tick; en<='1'; tick;
+  for i in 0 to 31 loop
+   if i< (8*k) mod 32 then sample((8*k)/32+1,'1'); else sample((8*k)/32,'1'); end if;
+   if i< (8*k+7) mod 32 then sample((8*k+7)/32+1,'1'); else sample((8*k+7)/32,'1'); end if;
+  end loop;
+  mv<='1'; mm<='1'; sample(96,'0'); mv<='0';
+  assert ready='1' and e=to_unsigned(k mod 256,8) and o=to_unsigned(k mod 256,8)
+    report "MULT encoding or truncation mismatch" severity failure;
+ end loop;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
