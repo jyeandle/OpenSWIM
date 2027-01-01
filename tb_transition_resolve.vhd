@@ -92,6 +92,17 @@ begin
  sample(60,80,'1','0');
  sample(60,80,'1','0');
  sample(60,80,'1','1');
+ -- Overlapping intervals with explicitly supplied history. Repeated
+ -- 60-count intervals remain ambiguous with short history.
+ sample(40,40,'0','0');
+ sample(60,60,'1','0');
+ sample(60,60,'1','0');
+ sample(60,60,'1','1');
+ -- Long-history counterpart: repeated 100-count intervals.
+ prev<='1'; sample(40,40,'0','0');
+ sample(100,100,'1','0');
+ sample(100,100,'1','0');
+ sample(100,100,'1','1');
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
