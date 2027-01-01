@@ -43,3 +43,4 @@ tb_deferred_history
 tb_host_phase
 tb_host_q3
 tb_q3_edge_capture
+tb_q3_cdc
