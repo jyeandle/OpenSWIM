@@ -33,7 +33,8 @@ begin
  active<='1'; mode_q<=synchronous_mode; v_seen:='0'; v_bad:='0';
  end if;
  end if;
- if q3_valid='1' and q3_selected='1' and active='1' and mode_q='1' then
+ if q3_valid='1' and q3_selected='1' and ((active='1' and mode_q='1') or
+     (active='0' and begin_access='1' and synchronous_mode='1')) then
  if v_seen='1' then v_bad:='1'; else v_seen:='1'; v_data:=q3_data; end if;
  end if;
  if end_access='1' then
