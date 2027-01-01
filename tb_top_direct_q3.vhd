@@ -130,6 +130,22 @@ begin
  access_bus(x"F",x"83"); wait for 40 us;
  assert pulse_count=before_write+3 report "IWM 83 pulse count" severity failure;
  assert abs(pulse_gap-cell_period)<100 ns report "IWM 83 MSB-first final pulse gap" severity failure;
+ -- Queue byte B after the first pulse of byte A, while A is shifting.
+ before_write:=pulse_count;
+ access_bus(x"F",x"81");
+ if pulse_count=before_write then
+  wait until pulse_count=before_write+1 for 10 us;
+ end if;
+ assert pulse_count=before_write+1 report "IWM first byte did not start" severity failure;
+ access_bus(x"F",x"C3");
+ wait until pulse_count=before_write+2 for 40 us;
+ assert pulse_count=before_write+2 report "IWM first byte final pulse missing" severity failure;
+ assert abs(pulse_gap-7*cell_period)<100 ns report "IWM first byte spacing" severity failure;
+ wait until pulse_count=before_write+3 for 10 us;
+ assert pulse_count=before_write+3 report "IWM queued byte missing" severity failure;
+ assert abs(pulse_gap-cell_period)<100 ns report "IWM inter-byte gap" severity failure;
+ wait for 40 us;
+ assert pulse_count=before_write+6 report "IWM consecutive byte pulse count" severity failure;
  -- No Q3 edge: capture release byte 01 instead of initial FE.
  before_write:=pulse_count;
  a<=x"F"; di<=x"FE"; wait for 50 ns; dev_n<='0';
