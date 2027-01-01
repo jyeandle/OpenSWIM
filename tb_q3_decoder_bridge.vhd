@@ -11,13 +11,15 @@ architecture test of tb_q3_decoder_bridge is
  signal addr,expected_addr,result_addr : std_logic_vector(3 downto 0) := x"1";
  signal token,expected_token,result_token : std_logic_vector(32 downto 0) := (others=>'0');
  signal result_write : std_logic;
+ signal ism : std_logic := '0';
+ signal expected_write : std_logic := '1';
  signal count : natural := 0;
  signal committed : std_logic := '0';
  signal committed_data : std_logic_vector(7 downto 0) := x"00";
 begin
  clk<=not clk after T/2;
  dut: entity work.swim_q3_decoder_bridge
- port map(clk,rst,q3,dev,'0',en,addr,din,done,fault,dout,token,result_addr,result_token,result_write);
+ port map(clk,rst,q3,dev,ism,en,addr,din,done,fault,dout,token,result_addr,result_token,result_write);
  process(clk,rst) begin
  if rst='0' then committed<='0'; committed_data<=(others=>'0');
  elsif rising_edge(clk) then
@@ -29,7 +31,7 @@ begin
  if rising_edge(clk) and rst='1' then
  assert fault='0' report "unexpected bridge fault" severity failure;
  if done='1' then
- assert result_addr=expected_addr and result_token=expected_token and result_write='1' report "bridge metadata mismatch" severity failure;
+ assert result_addr=expected_addr and result_token=expected_token and result_write=expected_write report "bridge metadata mismatch" severity failure;
  assert dout=expected report "bridge byte mismatch: " & to_hstring(dout) severity failure;
  count<=count+1;
  end if;
@@ -84,6 +86,20 @@ begin
  expected<=x"3C"; din<=x"3C"; addr<=x"1"; expected_addr<=x"1"; token<=(others=>'0'); expected_token<=(others=>'0'); wait for 40 ns; dev<='0'; wait for 100 ns; dev<='1';
  wait for 520 ns;
  assert count=before+1 report "post-reset bridge fallback missing" severity failure;
+ -- ISM write/read direction and full-width token retention.
+ ism<='1'; en<='1'; q3<='0';
+ for direction in 0 to 1 loop
+ before:=count; din<=x"69"; expected<=x"69";
+ if direction=0 then
+ addr<=x"7"; expected_addr<=x"7"; expected_write<='1';
+ else
+ addr<=x"8"; expected_addr<=x"8"; expected_write<='0';
+ end if;
+ token<=(others=>'1'); expected_token<=(others=>'1');
+ wait for 40 ns; dev<='0'; wait for 100 ns; dev<='1';
+ addr<=x"F"; token<=(others=>'0'); wait for 520 ns;
+ assert count=before+1 report "ISM direction completion missing" severity failure;
+ end loop;
  report "CONSUMER_MAX_LATENCY " & time'image(consumer_worst) & " DEADLINE_MISSES " & integer'image(consumer_misses) severity note;
  report "BRIDGE_MAX_LATENCY " & time'image(worst) & " DEADLINE_MISSES " & integer'image(misses) severity note;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
