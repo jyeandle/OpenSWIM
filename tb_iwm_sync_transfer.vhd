@@ -29,6 +29,18 @@ begin
   bitcell('0'); bitcell('0');
   en<='0'; step;
  end loop;
+ -- Coincident host write and next-byte load: old pending byte wins,
+ -- new host byte remains pending for the following eight-cell transfer.
+ rst<='1'; en<='0'; step; rst<='0'; en<='1'; step;
+ put(first);
+ for b in 7 downto 0 loop bitcell(first(b)); end loop;
+ put(second);
+ tx<=x"FF"; wr<='1'; cell<='1'; step;
+ assert pulse=second(7) and ready='0' severity failure;
+ wr<='0'; cell<='0'; step;
+ for b in 6 downto 0 loop bitcell(second(b)); end loop;
+ for b in 7 downto 0 loop bitcell('1'); end loop;
+ assert ready='1' severity failure;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
