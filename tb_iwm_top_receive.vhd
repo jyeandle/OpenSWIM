@@ -27,7 +27,7 @@ begin
    begin a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
    variable periods : positive;
    variable duration, nominal, jitter : time;
-   constant pattern : std_logic_vector(7 downto 0):=x"D5";
+   variable pattern : std_logic_vector(7 downto 0);
   begin
    for offset in -1 to 1 loop
    for mode in 0 to 3 loop
@@ -40,22 +40,25 @@ begin
     a<=x"9"; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1';
     wait until motor='1' for 1 us;
     assert motor='1' severity failure;
+    for byte_index in 0 to 31 loop
+    case byte_index mod 4 is when 0=>pattern:=x"D5"; when 1=>pattern:=x"AA"; when 2=>pattern:=x"FF"; when others=>pattern:=x"96"; end case;
     for b in 7 downto 0 loop
      jitter:=nominal*((b mod 3)-1)/20;
-     wait for duration/2+jitter;
+     if b=7 and byte_index>0 then wait for duration/2+jitter-300 ns;
+     else wait for duration/2+jitter; end if;
      if pattern(b)='1' then pin<='0'; end if;
      wait for 100 ns; pin<='1';
      wait for duration/2-100 ns-jitter;
     end loop;
-    wait for 200 ns;
     a<=x"0"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
-    assert oe='1' and dout=pattern report "incorrect host receive byte" severity failure;
+    assert oe='1' and dout=pattern report "incorrect sustained host receive byte" severity failure;
     dev_n<='1'; wait for 150 ns;
+    end loop;
    end loop;
    end loop;
    done(k)<='1'; wait;
   end process;
  end generate;
  process begin wait until done="11"; report "REGRESSION_PASS" severity note; finish; wait; end process;
- process begin wait for 1 ms; assert false report "timeout" severity failure; wait; end process;
+ process begin wait for 20 ms; assert false report "timeout" severity failure; wait; end process;
 end;
