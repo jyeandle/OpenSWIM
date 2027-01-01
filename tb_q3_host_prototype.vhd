@@ -12,8 +12,10 @@ begin
  dut: entity work.swim_q3_host_prototype
  port map(clk,rst,q3,dev,hd,b,e,m,fd,c,f,d);
  process
+ variable released_at, latency, min_latency, max_latency : time;
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  begin
+ min_latency:=time'high; max_latency:=0 ns;
  step; rst<='1'; step;
  for phase in 0 to 15 loop
  for mode in 0 to 2 loop
@@ -24,7 +26,7 @@ begin
  wait for 60 ns;
  wait until rising_edge(clk); wait for T*(2*phase+1)/32;
  if mode/=1 then q3<='1'; end if;
- wait for 1 ns; dev<='1';
+ wait for 1 ns; dev<='1'; released_at:=now;
  -- Model sampled release after three destination edges.
  step; step; e<='1'; step; e<='0';
  if mode=2 then
@@ -39,10 +41,19 @@ begin
  if mode=0 then assert d=x"A5" report "near-boundary Q3 lost" severity failure;
  else assert d=x"5A" report "fallback failed" severity failure; end if;
  end if;
+ latency:=now-released_at-1 ns;
+ if mode/=2 then
+ if latency<min_latency then min_latency:=latency; end if;
+ if latency>max_latency then max_latency:=latency; end if;
+ report "Q3_SYNC_LATENCY phase=" & integer'image(phase) & " mode=" & integer'image(mode) & " latency=" & time'image(latency) severity note;
+ else
+ report "Q3_ASYNC_LATENCY phase=" & integer'image(phase) & " latency=" & time'image(latency) severity note;
+ end if;
  step; assert c='0' and f='0' severity failure;
  wait for 300 ns;
  end loop;
  end loop;
+ report "Q3_SYNC_LATENCY_RANGE " & time'image(min_latency) & " to " & time'image(max_latency) severity note;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
