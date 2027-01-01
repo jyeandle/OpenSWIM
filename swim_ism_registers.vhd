@@ -18,7 +18,9 @@ entity swim_ism_registers is
  separate_live : in std_logic := '0';
  dat1byte : out std_logic := '0';
  phase_in : in std_logic_vector(3 downto 0) := "0000";
- effective_motor : in std_logic := '0'; use_effective_motor : in std_logic := '0');
+ effective_motor : in std_logic := '0'; use_effective_motor : in std_logic := '0';
+ correction_read_enable : in std_logic := '0';
+ correction_even, correction_odd : in std_logic_vector(7 downto 0) := x"00");
 end;
 architecture rtl of swim_ism_registers is
  signal p : std_logic_vector(7 downto 0) := x"F0";
@@ -29,6 +31,8 @@ architecture rtl of swim_ism_registers is
  signal cfg : std_logic_vector(7 downto 5) := "000";
  signal la : std_logic_vector(3 downto 0);
  signal phase_read : std_logic_vector(7 downto 0);
+ signal correction_select, correction_read : std_logic := '0';
+ signal correction_data : std_logic_vector(7 downto 0);
  signal hs : std_logic_vector(7 downto 0);
 begin
  iwm_config<=cfg; mode<=m; setup<=s; phases<=p; fifo_init<=init;
@@ -38,7 +42,7 @@ begin
  u_mode: entity work.swim_ism_mode port map(clk,reset,enter_ism,st,cl,err,data_in,m,init,exit_ism);
  u_params: entity work.swim_ism_params port map(clk,reset,access_strobe,selected,address,data_in,pr,params);
  wr<= '1' when selected='1' and m(4)='1' and access_strobe='1' and (address=x"0" or address=x"1") else rx_push when selected='1' and m(4)='0' and m(3)='1' else '0';
- rd<=tx_pop when selected='1' and m(4)='1' and m(3)='1' else '1' when selected='1' and m(4)='0' and access_strobe='1' and (address=x"8" or address=x"9") else '0';
+ rd<=tx_pop when selected='1' and m(4)='1' and m(3)='1' else '1' when selected='1' and m(4)='0' and access_strobe='1' and (address=x"9" or (address=x"8" and correction_read='0')) else '0';
  d<=address(0)&data_in when m(4)='1' else rx_mark&rx_data;
  u_fifo: entity work.swim_ism_fifo port map(clk,reset,init,wr,rd,d,q,n,ov,un);
  tx_data<=q(7 downto 0); tx_mark<=q(8); tx_valid<='1' when n>0 and m(4)='1' else '0';
@@ -53,12 +57,16 @@ begin
  phase_bits: for i in 0 to 3 generate
  phase_read(i) <= phase_in(i) when EXPERIMENTAL_PHASE_READBACK and p(i+4)='0' else p(i);
  end generate;
- with la select data_out<=q(7 downto 0) when x"8"|x"9", e when x"A", pr when x"B", phase_read when x"C", s when x"D", m when x"E", hs when x"F", x"FF" when others;
+ correction_read <= correction_read_enable and not m(3) and not m(4);
+ correction_data <= q(7 downto 0) when correction_read='0' else correction_even when correction_select='0' else correction_odd;
+ with la select data_out<=correction_data when x"8", q(7 downto 0) when x"9", e when x"A", pr when x"B", phase_read when x"C", s when x"D", m when x"E", hs when x"F", x"FF" when others;
  process(clk) variable v:std_logic_vector(7 downto 0); begin
  if rising_edge(clk) then
- if reset='1' then cfg<="000"; s<=x"00"; p<=x"F0"; e<=x"00";
+ if reset='1' then correction_select<='0'; cfg<="000"; s<=x"00"; p<=x"F0"; e<=x"00";
  else
  v:=e;
+ if selected='0' or m(3)='1' then correction_select<='0';
+ elsif selected='1' and access_strobe='1' and address=x"8" and correction_read='1' then correction_select<=not correction_select; end if;
  -- In IWM mode, phase soft switches update the same output latch.
  if EXPERIMENTAL_SHARED_PHASE and selected='0' and access_strobe='1' then
  case address is
