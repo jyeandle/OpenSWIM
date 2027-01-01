@@ -66,7 +66,8 @@ begin
  process(clk) begin if rising_edge(clk) then if rst='1' then old_ism<='0'; else old_ism<=ism; end if; end if; end process;
  addr_core<=addr_q when access_s='1' else address;
  rd<=sr when ism='1' else ir;
- capture_d7 <= data_read_selected and im(1) and iwm_config(5) when EXPERIMENTAL_D7_CAPTURE else '0';
+ -- Apple SWIM reference rev 1.5 p.12: Mode bit 0 selects MSB latch.
+ capture_d7 <= data_read_selected and im(0) when EXPERIMENTAL_D7_CAPTURE else '0';
  q3_capture_enable <= (not ism or not setup(0)) and reset_n when EXPERIMENTAL_Q3_CAPTURE else '0';
  u_bus: entity work.swim_host_bus port map(clk,reset_n,dev_n,ism,address,host_data_in,rd,host_data_out,wd,host_data_oe,access_s,write_s,addr_q,capture_d7,token_in,token_out,q3_in,q3_capture_enable);
  u_clk: entity work.swim_fclk_sync port map(clk,rst,fclk,ft);

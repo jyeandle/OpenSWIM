@@ -12,3 +12,6 @@ For each divider, exercise counts immediately below, at and above each boundary 
 Test both Macintosh 15667200 Hz and Apple II 14318000 Hz, all four timing selections. Independent media stimulus and host polling must not depend on DUT recovered ticks. Preserve legal GCR stream tests and record invalid-media tests separately. Verify mode bits 1:0 independently; current byte-transfer tests do not prove latch/port semantics. Retain existing production RTL until exact boundary expectations are confirmed.
 
 FPGA gate: speed grade 8, 96 MHz, both core and board on both platforms, programmable MFM + Q3, normal writes enabled.
+
+## Mode-bit reconciliation
+SWIM Chip User's Reference rev 1.5 printed p.12 defines mode bit 0 as internal MSB capture during /DEV low for valid-read determination, not a whole-byte latch selector. Bit 1 selects asynchronous availability-based transfer versus synchronous byte-boundary transfer. Correct experimental D7 enable decode to mode bit 0; do not require config bit 5 or mode bit 1. Existing experimental host D7 hold is only a candidate, not proof of the internal valid-read mechanism. Keep production default unchanged pending integrated qualification.
