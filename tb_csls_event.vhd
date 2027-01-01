@@ -1,0 +1,40 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use std.env.all;
+entity tb_csls_event is end;
+architecture test of tb_csls_event is
+ signal clk:std_logic:='0';
+ signal rst,en,flush,cap,a,res,rv,r,c,p,o:std_logic:='0';
+begin
+ clk<=not clk after 5 ns;
+ dut:entity work.swim_csls_event port map(clk,rst,en,flush,cap,a,res,rv,r,c,p,o);
+ process
+ procedure tick(ec,ep,eo:std_logic) is
+ begin wait until rising_edge(clk); wait for 1 ns;
+ assert c=ec and p=ep and o=eo report "CSLS association mismatch" severity failure;
+ end;
+ begin
+ rst<='1'; tick('0','0','0'); rst<='0'; en<='1';
+ res<='1'; rv<='1'; tick('0','0','0');
+ res<='0'; cap<='1'; a<='1'; tick('0','1','0');
+ a<='0'; tick('0','1','1');
+ res<='1'; tick('1','1','0');
+ cap<='0'; tick('0','0','0');
+ res<='0'; cap<='1'; a<='1'; tick('0','1','0');
+ cap<='0'; res<='1'; rv<='0'; tick('0','0','0');
+ rv<='1'; tick('0','0','0');
+ for k in 0 to 2 loop
+  res<='0'; cap<='1'; a<='1'; tick('0','1','0');
+  res<='1';
+  case k is
+   when 0=>rst<='1';
+   when 1=>en<='0';
+   when others=>flush<='1';
+  end case;
+  tick('0','0','0');
+  rst<='0'; en<='1'; flush<='0'; cap<='0';
+  tick('0','0','0');
+ end loop;
+ report "REGRESSION_PASS" severity note; finish;
+ end process;
+end;
