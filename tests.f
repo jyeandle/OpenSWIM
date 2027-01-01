@@ -59,3 +59,4 @@ tb_iwm_async_clear_exact
 tb_iwm_window_native
 tb_iwm_sync_transfer
 tb_iwm_sync_start
+tb_iwm_unlock_gating
