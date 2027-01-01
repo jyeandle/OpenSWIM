@@ -96,6 +96,15 @@ def standalone_report(root):
     except Exception as exc:
         return {"pass":False,"error":str(exc),"rows":[]}
 
+def planned_jobs(root, targets):
+    from ci_execution_policy import validated_decisions
+    try:
+        plan = json.loads((root / "fpga-execution-plan" / "fpga-execution-plan.json").read_text())
+        decisions = validated_decisions(plan, targets)
+        return {job for job, enabled in decisions.items() if enabled}
+    except Exception:
+        return set(targets)
+
 def main():
     expected = int(sys.argv[2])
     report = aggregate(Path(sys.argv[1]), expected)
