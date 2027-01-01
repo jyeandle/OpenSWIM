@@ -8,7 +8,8 @@ entity swim_transition_resolve_pipe is
  previous_long:in std_logic;
  current_interval,following_interval:in natural range 0 to 2047;
  valid:out std_logic; cells:out natural range 0 to 4;
- resolved,ambiguous,invalid:out std_logic);
+ resolved,ambiguous,invalid:out std_logic;
+ consistent_short,consistent_long:out std_logic:='0');
 end;
 architecture rtl of swim_transition_resolve_pipe is
  type bounds is array(0 to 3) of unsigned(10 downto 0);
@@ -36,6 +37,7 @@ begin
  variable k0,k1:boolean;
  begin
  if rising_edge(clk) then
+ consistent_short<='0'; consistent_long<='0';
  valid<='0'; resolved<='0'; ambiguous<='0'; invalid<='0'; cells<=0;
  if reset='1' or enable='0' then v<=(others=>'0');
  else
@@ -64,6 +66,8 @@ begin
  k0:=cur(idx)>0 and (agrees(nxt(h0),0) or agrees(nxt(h0+1),0));
  k1:=cur(idx+1)>0 and (agrees(nxt(h1),1) or agrees(nxt(h1+1),1));
  valid<='1';
+ if k0 then consistent_short<='1'; end if;
+ if k1 then consistent_long<='1'; end if;
  if k0 and k1 then
  if cur(idx)=cur(idx+1) then cells<=cur(idx); resolved<='1'; else ambiguous<='1'; end if;
  elsif k0 then cells<=cur(idx); resolved<='1';
