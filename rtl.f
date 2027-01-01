@@ -35,3 +35,4 @@ swim_top.vhd
 swim_board.vhd
 swim_correction_acquire.vhd
 swim_flux_interval.vhd
+swim_correction_path.vhd
