@@ -10,8 +10,7 @@ architecture test of tb_interval_lifecycle is
  signal duration:natural range 0 to 259;
 begin
  clk<=not clk after 5 ns;
- dut:entity work.swim_interval_lifecycle port map(clk,rst,en,fl,cap,res,ca,ra,p,o,ci,ri);
- tagged:entity work.swim_csls_tagged port map(clk,rst,en,fl,ca,'1',ra,'1','0',ci,ri,x"3B571B9719192F2F1B1B18182E2E4118",c,tp,tover,m,v,duration);
+ dut:entity work.swim_csls_lifecycle port map(clk,rst,en,fl,cap,'1',res,'1','0',x"3B571B9719192F2F1B1B18182E2E4118",ca,ra,p,o,c,m,v,ci,ri,duration);
  process
  variable held,accept_c,accept_r,active,prior_c:boolean:=false;
  variable seq,id:natural range 0 to 255:=0;
@@ -34,7 +33,7 @@ begin
  if accept_r then held:=false; end if;
  if accept_c then held:=true; id:=seq; seq:=(seq+1) mod 256; end if;
  end if;
- assert (p='1')=held and p=tp and m='0' and tover='0' severity failure;
+ assert (p='1')=held and m='0' severity failure;
  assert (c='1')=accept_r severity failure;
  assert (v='1')=(active and prior_c) severity failure;
  if v='1' then assert duration=31 severity failure; else assert duration=0 severity failure; end if;
