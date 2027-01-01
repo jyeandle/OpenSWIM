@@ -112,3 +112,8 @@ Page 19 specifies 32 pairs (64 minimum intervals), alternating even/odd accumula
 ### A12 correction candidate synthesis checkpoint
 
 Commit 23c9c19570eb3411c9f5ddbba37fdc78b6da6ba2: VHDL runs 537/554 and FPGA run 310 passed. All eight correction-enabled core and eight unchanged board jobs passed seed 1, ECP5 speed 8, 96 MHz. Core post-route range 112.28–118.81 MHz; 3263–3437 COMB, 1117–1164 FF, two DSP multipliers. Static parameter byte slices resolved GHDL synthesis exception; registering bounds and MULT resolved parameter-to-classifier timing. One fabric-clock parameter update latency is introduced. This is not silicon-equivalence qualification: mark association, MULT/CSLS semantics and nonzero integrated acquisition remain open. Production board correction remains disabled.
+
+
+### A12.37 programmable receive timing checkpoint
+
+Experimental programmable receive is integrated with the existing MFM decoder. Registered threshold sets, captured interval pairs, and registered following-history selection separate the critical arithmetic. At commit 841d1e77, six completed core seed-1 ECP5 speed-8 evaluations achieved 105.15–109.93 MHz against 96 MHz; all eight existing board evaluations passed. Remaining results were pending at initial observation. This is not production qualification: SS-seeded lookahead is provisional, MULT/CSLS equivalence and receive error reporting remain open. The additional pipeline latency must be considered in output scheduling and end-of-stream handling.
