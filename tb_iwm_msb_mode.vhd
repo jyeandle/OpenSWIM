@@ -50,6 +50,10 @@ begin
  dev_n<='0'; wait for 100 ns;
  assert dout=x"D5" report "read begun before ready consumed new byte" severity failure;
  dev_n<='1'; wait for 150 ns;
+ -- A valid read must consume the generation; a subsequent poll must not repeat it.
+ dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(7)='0' report "valid read failed to acknowledge received byte: platform=" & integer'image(k) & " timing=" & integer'image(timing) & " mode=" & integer'image(mode) severity failure;
+ dev_n<='1'; wait for 150 ns;
  end loop;
  end loop;
  done(k)<='1'; wait;
