@@ -106,12 +106,24 @@ def planned_jobs(root, targets):
         return set(targets)
 
 def main():
-    expected = int(sys.argv[2])
-    report = aggregate(Path(sys.argv[1]), expected)
-    identities = identity_report(report["evaluations"], expected_artifacts(range(1,6) if expected == 94 else [1]))
-    report.update(qualification_report(report["evaluations"], expected_artifacts(range(1,6) if expected == 94 else [1]), expected_artifacts(range(1,6) if expected == 94 else [1])))
+    from ci_dependencies import TARGETS
+    root = Path(sys.argv[1])
+    full_count = int(sys.argv[2])
+    if full_count not in (30,94):
+        raise ValueError("unknown qualification matrix")
+    targets = set(TARGETS) | {"standalone_synthesis"}
+    seeds = range(1,6) if full_count == 94 else [1]
+    universe = expected_artifacts(seeds)
+    selected = targets if full_count == 94 else planned_jobs(root, targets)
+    expected_ids = selected_artifacts(seeds, selected)
+    expected = len(expected_ids)
+    report = aggregate(root, expected)
+    identities = identity_report(report["evaluations"], expected_ids)
+    report.update(qualification_report(report["evaluations"], expected_ids, universe))
+    report["selected_jobs"] = sorted(selected)
+    report["skipped_jobs"] = sorted(targets-selected)
     report["identity_complete"] = not any(identities.values())
-    report["standalone_synthesis"] = standalone_report(Path(sys.argv[1]))
+    report["standalone_synthesis"] = standalone_report(root) if "standalone_synthesis" in selected else {"pass": not (root / "standalone-synthesis-diagnostics").exists(), "skipped":True}
     report["qualification_pass"] = report["qualification_pass"] and report["standalone_synthesis"]["pass"]
     Path("fpga-matrix-summary.json").write_text(json.dumps(report,indent=2)+"\n")
     lines = ["## FPGA diagnostic matrix", "", f"Expected: {expected}; received: {report['received']}; missing: {report['missing']}", "",
@@ -119,7 +131,7 @@ def main():
     for r in report["evaluations"]:
         values = [c["mhz"] for c in r.get("clocks",{}).values()]
         lines.append(f"| {r['artifact']} | {r['status']} | {min(values):.2f} |" if values else f"| {r['artifact']} | {r['status']} | — |")
-    lines.extend(["", "Standalone synthesis: " + ("PASS" if report["standalone_synthesis"]["pass"] else "FAIL")])
+    lines.extend(["", "Scope: " + ("full" if selected == targets else "targeted"), "Standalone synthesis: " + ("SKIPPED" if report["standalone_synthesis"].get("skipped") else "PASS" if report["standalone_synthesis"]["pass"] else "FAIL")])
     lines.extend(["", "Qualification: " + ("PASS" if report["qualification_pass"] else "FAIL")])
     Path("fpga-matrix-summary.md").write_text("\n".join(lines)+"\n")
 
