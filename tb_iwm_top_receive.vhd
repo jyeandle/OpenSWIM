@@ -26,28 +26,32 @@ begin
    procedure access_bus(ad : std_logic_vector(3 downto 0); data : std_logic_vector(7 downto 0)) is
    begin a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
    variable periods : positive;
-   variable duration : time;
+   variable duration, nominal, jitter : time;
    constant pattern : std_logic_vector(7 downto 0):=x"D5";
   begin
+   for offset in -1 to 1 loop
    for mode in 0 to 3 loop
     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
     access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8,8)));
     access_bus(x"E",x"00"); access_bus(x"C",x"00");
     case mode is when 0=>periods:=56; when 1=>periods:=28; when 2=>periods:=64; when others=>periods:=32; end case;
-    duration:=periods*hp;
+    nominal:=periods*hp;
+    duration:=nominal+nominal*offset/100;
     a<=x"9"; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1';
     wait until motor='1' for 1 us;
     assert motor='1' severity failure;
     for b in 7 downto 0 loop
-     wait for duration/2;
+     jitter:=nominal*((b mod 3)-1)/20;
+     wait for duration/2+jitter;
      if pattern(b)='1' then pin<='0'; end if;
      wait for 100 ns; pin<='1';
-     wait for duration/2-100 ns;
+     wait for duration/2-100 ns-jitter;
     end loop;
     wait for 200 ns;
     a<=x"0"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
     assert oe='1' and dout=pattern report "incorrect host receive byte" severity failure;
     dev_n<='1'; wait for 150 ns;
+   end loop;
    end loop;
    done(k)<='1'; wait;
   end process;
