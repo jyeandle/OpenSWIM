@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 -- Experimental logical interface, NOT a verified physical pinout.
 entity swim_top is
- generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false; IWM_MOTOR_TICKS : positive := 8388608; EXPERIMENTAL_SYNC_TX : boolean := false);
+ generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false; IWM_MOTOR_TICKS : positive := 8388608; EXPERIMENTAL_SYNC_TX : boolean := false; EXPERIMENTAL_SYNC_RX : boolean := false);
  port(clk, reset_n, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_data_in : in std_logic_vector(7 downto 0);
@@ -42,7 +42,8 @@ architecture rtl of swim_top is
  signal iwm_tx_tick, iwm_rx_tick, iwm_rx_bit, iwm_serial_tick : std_logic;
  signal serial_q3_meta, serial_q3_sync, serial_q3_last : std_logic := '0';
  signal serial_q3_rise : std_logic;
- signal sync_tx_selected, sync_window : std_logic;
+ signal sync_tx_selected, sync_window, sync_rx_selected, freeze_tick : std_logic;
+ signal freeze_div : natural range 0 to 7 := 0;
  signal iwm_rx_ticks, iwm_rx_bits, iwm_rx_collisions : std_logic_vector(3 downto 0);
  signal iwm_sel : std_logic_vector(1 downto 0);
  -- Rounded nominal FPGA cycles; real FCLK drives transmit directly.
@@ -125,12 +126,26 @@ begin
  -- In experimental latch mode, qualify the assertion-time token with the same MSB sampled by the host interface.
  token_in <= (iready and data_read_selected and motor and not ism and not iw and not access_s and (ir(7) or not capture_d7)) & std_logic_vector(rx_gen);
  qualified_read <= iread and token_out(32) and not ism and motor and not iw when unsigned(token_out(31 downto 0))=rx_gen else '0';
+ -- Candidate internal CLK enable derived from the selected FCLK divider.
+ sync_rx_selected <= not im(1) and not ism when EXPERIMENTAL_SYNC_RX else '0';
+ process(clk)
+ begin
+  if rising_edge(clk) then
+   freeze_tick<='0';
+   if rst='1' or sync_rx_selected='0' then freeze_div<=0;
+   elsif ft='1' then
+    if (im(4)='1' and freeze_div>=7) or (im(4)='0' and freeze_div>=6) then
+     freeze_div<=0; freeze_tick<='1';
+    else freeze_div<=freeze_div+1; end if;
+   end if;
+  end if;
+ end process;
  sync_tx_selected <= not im(1) and not ism when EXPERIMENTAL_SYNC_TX else '0';
  sync_window_gen: if EXPERIMENTAL_SYNC_TX generate
   u_window: entity work.swim_iwm_window port map(clk,rst,iw and sync_tx_selected,serial_q3_rise,sync_window);
  end generate;
  no_sync_window: if not EXPERIMENTAL_SYNC_TX generate sync_window<='0'; end generate;
- u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,iwm_serial_tick,iwm_rx_bit and iwm_rx_tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen,synchronous_tx=>sync_tx_selected,timed_tx_window=>sync_tx_selected,tx_window_open=>sync_window);
+ u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,iwm_serial_tick,iwm_rx_bit and iwm_rx_tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen,synchronous_tx=>sync_tx_selected,timed_tx_window=>sync_tx_selected,tx_window_open=>sync_window,synchronous_rx=>sync_rx_selected,freeze_clk_tick=>freeze_tick);
  u_regs: entity work.swim_ism_registers generic map(EXPERIMENTAL_PHASE_READBACK,EXPERIMENTAL_SHARED_PHASE) port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte,phase_in,ism_motor_effective,'1');
  u_mfm: entity work.swim_ism_mfm generic map(SESSION_CRC_RESET) port map(clk,rst,init,active and not gcr and not prog,sm(4),serial_tick,bit_in,tx,valid,mark,cr,mpop,mout,merr,mcrc,mpush,mmark,mr);
  u_gcr: entity work.swim_ism_gcr port map(clk,rst or init,active and gcr,sm(4),serial_tick,bit_in,tx,valid,gpop,gout,gerr,gpush,gr);
