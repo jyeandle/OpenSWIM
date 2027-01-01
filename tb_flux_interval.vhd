@@ -34,6 +34,19 @@ begin
  wait until rising_edge(fclk); wait for phase*hp/8; pulse;
  end loop;
  end loop;
+ -- The last pulse seeded the interval counter. Exercise saturation.
+ wait for 1100*hp;
+ rd<='0'; wait until v='1' for 90 ns;
+ assert v='1' and n=2047 report "interval saturation failed" severity failure;
+ rd<='1'; wait for 100 ns;
+ en<='0'; wait for 100 ns;
+ assert n=0 and v='0' severity failure;
+ en<='1'; wait for 100 ns;
+ rd<='0'; wait for 100 ns;
+ assert v='0' and n=0 report "first transition must not produce an interval" severity failure;
+ rd<='1'; wait for 100 ns;
+ rst<='1'; wait for 100 ns;
+ assert n=0 and v='0' severity failure;
  done(k)<='1'; wait;
  end process;
  end generate;
