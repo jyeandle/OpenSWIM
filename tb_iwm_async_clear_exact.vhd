@@ -1,0 +1,52 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity tb_iwm_async_clear_exact is end;
+architecture test of tb_iwm_async_clear_exact is
+ signal clk : std_logic := '0';
+ signal rst,cell,flux,rd,ft : std_logic := '0';
+ signal data : std_logic_vector(7 downto 0);
+ signal ready : std_logic;
+ signal gen : unsigned(31 downto 0);
+begin
+ clk<=not clk after 5 ns;
+ dut: entity work.swim_iwm_serial port map(clk=>clk,reset=>rst,enable=>'1',write_mode=>'0',cell_tick=>cell,flux_event=>flux,rx_read=>rd,tx_write=>'0',tx_data=>x"00",rx_data=>data,rx_ready=>ready,rx_overrun=>open,tx_ready=>open,tx_underrun=>open,wr_pulse=>open,rx_generation=>gen,delayed_rx_clear=>'1',clear_fclk_tick=>ft);
+ process
+ procedure step(c,f,r,t: std_logic) is
+ begin
+  wait until falling_edge(clk); cell<=c; flux<=f; rd<=r; ft<=t;
+  wait until rising_edge(clk); wait for 1 ns;
+ end;
+ procedure send_byte(v: std_logic_vector(7 downto 0)) is
+ begin
+  for b in 7 downto 0 loop step('1',v(b),'0','0'); end loop;
+ end;
+ begin
+ for offset in 0 to 13 loop
+  rst<='1'; step('0','0','0','0'); rst<='0';
+  send_byte(x"D5"); assert ready='1' and data=x"D5" severity failure;
+  step('0','0','1','0');
+  for n in 1 to 13 loop
+   -- Idle FPGA cycles do not advance the FCLK timer.
+   for idle in 1 to offset loop
+    step('0','0','0','0'); assert ready='1' severity failure;
+   end loop;
+   -- Repeated read requests must not restart the same generation timer.
+   step('0','0','1','1');
+   assert ready='1' and data=x"D5" report "clear before tick 14" severity failure;
+  end loop;
+  step('0','0','1','1');
+  assert ready='0' report "clear not on tick 14" severity failure;
+ end loop;
+ -- Replacement generation must survive the previous generation's deadline.
+ rst<='1'; step('0','0','0','0'); rst<='0';
+ send_byte(x"D5"); step('0','0','1','0');
+ for n in 1 to 13 loop step('0','0','0','1'); end loop;
+ send_byte(x"FF"); step('0','0','0','1');
+ assert ready='1' and data=x"FF" report "old deadline cleared replacement" severity failure;
+ step('0','0','1','0');
+ for n in 1 to 13 loop step('0','0','0','1'); assert ready='1' severity failure; end loop;
+ step('0','0','0','1'); assert ready='0' severity failure;
+ report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ end process;
+end;
