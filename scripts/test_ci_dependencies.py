@@ -53,6 +53,22 @@ class DependencyTests(unittest.TestCase):
     def test_documentation(self):
         self.assertEqual(self.report(["README.md"])["candidate_selected"], [])
 
+    def test_opaque_source(self):
+        (self.root / "opaque.vhd").write_text("architecture rtl of other is begin end;")
+        for changed in ("opaque.vhd", "other.vhd", "leaf.vhd"):
+            with self.subTest(changed=changed):
+                r = self.report([changed])
+                self.assertTrue(r["full_fallback"])
+                self.assertEqual(r["candidate_selected"], ["target"])
+                self.assertIn("opaque.vhd", r["unknown"])
+        self.assertFalse(self.report(["README.md"])["full_fallback"])
+
+    def test_separate_package_body(self):
+        (self.root / "pkg_body.vhd").write_text("package body pkg is end;")
+        r = self.report(["other.vhd"])
+        self.assertTrue(r["full_fallback"])
+        self.assertIn("pkg_body.vhd", r["unknown"])
+
     def test_inventory(self):
         (self.root / ".github/workflows/fpga.yml").write_text("jobs:\n  new_target:\n")
         with self.assertRaises(ValueError):
