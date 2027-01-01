@@ -15,6 +15,28 @@ def expected_artifacts(seeds):
         names.add(name+"-ecp5-speed8-seed1")
     return names
 
+def selected_artifacts(seeds, selected):
+    selected = set(selected)
+    result = set()
+    for name in expected_artifacts(seeds):
+        if name.startswith("ecp5-sync-"):
+            job = "ecp5"
+        elif name.startswith("board-ecp5-sync-"):
+            job = "board_ecp5"
+        else:
+            job = name.removesuffix("-ecp5-speed8-seed1").replace("-", "_") + "_ecp5"
+        if job in selected:
+            result.add(name)
+    return result
+
+def qualification_report(rows, expected, universe):
+    if not expected <= universe:
+        raise ValueError("expected identities outside matrix")
+    identities = identity_report(rows, expected)
+    return {**identities, "intentionally_skipped": sorted(universe-expected),
+            "scope": "full" if expected == universe else "targeted",
+            "qualification_pass": not any(identities.values()) and all(r.get("status") == "PASS" for r in rows)}
+
 def identity_report(rows, expected):
     counts = Counter(r["artifact"].split("/")[0] for r in rows)
     return {"missing_identities":sorted(expected-counts.keys()),
