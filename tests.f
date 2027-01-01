@@ -85,3 +85,4 @@ tb_transition_stream_tap
 tb_transition_observed
 tb_transition_observed_reg
 tb_csls_threshold_candidate
+tb_csls_threshold_compare
