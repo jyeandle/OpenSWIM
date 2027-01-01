@@ -13,7 +13,7 @@ begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5.208333 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(EXPERIMENTAL_DIRECT_Q3=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'1',q3_fault=>fault);
+ dut: entity work.swim_top generic map(EXPERIMENTAL_DIRECT_Q3=>true,NATIVE_ISM_Q3_MODE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'1',q3_fault=>fault);
 
  process(clk) begin
  if rising_edge(clk) and reset_n='1' then assert fault='0' report "unexpected top Q3 fault" severity failure; end if;
@@ -21,8 +21,8 @@ begin
  process
  type bytes is array(0 to 15) of std_logic_vector(7 downto 0);
  constant fixture: bytes := (x"18",x"41",x"2E",x"2E",x"18",x"18",x"1B",x"1B",x"2F",x"2F",x"19",x"19",x"97",x"1B",x"57",x"3B");
- procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
- a<=ad; di<=data; q3<='0'; wait for 50 ns; dev_n<='0'; wait for 80 ns; q3<='1'; wait for 40 ns; di<=not data; wait for 30 ns; dev_n<='1'; wait for 210 ns; q3<='0'; wait for 520 ns;
+ procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0); fallback : boolean := false) is begin
+ a<=ad; di<=data; q3<='0'; wait for 50 ns; dev_n<='0'; wait for 80 ns; q3<='1'; wait for 40 ns; if not fallback then di<=not data; end if; wait for 30 ns; dev_n<='1'; wait for 210 ns; q3<='0'; wait for 520 ns;
  end;
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
@@ -30,6 +30,17 @@ begin
  access_bus(x"1",x"00"); assert p(0)='1' severity failure;
  access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
  assert ism='1' report "ISM entry" severity failure;
+ -- Setup write uses old synchronous mode; following write uses DEV fallback.
+ access_bus(x"5",x"01");
+ access_bus(x"4",x"35",true);
+ a<=x"C"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"35" report "native asynchronous phase write mismatch" severity failure;
+ dev_n<='1'; wait for 650 ns;
+ access_bus(x"5",x"00",true);
+ access_bus(x"4",x"53");
+ a<=x"C"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"53" report "native synchronous phase write mismatch" severity failure;
+ dev_n<='1'; wait for 650 ns;
  access_bus(x"6",x"00");
  for i in fixture'range loop access_bus(x"3",fixture(i)); end loop;
  access_bus(x"7",x"92"); -- motor, write, drive 1
