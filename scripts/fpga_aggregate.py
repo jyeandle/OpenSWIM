@@ -1,8 +1,25 @@
 #!/usr/bin/env python3
 """Aggregate preserved per-job summaries; never infer success from missing artifacts."""
 import json
+from collections import Counter
+from itertools import product
 import sys
 from pathlib import Path
+
+def expected_artifacts(seeds):
+    names = set()
+    for fclk, sync, msb, seed in product((15667200,14318000),("false","true"),("false","true"),seeds):
+        names.add(f"ecp5-sync-tx-rx-{sync}-msb-{msb}-fclk-{fclk}-programmable_write-seed-{seed}-phase-true-shared-true-timer-true-q3-true")
+        names.add(f"board-ecp5-sync-tx-rx-{sync}-msb-{msb}-fclk-{fclk}-programmable-q3-seed-{seed}")
+    for name in ("csls","csls-tagged","csls-lifecycle","csls-pair","resolver-pipe","csls-observer","csls-stream-observer","transition-observed","transition-observed-reg","csls-threshold","csls-compare","csls-compare-pipe","csls-compare-tagged","csls-bank-adapter"):
+        names.add(name+"-ecp5-speed8-seed1")
+    return names
+
+def identity_report(rows, expected):
+    counts = Counter(r["artifact"].split("/")[0] for r in rows)
+    return {"missing_identities":sorted(expected-counts.keys()),
+            "unexpected_identities":sorted(counts.keys()-expected),
+            "duplicate_identities":sorted(k for k,v in counts.items() if v>1)}
 
 def aggregate(root, expected):
     rows = []
@@ -21,6 +38,9 @@ def aggregate(root, expected):
 def main():
     expected = int(sys.argv[2])
     report = aggregate(Path(sys.argv[1]), expected)
+    identities = identity_report(report["evaluations"], expected_artifacts(range(1,6) if expected == 94 else [1]))
+    report.update(identities)
+    report["identity_complete"] = not any(identities.values())
     Path("fpga-matrix-summary.json").write_text(json.dumps(report,indent=2)+"\n")
     lines = ["## FPGA diagnostic matrix", "", f"Expected: {expected}; received: {report['received']}; missing: {report['missing']}", "",
              "| Artifact | Status | Minimum reported Fmax (MHz) |", "|---|---|---:|"]
