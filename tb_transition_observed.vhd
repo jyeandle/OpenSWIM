@@ -1,5 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 use std.env.all;
 entity tb_transition_observed is end;
 architecture test of tb_transition_observed is
@@ -31,10 +32,14 @@ begin
  tick; assert cv='0' severity failure;
  -- Positive correction: explicitly program asymmetric S banks.
  p(23 downto 16)<=x"2F";
+ for k in 0 to 255 loop
+ p(63 downto 56)<=std_logic_vector(to_unsigned(k,8));
  rst<='1'; tick; rst<='0'; for i in 1 to 5 loop tick; end loop; origin; interval(80,'0'); interval(94,'1');
  for i in 1 to 4 loop tick; end loop;
  assert rv='1' and r='1' and cells=2 and c='1' severity failure;
- tick; assert cv='1' and duration=31 severity failure;
+ tick; assert cv='1' and duration=k+4 report "CSLS sweep duration mismatch at " & integer'image(k) severity failure;
+ end loop;
+ p(63 downto 56)<=x"1B";
  p(23 downto 16)<=x"2E";
  for i in 1 to 5 loop tick; end loop;
  -- Timeout coincident with transition, then reacquire.
