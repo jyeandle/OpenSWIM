@@ -87,3 +87,4 @@ tb_transition_observed_reg
 tb_csls_threshold_candidate
 tb_csls_threshold_compare
 tb_csls_compare_pipe
+tb_csls_compare_tagged
