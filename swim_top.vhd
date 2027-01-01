@@ -14,7 +14,9 @@ entity swim_top is
  drive1, drive2, wrreq, wrdata, ism_mode : out std_logic;
  q3 : in std_logic := '0';
  q3_sync_enable : in std_logic := '0';
- q3_fault : out std_logic := '0');
+ q3_fault : out std_logic := '0';
+ hdsel_out : out std_logic := '0';
+ hdsel_oe : out std_logic := '0');
 end;
 architecture rtl of swim_top is
  signal rst, ism, old_ism, enter_ism, exit_ism, ft, access_s, write_s : std_logic;
@@ -42,6 +44,9 @@ begin
  capture_d7 <= data_read_selected and im(1) and iwm_config(5) when EXPERIMENTAL_D7_CAPTURE else '0';
  -- Apple Table 5: ISM setup bit 0 high selects DEV rising capture.
  -- Retain explicit experimental control for IWM and comparison builds.
+ -- Logical shared-pin direction; physical pad and translator are not instantiated.
+ hdsel_out<=sm(5);
+ hdsel_oe<=reset_n and ism and setup(0) when NATIVE_ISM_Q3_MODE else '0';
  q3_mode_selected<=not setup(0) when NATIVE_ISM_Q3_MODE and ism='1' else q3_sync_enable;
  u_bus: entity work.swim_host_bus generic map(DIRECT_Q3=>EXPERIMENTAL_DIRECT_Q3)
  port map(clk,reset_n,dev_n,ism,address,host_data_in,rd,host_data_out,wd,host_data_oe,access_s,write_s,addr_q,capture_d7,token_in,token_out,
