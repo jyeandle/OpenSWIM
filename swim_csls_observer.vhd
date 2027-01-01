@@ -8,7 +8,8 @@ entity swim_csls_observer is
       params: in std_logic_vector(127 downto 0);
       accepted,dropped,result_valid,resolved,ambiguous,invalid,correction,comp_valid: out std_logic;
       cells: out natural range 0 to 4;
-      duration: out natural range 0 to 259);
+      duration: out natural range 0 to 259;
+      consistent_short,consistent_long:out std_logic:='0');
 end;
 architecture rtl of swim_csls_observer is
  signal take:std_logic;
@@ -17,7 +18,7 @@ begin
  u:entity work.swim_csls_pair_resolver port map(
  clk,reset,enable,timeout,pair_valid,assumed_long,previous_long,
  current_interval,following_interval,params,take,result_valid,resolved,
- ambiguous,invalid,correction,comp_valid,cells,duration);
+ ambiguous,invalid,correction,comp_valid,cells,duration,consistent_short,consistent_long);
  process(clk) begin
   if rising_edge(clk) then
    dropped<='0';
