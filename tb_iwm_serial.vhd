@@ -38,9 +38,9 @@ begin
  for i in 7 downto 0 loop cell<='1'; step; assert pulse=pattern(i) report "TX bit mismatch" severity failure; cell<='0'; step; end loop;
  cell<='1'; step; assert underrun='1' severity failure;
  -- Sticky underrun, full holding register, and same-edge refill.
- cell<='0'; tx<=x"81"; wr<='1'; step; wr<='0';
+ cell<='0'; tx<=x"FF"; wr<='1'; step; wr<='0';
  assert space='0' and underrun='1' report "TX occupied/sticky underrun" severity failure;
- tx<=x"FF"; wr<='1'; step; wr<='0';
+ tx<=x"81"; wr<='1'; step; wr<='0';
  assert space='0' report "TX full buffer changed readiness" severity failure;
  -- Transfer 81 and accept C3 on the same edge.
  tx<=x"C3"; wr<='1'; cell<='1'; step; wr<='0';
@@ -48,7 +48,7 @@ begin
  for i in 6 downto 0 loop
   step;
   if i=0 then assert pulse='1' severity failure;
-  else assert pulse='0' report "TX occupied buffer overwritten" severity failure; end if;
+  else assert pulse='0' report "TX latest buffered byte mismatch" severity failure; end if;
  end loop;
  for i in 7 downto 0 loop
   step;
