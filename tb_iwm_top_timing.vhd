@@ -219,6 +219,23 @@ begin
     assert wp='1' and now-last_release>=7*hp-30 ns and now-last_release<=40*hp+150 ns report "cancel restart timing" severity failure;
     access_bus(x"E",x"00");
    end loop;
+   -- An active or underrun IWM session must not leak into ISM entry.
+   for reason in 0 to 1 loop
+    reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
+    access_bus(x"D",x"00"); access_bus(x"F",x"1B");
+    access_bus(x"E",x"00"); access_bus(x"9",x"00");
+    access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+    if reason=1 then wait for 50 us; assert wr='0' severity failure; end if;
+    access_bus(x"E",x"00"); access_bus(x"8",x"00");
+    assert wr='0' severity failure;
+    -- Reset cancels the motor delay before programming the unlock sequence.
+    reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
+    access_bus(x"D",x"00");
+    access_bus(x"F",x"57"); access_bus(x"F",x"17");
+    access_bus(x"F",x"57"); access_bus(x"F",x"57");
+    assert ism='1' report "ISM entry after IWM write cancellation failed" severity failure;
+    inhibit_monitor<='1'; wait for 20 us; inhibit_monitor<='0';
+   end loop;
    done(k)<='1'; wait;
   end process;
  end generate;
