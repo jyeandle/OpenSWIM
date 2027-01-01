@@ -62,7 +62,7 @@ begin
  u_clk: entity work.swim_fclk_sync port map(clk,rst,fclk,ft);
  u_mode: entity work.swim_mode_switch port map(clk,rst,mw,wd(6),exit_ism,ism);
  -- Apple SWIM reference p.11: reserved handshake bits read as ones.
- hs<=tready & (not under) & "111111";
+ hs<=tready & (iw and not under) & "111111";
  u_iwm: entity work.swim_iwm_control generic map(FCLK_HZ) port map(clk,rst,ft,not ism,access_s,addr_core,wd,irx,hs,sense,ir,im,itx,ip,motor,d1,d2,mw,tw,iw,iread,iwm_config,data_read_selected,address,'1');
  active<=sm(3) and ism;
  gcr<=setup(2); -- Apple reference p.22
