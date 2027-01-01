@@ -8,10 +8,18 @@ architecture test of tb_correction_acquire is
  signal rst,en,iv,mi,mv,mm,ready:std_logic:='0';
  signal n:natural range 0 to 2047:=64;
  signal e,o:unsigned(7 downto 0);
+ signal mult:unsigned(7 downto 0):=to_unsigned(64,8);
 begin
  clk<=not clk after 5 ns;
- dut:entity work.swim_correction_acquire generic map(8) port map(clk,rst,en,iv,mi,mv,mm,n,to_unsigned(64,8),e,o,ready);
+ dut:entity work.swim_correction_acquire generic map(8) port map(clk,rst,en,iv,mi,mv,mm,n,mult,e,o,ready);
  process
+ function expected(v,m:natural) return unsigned is
+  variable q:natural;
+ begin
+  q:=(32*v*m)/512;
+  if q<193 then q:=193; elsif q>448 then q:=448; end if;
+  return to_unsigned(q mod 256,8);
+ end;
  procedure tick is begin wait until rising_edge(clk); wait for 1 ns; end;
  procedure sample(v:natural; short:std_logic) is begin n<=v; mi<=short; iv<='1'; tick; iv<='0'; end;
  begin
@@ -66,6 +74,27 @@ begin
   mv<='1'; mm<='1'; sample(96,'0'); mv<='0';
   assert ready='1' and e=to_unsigned(k mod 256,8) and o=to_unsigned(k mod 256,8)
     report "MULT encoding or truncation mismatch" severity failure;
+ end loop;
+ -- Sweep every MULT byte with independent interval banks, including
+ -- full accumulator capacity (32*2047=65504).
+ for m in 0 to 255 loop
+  for bank in 0 to 2 loop
+   en<='0'; tick; mult<=to_unsigned(m,8); en<='1'; tick;
+   for i in 0 to 31 loop
+    case bank is
+     when 0 => sample(63,'1'); sample(65,'1');
+     when 1 => sample(0,'1'); sample(2047,'1');
+     when others => sample(2047,'1'); sample(2047,'1');
+    end case;
+   end loop;
+   mv<='1'; mm<='1'; sample(96,'0'); mv<='0';
+   assert ready='1' severity failure;
+   case bank is
+    when 0 => assert e=expected(63,m) and o=expected(65,m) severity failure;
+    when 1 => assert e=expected(0,m) and o=expected(2047,m) severity failure;
+    when others => assert e=expected(2047,m) and o=expected(2047,m) severity failure;
+   end case;
+  end loop;
  end loop;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
