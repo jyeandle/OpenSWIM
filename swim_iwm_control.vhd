@@ -14,7 +14,8 @@ entity swim_iwm_control is
  iwm_config : in std_logic_vector(7 downto 5) := "000";
  data_read_selected : out std_logic := '0';
  live_address : in std_logic_vector(3 downto 0) := "0000";
- separate_live : in std_logic := '0');
+ separate_live : in std_logic := '0';
+ strict_sync_start : in std_logic := '0');
 end entity;
 architecture rtl of swim_iwm_control is
  signal sw, next_sw, mode_q : std_logic_vector(7 downto 0) := (others=>'0');
@@ -27,7 +28,7 @@ architecture rtl of swim_iwm_control is
  end function;
  constant TEST_MOTOR_TICKS : positive := test_ticks(MOTOR_TICKS);
  signal remaining : natural range 0 to 2*MOTOR_TICKS := 0;
- signal mw, tw : std_logic;
+ signal mw, tw, start_write : std_logic;
  signal write_session : std_logic := '0';
 begin
  process(all) variable v : std_logic_vector(7 downto 0); begin
@@ -44,7 +45,9 @@ begin
  end process;
  mw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and next_sw(4)='0' and (motor='0' or mode_q(5)='1') else '0';
  tw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and motor='1' and mw='0' else '0';
- serial_write_mode <= (write_session or tw) and motor and active;
+ start_write <= tw when strict_sync_start='0' or mode_q(1)='1' else
+                '1' when tw='1' and sw(7 downto 6)="01" and next_sw(7 downto 6)="11" else '0';
+ serial_write_mode <= (write_session or start_write) and motor and active;
  data_read_selected <= '1' when active='1' and la(0)='0' and live_sw(7 downto 6)="00" and motor='1' else '0';
  serial_read <= '1' when active='1' and access_strobe='1' and address(0)='0' and next_sw(7 downto 6)="00" and motor='1' else '0';
  mode_write <= mw; tx_write <= tw; tx_data <= host_data;
@@ -64,7 +67,7 @@ begin
  if reset='1' then write_session<='0'; sw <= (others=>'0'); mode_q <= (others=>'0'); motor <= '0'; remaining <= 0;
  elsif active='1' then
  if motor='0' or (access_strobe='1' and next_sw(7)='0') then write_session<='0';
- elsif tw='1' then write_session<='1'; end if;
+ elsif start_write='1' then write_session<='1'; end if;
  if access_strobe='1' then sw <= next_sw; end if;
  if mw='1' then mode_q <= host_data; end if;
  if access_strobe='1' and next_sw(4)='1' then motor<='1'; remaining<=0;
