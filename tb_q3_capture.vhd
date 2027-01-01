@@ -102,6 +102,24 @@ begin
  wait for 100 ns;
  assert burst_count=4 report "missing burst transaction" severity failure;
  burst<=false;
+ -- Sweep Q3 edge phase against the fabric clock with platform-like periods.
+ for platform in 0 to 1 loop
+  for phase in 0 to 9 loop
+   a<=x"F"; ism<='0'; enable<='1'; q3<='0'; di<=x"11";
+   wait until rising_edge(clk); wait for phase*1 ns;
+   dev_n<='0'; wait for 50 ns;
+   di<=x"A5"; wait for 20 ns; q3<='1';
+   if platform=0 then wait for 180 ns; else wait for 64 ns; end if;
+   q3<='0';
+   if platform=0 then wait for 320 ns; else wait for 64 ns; end if;
+   di<=x"3C"; wait for 20 ns; q3<='1';
+   wait for 30 ns; di<=x"69"; wait for 20 ns; dev_n<='1';
+   wait until access_s='1' for 100 ns;
+   assert access_s='1' and write_s='1' and wd=x"3C"
+    report "platform Q3 phase sweep failed" severity failure;
+   q3<='0'; wait for 100 ns;
+  end loop;
+ end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
