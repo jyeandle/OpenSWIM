@@ -424,3 +424,32 @@ jobs:
         with:
           name: csls-compare-pipe-ecp5-speed8-seed1
           path: csls-compare-pipe-results/
+
+  csls_compare_tagged_ecp5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install evaluation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl yosys nextpnr-ecp5
+      - name: Map and route experimental CSLS observer
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p csls-compare-tagged-results
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          while IFS= read -r f; do
+            ghdl -a --std=08 --workdir="$work" "$f"
+          done < rtl.f
+          ghdl -a --std=08 --workdir="$work" swim_csls_compare_tagged.vhd
+          ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_compare_tagged > csls-compare-tagged-results/csls.v
+          yosys -p 'read_verilog csls-compare-tagged-results/csls.v; synth_ecp5 -top swim_csls_compare_tagged -json csls-compare-tagged-results/csls.json; stat' 2>&1 | tee csls-compare-tagged-results/mapping.log
+          nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-compare-tagged-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-compare-tagged-results/evaluation.config 2>&1 | tee csls-compare-tagged-results/timing.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: csls-compare-tagged-ecp5-speed8-seed1
+          path: csls-compare-tagged-results/
