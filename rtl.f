@@ -33,3 +33,4 @@ swim_read_guard.vhd
 swim_top.vhd
 swim_q3_edge_capture.vhd
 swim_q3_cdc.vhd
+swim_q3_associate.vhd
