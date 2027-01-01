@@ -14,6 +14,9 @@ architecture rtl of swim_transition_stream is
  signal boundary23 : natural range 0 to 2047;
  signal remaining : natural range 0 to 4 := 0;
  signal measured : natural range 0 to 2047;
+ signal timed_out : std_logic := '0';
+ signal deadline : natural range 0 to 2047;
+ function max2(x,y:natural) return natural is begin if x>y then return x; else return y; end if; end;
  signal seed_boundary : natural range 0 to 2047;
  type thresholds is array(0 to 3) of natural range 0 to 2047;
  signal a,b,c,d,aq,bq,cq,dq : thresholds := (others=>0);
@@ -33,6 +36,7 @@ begin
  process(clk) begin
   if rising_edge(clk) then aq<=a; bq<=b; cq<=c; dq<=d; end if;
  end process;
+ deadline<=max2(max2(dq(0),dq(1)),max2(dq(2),dq(3)));
  seed_boundary<=bq(0);
  next_long <= following_long_q;
  idx<=0 when previous_long='0' and next_long='0' else
@@ -48,7 +52,7 @@ begin
  if rising_edge(clk) then
  bit_valid<='0'; bit_value<='0'; narrow_error<='0'; wide_error<='0'; overrun<='0';
  if reset='1' or enable='0' then
- elapsed<=0; pending<=0; seen<='0'; have_pending<='0'; previous_long<='0'; remaining<=0; classify_pending<='0'; select_pending<='0';
+ timed_out<='0'; elapsed<=0; pending<=0; seen<='0'; have_pending<='0'; previous_long<='0'; remaining<=0; classify_pending<='0'; select_pending<='0';
  else
  r:=remaining;
  if bit_tick='1' and r>0 then
@@ -67,9 +71,13 @@ begin
  else previous_long<='0'; end if;
  end if;
  if half_tick='1' then elapsed<=measured; end if;
+ -- Timeout takes priority at the inclusive upper bound.
+ if seen='1' and timed_out='0' and measured>=deadline and deadline>0 then
+  wide_error<='1'; timed_out<='1'; have_pending<='0'; previous_long<='0';
+ end if;
  if transition='1' then
- elapsed<=0;
- if seen='1' then
+ elapsed<=0; timed_out<='0';
+ if seen='1' and timed_out='0' and measured<deadline then
  if have_pending='1' then captured_current_q<=pending; following_q<=measured; select_pending<='1'; end if;
  pending<=measured; have_pending<='1';
  end if;
