@@ -81,3 +81,8 @@ User confirms Macintosh software sequence: read status, MOTOR off (DFF1FF), Q6H 
 ### A11.107 — Effective motor gating confirmed
 
 User explicitly requires mode writes only after motor timer expiry; during countdown route eligible writes to write data. Remove test-mode bypass of effective motor gating, superseding A11.3 candidate exception. Test accelerated countdown data routing, unchanged mode, and post-expiry mode write. Immediate shutdown behavior retained. Coincident expiry uses pre-edge motor state.
+
+
+### A11.113 — Holding register versus shift register timing
+
+User clarification: Q3 OR /DEV rising edge captures host byte; internal parallel load precedes MSB-first serialization. Eight-cell byte interval refers to shift-register load, not every host write. Original IWM asynchronous initial load approximately eight FCLK cycles, buffered refill at boundary after preceding LSB. Treat initial latency as candidate pending SWIM-specific clock-domain confirmation. Original IWM synchronous four-Q3-period window recurring every eight Q3 periods and four-to-five-Q3-period load latency are historical reference, not authority to restore Q3 disk-side scheduler: user previously explicitly confirmed SWIM FCLK-derived disk-side windows. Preserve synchronous zero extension and asynchronous underrun. At actual SWIM FCLK use existing 28/32 fast and 56/64 slow counts; quoted 16/32 counts at approximately 8 MHz are not external SWIM FCLK counts. Read D7 latch and delayed clear remain separate qualification items; do not conflate mode bit 0 and mode bit 1. WRDATA pulse versus toggle electrical semantics remain to verify against SWIM documentation. No RTL change in this reconciliation.
