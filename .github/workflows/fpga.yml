@@ -7,6 +7,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release-0.61-fpga-mapping' }}
 jobs:
   execution_plan:
+    outputs:
+      decisions: ${{ steps.plan.outputs.decisions }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -14,12 +16,15 @@ jobs:
         with:
           fetch-depth: 0
       - name: Compute advisory execution plan
+        id: plan
         env:
           QUALIFIED_BASELINE: 8a5a4a0b95cd763ac825d49e130290e120727f76
           TARGETED_EXECUTION: "false"
           HEAD: ${{ github.sha }}
         run: |
+          set -o pipefail
           python3 scripts/ci_dependencies.py "$QUALIFIED_BASELINE" "$HEAD" | tee fpga-execution-plan.json
+          python3 -c 'import json; r=json.load(open("fpga-execution-plan.json")); print("decisions="+json.dumps(r["job_decisions"],separators=(",",":")))' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
