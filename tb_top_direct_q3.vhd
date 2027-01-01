@@ -14,7 +14,7 @@ begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5.208333 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(EXPERIMENTAL_DIRECT_Q3=>true,NATIVE_ISM_Q3_MODE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'1',q3_fault=>fault,hdsel_out=>hdsel,hdsel_oe=>hdsel_oe);
+ dut: entity work.swim_top generic map(PROGRAMMABLE_MFM=>true,EXPERIMENTAL_DIRECT_Q3=>true,NATIVE_ISM_Q3_MODE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'1',q3_fault=>fault,hdsel_out=>hdsel,hdsel_oe=>hdsel_oe);
 
  process(clk) begin
  if rising_edge(clk) and reset_n='1' then assert fault='0' report "unexpected top Q3 fault" severity failure; end if;
@@ -57,6 +57,17 @@ begin
  assert wr='1' report "default write gate not enabled" severity failure;
  reset_n<='0'; wait for 100 ns;
  assert wr='0' and wp='0' and hdsel_oe='0' report "reset failed to inhibit writing" severity failure;
+ reset_n<='1'; wait for 100 ns;
+ access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ assert ism='1' report "ISM reentry after reset" severity failure;
+ access_bus(x"5",x"01");
+ access_bus(x"7",x"20",release_capture=>true);
+ assert hdsel_oe='1' and hdsel='1' report "HDSEL reset fixture" severity failure;
+ reset_n<='0'; wait for 1 ns;
+ assert hdsel_oe='0' report "reset did not release driven HDSEL" severity failure;
+ wait for 100 ns;
+ reset_n<='1'; wait for 100 ns;
+ assert ism='0' and hdsel_oe='0' and wr='0' report "IWM reset recovery" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
 
  end process;
