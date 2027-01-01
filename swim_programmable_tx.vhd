@@ -54,7 +54,7 @@ begin
  pop<=accepted and valid when stage=0 else '0';
  crc_ok<='1' when crc=x"0000" else '0';
  c: entity work.swim_crc port map(clk,crc_reset,'0',pop,x"FFFF",data_in,crc);
- p: entity work.swim_mfm_write_pipeline generic map(REGISTER_INTERVALS=>true, BUFFER_DESCRIPTOR=>true, REGISTER_VALIDATION=>true, REGISTER_INPUT=>true, PREPARE_FIRST=>true) port map(clk,rst,action and intervals_ready and not starved,tick,offer,bm,flush,bd,latched_params(103 downto 96),latched_params(111 downto 104),latched_params(119 downto 112),latched_params(127 downto 120),2,ready,pulse,drained,failed);
+ p: entity work.swim_mfm_write_pipeline generic map(REGISTER_INTERVALS=>true, BUFFER_DESCRIPTOR=>true, REGISTER_VALIDATION=>true, REGISTER_INPUT=>true, PREPARE_FIRST=>true, DEFER_HISTORY=>true) port map(clk,rst,action and intervals_ready and not starved,tick,offer,bm,flush,bd,latched_params(103 downto 96),latched_params(111 downto 104),latched_params(119 downto 112),latched_params(127 downto 120),2,ready,pulse,drained,failed);
  fault<=failed; underrun<=starved;
  process(clk) begin
  if rising_edge(clk) then
