@@ -73,3 +73,4 @@ tb_correction_top
 tb_programmable_rx_top
 tb_marginal_counter
 tb_csls_compensation
+tb_csls_event
