@@ -16,7 +16,7 @@ begin
  signal e,o:unsigned(7 downto 0);
  begin
  fclk<=not fclk after hp/2;
- dut:entity work.swim_correction_path port map(clk,rst,en,fclk,rd,mv,mm,62,68,to_unsigned(64,8),e,o,ready);
+ dut:entity work.swim_correction_path port map(clk,rst,en,fclk,rd,mv,mm,x"00000000000000000000000003404038",e,o,ready);
  process
  procedure pulse is begin rd<='0'; wait for 100 ns; rd<='1'; end;
  begin
