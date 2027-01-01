@@ -9,7 +9,7 @@ jobs:
       matrix:
         speed: [8]
         seed: [1, 2, 3, 4, 5]
-        configuration: [standard, programmable, q3, q3_early, q3_direct, q3_bridge]
+        configuration: [standard, programmable, q3, q3_early, q3_direct, q3_bridge, standard_host_q3, programmable_host_q3]
         include:
           - configuration: standard
             target: swim_top
@@ -33,7 +33,16 @@ jobs:
           - configuration: q3_bridge
             target: swim_q3_decoder_bridge
             programmable: 'false'
+          - configuration: standard_host_q3
+            target: swim_top
+            programmable: 'false'
+            host_q3: 'true'
+          - configuration: programmable_host_q3
+            target: swim_top
+            programmable: 'true'
+            host_q3: 'true'
     env:
+      ECP5_HOST_Q3: ${{ matrix.host_q3 || 'false' }}
       ECP5_DIRECT_DELIVERY: ${{ matrix.direct || 'false' }}
       ECP5_EARLY_DELIVERY: ${{ matrix.early || 'false' }}
       ECP5_GUARD_CYCLES: ${{ matrix.guard || '4' }}
