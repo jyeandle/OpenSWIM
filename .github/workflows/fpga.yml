@@ -85,6 +85,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog -gFCLK_HZ=${{ matrix.fclk_hz }} -gEXPERIMENTAL_SYNC_TX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_SYNC_RX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_ASYNC_CLEAR="${{ matrix.sync_tx }}" -gEXPERIMENTAL_D7_CAPTURE="${{ matrix.msb_capture }}" -gALLOW_WRITE="$write" -gPROGRAMMABLE_MFM="$prog" -gEXPERIMENTAL_PHASE_READBACK="${{ matrix.phase_readback }}" -gEXPERIMENTAL_SHARED_PHASE="${{ matrix.shared_phase }}" -gEXPERIMENTAL_ISM_MOTOR_TIMER="${{ matrix.motor_timer }}" -gEXPERIMENTAL_Q3_CAPTURE="${{ matrix.q3_capture }}" -gEXPERIMENTAL_CORRECTION=true -gEXPERIMENTAL_PROGRAMMABLE_RX=true swim_top > fpga-results/core.v
           yosys -p 'read_verilog fpga-results/core.v; synth_ecp5 -top swim_top -json fpga-results/core.json; stat' 2>&1 | tee fpga-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json fpga-results/core.json --freq 96 --seed ${{ matrix.seed }} --lpf-allow-unconstrained --textcfg fpga-results/evaluation.config 2>&1 | tee fpga-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py fpga-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -120,6 +123,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog -gFCLK_HZ=${{ matrix.fclk_hz }} -gEXPERIMENTAL_SYNC_TX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_SYNC_RX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_ASYNC_CLEAR="${{ matrix.sync_tx }}" -gEXPERIMENTAL_D7_CAPTURE="${{ matrix.msb_capture }}" -gALLOW_WRITE=true -gPROGRAMMABLE_MFM=true -gEXPERIMENTAL_PHASE_READBACK=true -gEXPERIMENTAL_SHARED_PHASE=true -gEXPERIMENTAL_ISM_MOTOR_TIMER=true -gEXPERIMENTAL_Q3_CAPTURE=true swim_board > board-results/board.v
           yosys -p 'read_verilog board-results/board.v; synth_ecp5 -top swim_board -json board-results/board.json; stat' 2>&1 | tee board-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json board-results/board.json --freq 96 --seed ${{ matrix.seed }} --lpf adapter_candidate.lpf --textcfg board-results/evaluation.config 2>&1 | tee board-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py board-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -148,6 +154,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_pipeline > csls-results/csls.v
           yosys -p 'read_verilog csls-results/csls.v; synth_ecp5 -top swim_csls_pipeline -json csls-results/csls.json; stat' 2>&1 | tee csls-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-results/evaluation.config 2>&1 | tee csls-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -176,6 +185,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_tagged > csls-tagged-results/csls.v
           yosys -p 'read_verilog csls-tagged-results/csls.v; synth_ecp5 -top swim_csls_tagged -json csls-tagged-results/csls.json; stat' 2>&1 | tee csls-tagged-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-tagged-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-tagged-results/evaluation.config 2>&1 | tee csls-tagged-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-tagged-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -204,6 +216,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_lifecycle > csls-lifecycle-results/csls.v
           yosys -p 'read_verilog csls-lifecycle-results/csls.v; synth_ecp5 -top swim_csls_lifecycle -json csls-lifecycle-results/csls.json; stat' 2>&1 | tee csls-lifecycle-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-lifecycle-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-lifecycle-results/evaluation.config 2>&1 | tee csls-lifecycle-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-lifecycle-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -232,6 +247,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_pair_resolver > csls-pair-results/csls.v
           yosys -p 'read_verilog csls-pair-results/csls.v; synth_ecp5 -top swim_csls_pair_resolver -json csls-pair-results/csls.json; stat' 2>&1 | tee csls-pair-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-pair-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-pair-results/evaluation.config 2>&1 | tee csls-pair-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-pair-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -260,6 +278,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_transition_resolve_pipe > resolver-pipe-results/csls.v
           yosys -p 'read_verilog resolver-pipe-results/csls.v; synth_ecp5 -top swim_transition_resolve_pipe -json resolver-pipe-results/csls.json; stat' 2>&1 | tee resolver-pipe-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json resolver-pipe-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg resolver-pipe-results/evaluation.config 2>&1 | tee resolver-pipe-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py resolver-pipe-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -288,6 +309,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_observer > csls-observer-results/csls.v
           yosys -p 'read_verilog csls-observer-results/csls.v; synth_ecp5 -top swim_csls_observer -json csls-observer-results/csls.json; stat' 2>&1 | tee csls-observer-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-observer-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-observer-results/evaluation.config 2>&1 | tee csls-observer-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-observer-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -316,6 +340,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_stream_observer > csls-observer-results/csls.v
           yosys -p 'read_verilog csls-observer-results/csls.v; synth_ecp5 -top swim_csls_stream_observer -json csls-observer-results/csls.json; stat' 2>&1 | tee csls-observer-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-observer-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-observer-results/evaluation.config 2>&1 | tee csls-observer-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-observer-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -344,6 +371,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_transition_observed > csls-observer-results/csls.v
           yosys -p 'read_verilog csls-observer-results/csls.v; synth_ecp5 -top swim_transition_observed -json csls-observer-results/csls.json; stat' 2>&1 | tee csls-observer-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-observer-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-observer-results/evaluation.config 2>&1 | tee csls-observer-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-observer-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -372,6 +402,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_transition_observed_reg > csls-observer-results/csls.v
           yosys -p 'read_verilog csls-observer-results/csls.v; synth_ecp5 -top swim_transition_observed_reg -json csls-observer-results/csls.json; stat' 2>&1 | tee csls-observer-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-observer-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-observer-results/evaluation.config 2>&1 | tee csls-observer-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-observer-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -401,6 +434,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_threshold_eval > csls-threshold-results/csls.v
           yosys -p 'read_verilog csls-threshold-results/csls.v; synth_ecp5 -top swim_csls_threshold_eval -json csls-threshold-results/csls.json; stat' 2>&1 | tee csls-threshold-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-threshold-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-threshold-results/evaluation.config 2>&1 | tee csls-threshold-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-threshold-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -430,6 +466,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_compare_eval > csls-compare-results/csls.v
           yosys -p 'read_verilog csls-compare-results/csls.v; synth_ecp5 -top swim_csls_compare_eval -json csls-compare-results/csls.json; stat' 2>&1 | tee csls-compare-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-compare-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-compare-results/evaluation.config 2>&1 | tee csls-compare-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-compare-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -459,6 +498,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_compare_pipe > csls-compare-pipe-results/csls.v
           yosys -p 'read_verilog csls-compare-pipe-results/csls.v; synth_ecp5 -top swim_csls_compare_pipe -json csls-compare-pipe-results/csls.json; stat' 2>&1 | tee csls-compare-pipe-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-compare-pipe-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-compare-pipe-results/evaluation.config 2>&1 | tee csls-compare-pipe-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-compare-pipe-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -488,6 +530,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_compare_tagged > csls-compare-tagged-results/csls.v
           yosys -p 'read_verilog csls-compare-tagged-results/csls.v; synth_ecp5 -top swim_csls_compare_tagged -json csls-compare-tagged-results/csls.json; stat' 2>&1 | tee csls-compare-tagged-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-compare-tagged-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-compare-tagged-results/evaluation.config 2>&1 | tee csls-compare-tagged-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-compare-tagged-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -517,6 +562,9 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_bank_eval > csls-bank-adapter-results/csls.v
           yosys -p 'read_verilog csls-bank-adapter-results/csls.v; synth_ecp5 -top swim_csls_bank_eval -json csls-bank-adapter-results/csls.json; stat' 2>&1 | tee csls-bank-adapter-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-bank-adapter-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-bank-adapter-results/evaluation.config 2>&1 | tee csls-bank-adapter-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-bank-adapter-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
