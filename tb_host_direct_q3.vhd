@@ -9,6 +9,8 @@ architecture test of tb_host_direct_q3 is
  signal din,dout,wd : std_logic_vector(7 downto 0) := x"00";
  signal oe,access_s,write_s,fault : std_logic;
  signal count : natural := 0;
+ signal faults : natural := 0;
+ signal allow_fault : std_logic := '0';
  signal expected : std_logic_vector(7 downto 0) := x"A5";
  signal expected_write : std_logic := '1';
 begin
@@ -20,7 +22,11 @@ begin
  access_address=>oa,q3=>q3,q3_capture_enable=>en,q3_fault=>fault);
  process(clk) begin
  if rising_edge(clk) and rst='1' then
- assert fault='0' severity failure;
+ if fault='1' then
+ assert allow_fault='1' report "unexpected Q3 fault" severity failure;
+ faults<=faults+1;
+ assert access_s='0' and write_s='0' report "fault leaked completion" severity failure;
+ end if;
  if access_s='1' then
  assert write_s=expected_write severity failure;
  if expected_write='1' then
@@ -54,6 +60,17 @@ begin
  expected<=x"69"; din<=x"69"; wait for 40 ns;
  dev<='0'; wait for 140 ns; dev<='1'; wait for 520 ns;
  assert count=4 report "post-reset host completion missing" severity failure;
+ -- Two selected Q3 events must reject the transaction.
+ allow_fault<='1'; din<=x"69"; wait for 40 ns; dev<='0';
+ wait for 80 ns; q3<='1'; wait for 280 ns; q3<='0';
+ wait for 200 ns; q3<='1'; wait for 80 ns; dev<='1';
+ wait for 520 ns; q3<='0';
+ assert count=4 and faults=1 report "duplicate Q3 event not rejected" severity failure;
+ allow_fault<='0'; wait for 520 ns;
+ -- A fault must not poison the next legal transaction.
+ expected<=x"72"; din<=x"72"; wait for 40 ns;
+ dev<='0'; wait for 140 ns; dev<='1'; wait for 520 ns;
+ assert count=5 and faults=1 report "post-fault recovery failed" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
