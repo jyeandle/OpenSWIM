@@ -81,3 +81,4 @@ tb_transition_resolve_pipe
 tb_csls_observer
 tb_csls_pair_capture
 tb_csls_stream_observer
+tb_transition_stream_tap
