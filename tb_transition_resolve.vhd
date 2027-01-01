@@ -9,9 +9,20 @@ architecture test of tb_transition_resolve is
  signal a,b : natural range 0 to 2047 := 63;
  signal cells : natural range 0 to 4;
  signal ok,amb,bad : std_logic;
+ signal clk,rst,en,ev,err : std_logic := '0';
 begin
  dut: entity work.swim_transition_resolve port map(p,prev,a,b,cells,ok,amb,bad);
+ clk<=not clk after 5 ns;
+ counter: entity work.swim_marginal_counter port map(clk,rst,en,ev,amb,err);
  process
+ procedure sample(x,y:natural; expected_amb,expected_err:std_logic) is
+ begin
+  ev<='0'; a<=x; b<=y; wait for 10 ns;
+  assert amb=expected_amb severity failure;
+  ev<='1'; wait until rising_edge(clk); wait for 1 ns;
+  assert err=expected_err severity failure;
+  ev<='0';
+ end;
  type counts is array(0 to 1) of natural;
  type flags is array(0 to 1) of boolean;
  function classify(v,h,n:natural) return natural is
@@ -68,6 +79,19 @@ begin
  end loop;
  assert amb_count=3200 and bad_count=57000 and ok_count=46522 report "resolver population mismatch" severity failure;
  report "resolver counts: resolved=" & integer'image(ok_count) & " ambiguous=" & integer'image(amb_count) & " invalid=" & integer'image(bad_count);
+ -- Independent pair events, not a physical overlapping flux stream.
+ prev<='0'; rst<='1'; wait for 10 ns; rst<='0'; en<='1';
+ sample(60,80,'1','0');
+ sample(60,80,'1','0');
+ sample(60,80,'1','1');
+ sample(60,80,'1','0');
+ sample(40,40,'0','0');
+ sample(60,80,'1','0');
+ sample(60,80,'1','0');
+ sample(1,80,'0','0');
+ sample(60,80,'1','0');
+ sample(60,80,'1','0');
+ sample(60,80,'1','1');
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
