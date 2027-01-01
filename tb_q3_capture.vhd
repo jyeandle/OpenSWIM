@@ -64,6 +64,12 @@ begin
  wait until access_s='1' for 100 ns;
  assert access_s='1' and write_s='1' and wd=x"3C" report "IWM latest OR edge" severity failure;
  q3<='0'; ism<='1'; wait for 100 ns;
+ -- Q3 held high: OR never falls; no write completion is permitted.
+ a<=x"F"; ism<='0'; enable<='1'; q3<='1'; di<=x"55"; wait for 50 ns;
+ dev_n<='0'; wait for 100 ns; dev_n<='1';
+ wait until access_s='1' or write_s='1' for 100 ns;
+ assert access_s='0' and write_s='0' report "IWM write without OR edge" severity failure;
+ q3<='0'; ism<='1'; wait for 100 ns;
  -- One system-clock high gap: both /DEV edges are sampled.
  burst<=true; a<=x"4"; di<=x"A5"; q3<='0'; wait for 50 ns;
  dev_n<='0'; wait for 40 ns; q3<='1'; wait for 30 ns;

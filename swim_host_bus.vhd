@@ -19,6 +19,7 @@ architecture rtl of swim_host_bus is
  signal a1,a2 : std_logic_vector(3 downto 0) := (others=>'0');
  signal w1,w2 : std_logic := '0';
  signal iwm_q3 : std_logic := '0';
+ signal iwm_q3_end1,iwm_q3_end2 : std_logic := '0';
  signal sample1,sample2 : std_logic_vector(7 downto 0) := (others=>'0');
  signal token1, token2, token_active : std_logic_vector(32 downto 0) := (others=>'0');
  signal q3_prev,q3_valid : std_logic := '0';
@@ -39,7 +40,7 @@ begin
  held_d7<='0'; captured<='0'; q3_prev<='0'; q3_valid<='0'; q3_byte<=(others=>'0');
  q3_end_valid1<='0'; q3_end_valid2<='0'; q3_end_byte1<=(others=>'0'); q3_end_byte2<=(others=>'0');
  token1<=(others=>'0'); token2<=(others=>'0'); token_active<=(others=>'0'); completed_token<=(others=>'0');
- a1<=(others=>'0'); a2<=(others=>'0'); w1<='0'; w2<='0'; iwm_q3<='0';
+ a1<=(others=>'0'); a2<=(others=>'0'); w1<='0'; w2<='0'; iwm_q3<='0'; iwm_q3_end1<='0'; iwm_q3_end2<='0';
  sample1<=(others=>'0'); sample2<=(others=>'0');
  sampled<=(others=>'0'); access_strobe<='0'; write_strobe<='0';
  access_address<=(others=>'0'); write_data<=(others=>'0');
@@ -48,12 +49,14 @@ begin
  q3_prev<=q3_in;
  -- Snapshot at sampled release, aligned with d1/d2 completion pipeline.
  if dev_n='1' and d1='0' then
+ iwm_q3_end1<=iwm_q3;
  q3_end_valid1<=q3_valid; q3_end_byte1<=q3_byte;
  -- IWM: a rising /DEV qualifies only if the previous OR level was low.
  if iwm_q3='1' and w1='1' and q3_prev='0' then
  q3_end_valid1<='1'; q3_end_byte1<=data_in;
  end if;
  end if;
+ iwm_q3_end2<=iwm_q3_end1;
  q3_end_valid2<=q3_end_valid1; q3_end_byte2<=q3_end_byte1;
  -- Capture the first sampled rising edge during a qualified write.
  if dev_n='0' and d1='1' then
@@ -87,7 +90,10 @@ begin
  completed_token<=token_active;
  access_address<=a;
  if q3_end_valid2='1' and wr='1' then write_data<=q3_end_byte2; else write_data<=sampled; end if;
- access_strobe<='1'; write_strobe<=wr;
+ if iwm_q3_end2='1' and wr='1' and q3_end_valid2='0' then
+ -- No sampled OR rising edge: suppress write transaction side effects.
+ access_strobe<='0'; write_strobe<='0';
+ else access_strobe<='1'; write_strobe<=wr; end if;
  end if;
  end if;
  end process;
