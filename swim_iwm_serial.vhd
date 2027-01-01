@@ -10,7 +10,8 @@ entity swim_iwm_serial is
       tx_data : in std_logic_vector(7 downto 0);
       rx_data : out std_logic_vector(7 downto 0);
       rx_ready, rx_overrun, tx_ready, tx_underrun, wr_pulse : out std_logic;
-      rx_generation : out unsigned(31 downto 0) := (others=>'0'));
+      rx_generation : out unsigned(31 downto 0) := (others=>'0');
+      synchronous_rx : in std_logic := '0');
 end entity;
 architecture rtl of swim_iwm_serial is
  signal shift_rx, latch_rx, shift_tx, hold_tx : std_logic_vector(7 downto 0) := (others=>'0');
@@ -37,6 +38,9 @@ begin
    if rx_read='1' then valid_rx<='0'; end if;
    if flux_event='1' then seen<='1'; end if;
    if cell_tick='1' then
+    -- Candidate synchronous visibility window: expire an unread byte at the next cell boundary.
+    -- Disabled by default pending reference timing qualification.
+    if synchronous_rx='1' then valid_rx<='0'; end if;
     r := shift_rx(6 downto 0) & (seen or flux_event);
     seen<='0';
     if r(7)='1' then
