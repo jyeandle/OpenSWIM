@@ -32,3 +32,4 @@ swim_programmable_tx.vhd
 swim_read_guard.vhd
 swim_top.vhd
 swim_board.vhd
+swim_iwm_window.vhd
