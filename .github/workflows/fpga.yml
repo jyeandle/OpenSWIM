@@ -346,7 +346,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: csls-observer-ecp5-speed8-seed1
+          name: csls-stream-observer-ecp5-speed8-seed1
           path: csls-observer-results/
 
   transition_observed_ecp5:
@@ -377,7 +377,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: csls-observer-ecp5-speed8-seed1
+          name: transition-observed-ecp5-speed8-seed1
           path: csls-observer-results/
 
   transition_observed_reg_ecp5:
@@ -408,7 +408,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: csls-observer-ecp5-speed8-seed1
+          name: transition-observed-reg-ecp5-speed8-seed1
           path: csls-observer-results/
 
   csls_threshold_ecp5:
@@ -570,3 +570,23 @@ jobs:
         with:
           name: csls-bank-adapter-ecp5-speed8-seed1
           path: csls-bank-adapter-results/
+
+  diagnostic_summary:
+    if: always()
+    needs: [standalone_synthesis, ecp5, board_ecp5, csls_ecp5, csls_tagged_ecp5, csls_lifecycle_ecp5, csls_pair_ecp5, resolver_pipe_ecp5, csls_observer_ecp5, csls_stream_observer_ecp5, transition_observed_ecp5, transition_observed_reg_ecp5, csls_threshold_ecp5, csls_compare_ecp5, csls_compare_pipe_ecp5, csls_compare_tagged_ecp5, csls_bank_adapter_ecp5]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: collected-results
+      - name: Aggregate timing diagnostics
+        if: always()
+        run: |
+          python3 scripts/fpga_aggregate.py collected-results ${{ github.event_name == 'workflow_dispatch' && 94 || 30 }}
+          cat fpga-matrix-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fpga-matrix-summary
+          path: fpga-matrix-summary.*
