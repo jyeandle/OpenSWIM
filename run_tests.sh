@@ -45,4 +45,14 @@ for guard in 1 2 3; do
  echo "EXPERIMENTAL_GUARD_RESULT $guard $status early=$early"
 done
 done
+name=tb_q3_cdc_early
+status=PASS
+if ! (cd "$work" && ghdl -r --std=08 --workdir="$work" tb_q3_cdc -gEARLY_DELIVERY=true --assert-level=error --stop-time=10ms) > "$logs/$name.log" 2>&1; then
+ status=FAIL
+elif ! grep -q REGRESSION_PASS "$logs/$name.log"; then
+ status=INCOMPLETE
+fi
+cat "$logs/$name.log"
+printf '%s,%s\n' "$name" "$status" >> "$logs/summary.csv"
+echo "EXPERIMENTAL_CDC_EARLY_RESULT $status"
 exit "$failed"
