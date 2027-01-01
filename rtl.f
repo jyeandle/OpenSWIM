@@ -43,3 +43,4 @@ swim_csls_event.vhd
 swim_csls_pipeline.vhd
 swim_csls_tagged.vhd
 swim_interval_lifecycle.vhd
+swim_csls_lifecycle.vhd
