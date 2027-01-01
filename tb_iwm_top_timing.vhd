@@ -41,6 +41,13 @@ begin
     access_bus(x"E",x"00"); access_bus(x"9",x"00");
     access_bus(x"D",x"00"); access_bus(x"F",x"FF");
     assert wr='1' and ism='0' report "IWM write session not enabled" severity failure;
+    -- Poll handshake using live Q6-off decode, before initial load.
+    a<=x"C"; wait for 20 ns; dev_n<='0'; wait for 70 ns;
+    assert oe='1' and dout(7)='0' and dout(6)='1' report "initial holding register handshake" severity failure;
+    -- Keep the read selected across the load boundary.
+    wait for 8*hp;
+    assert oe='1' and dout(7)='1' and dout(6)='1' report "holding register not ready after initial load" severity failure;
+    dev_n<='1'; wait for 100 ns;
     case mode is when 0=>periods:=56; when 1=>periods:=28; when 2=>periods:=64; when others=>periods:=32; end case;
     for bit_index in 1 to 8 loop
      wait until rising_edge(wp) for 10 us;
