@@ -29,6 +29,14 @@ begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
  assert ism='0' and wr='0' and hdsel_oe='0' report "reset" severity failure;
  access_bus(x"1",x"00"); assert p(0)='1' severity failure;
+ -- IWM mode register: distinguish Q3 byte from inverted DEV-release byte.
+ access_bus(x"D",x"00");
+ access_bus(x"F",x"15");
+ a<=x"E"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(4 downto 0)="10101" report "IWM Q3 mode register capture mismatch" severity failure;
+ dev_n<='1'; wait for 650 ns;
+ access_bus(x"F",x"00");
+ access_bus(x"C",x"00"); access_bus(x"E",x"00");
  access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
  assert ism='1' report "ISM entry" severity failure;
  -- Setup write uses old synchronous mode; following write uses DEV fallback.
