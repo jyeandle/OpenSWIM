@@ -32,9 +32,12 @@ DIAGNOSTICS = set("swim_flux_interval swim_transition_bounds swim_correction_par
 def report(base, head):
     files = sorted(ROOT.glob("*.vhd"))
     units, tokens, graph = {}, {}, {}
+    opaque = set()
     for path in files:
         source = re.sub(r"--[^\n]*", "", path.read_text()).lower()
         names = set(re.findall(r"\b(?:entity|package|configuration|context)\s+(\w+)\s+is\b", source))
+        if not names or re.search(r"\bpackage\s+body\s+\w+\s+is\b", source):
+            opaque.add(path.name)
         for name in names:
             if name in units and units[name] != path.name:
                 raise ValueError("duplicate design unit " + name)
@@ -60,7 +63,9 @@ def report(base, head):
     if extra:
         targets["standalone_synthesis"] = closure(DIAGNOSTICS)
     changed = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", base, head], cwd=ROOT, text=True).splitlines()
-    unknown = [p for p in changed if p not in graph and not p.lower().endswith(".md")]
+    unknown = [p for p in changed if (p not in graph or p in opaque) and not p.lower().endswith(".md")]
+    if opaque and any(p.lower().endswith(".vhd") for p in changed):
+        unknown.extend(sorted(opaque - set(unknown)))
     # Testbench changes remain full coverage until regression selection is validated.
     full = bool(unknown or any(p.startswith("tb_") for p in changed))
     selected = [j for j, deps in targets.items() if full or set(changed).intersection(deps)]
