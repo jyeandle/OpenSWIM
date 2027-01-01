@@ -6,6 +6,7 @@ architecture test of tb_iwm_serial is
  signal clk : std_logic := '0';
  signal reset, enable, writing, cell, flux, rd, wr : std_logic := '0';
  signal tx, rx : std_logic_vector(7 downto 0) := x"D5";
+ signal delayed_clear, clear_tick : std_logic := '0';
  signal freeze_tick : std_logic := '0';
  signal sync_rx : std_logic := '0';
  signal ready, overrun, space, underrun, pulse : std_logic;
@@ -13,7 +14,7 @@ begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns;
- dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse,synchronous_rx=>sync_rx,freeze_clk_tick=>freeze_tick);
+ dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse,synchronous_rx=>sync_rx,freeze_clk_tick=>freeze_tick,delayed_rx_clear=>delayed_clear,clear_fclk_tick=>clear_tick);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  constant pattern : std_logic_vector(7 downto 0) := x"D5";
@@ -71,6 +72,20 @@ begin
   step;
   rd<='1'; step; rd<='0'; assert ready='0' severity failure;
  end loop;
+ reset<='1'; step; reset<='0'; sync_rx<='0'; delayed_clear<='1';
+ for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;
+ rd<='1'; step; rd<='0';
+ for n in 1 to 14 loop
+  clear_tick<='1'; step; clear_tick<='0';
+  if n<14 then assert ready='1' and rx=pattern severity failure; else assert ready='0' severity failure; end if;
+  step;
+ end loop;
+ -- A replacement generation must survive the older delayed clear.
+ for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;
+ rd<='1'; step; rd<='0';
+ for i in 7 downto 0 loop cell<='1'; flux<='1'; step; cell<='0'; flux<='0'; step; end loop;
+ for n in 1 to 14 loop clear_tick<='1'; step; clear_tick<='0'; step; end loop;
+ assert ready='1' and rx=x"FF" report "old delayed clear destroyed replacement" severity failure;
  report "IWM serial smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
