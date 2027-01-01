@@ -44,5 +44,5 @@ swim_csls_pipeline.vhd
 swim_csls_tagged.vhd
 swim_interval_lifecycle.vhd
 swim_csls_lifecycle.vhd
-swim_csls_pair_resolver.vhd
 swim_transition_resolve_pipe.vhd
+swim_csls_pair_resolver.vhd
