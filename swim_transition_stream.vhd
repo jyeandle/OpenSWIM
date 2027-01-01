@@ -2,9 +2,13 @@ library ieee;
 use ieee.std_logic_1164.all;
 -- Experimental interval pipeline. Input pulses already synchronized.
 entity swim_transition_stream is
+ generic(DIAGNOSTIC_TAP : boolean := false);
  port(clk, reset, enable, half_tick, transition, bit_tick : in std_logic;
       params : in std_logic_vector(127 downto 0);
-      bit_valid, bit_value, narrow_error, wide_error, overrun : out std_logic);
+      bit_valid, bit_value, narrow_error, wide_error, overrun : out std_logic;
+      diag_pair_valid, diag_timeout, diag_assumed_long, diag_previous_long : out std_logic := '0';
+      diag_current, diag_following : out natural range 0 to 2047 := 0;
+      diag_params : out std_logic_vector(127 downto 0) := (others=>'0'));
 end;
 architecture rtl of swim_transition_stream is
  signal elapsed, pending : natural range 0 to 2047 := 0;
@@ -26,6 +30,20 @@ architecture rtl of swim_transition_stream is
  signal captured_current_q, current_q,following_q : natural range 0 to 2047 := 0;
 begin
  measured <= elapsed+1 when half_tick='1' and elapsed<2047 else elapsed;
+ -- Passive tap: use the exact existing capture predicate and deadline.
+ -- Assumption is provisional SS-seeded CURRENT interval, not following_long_q.
+ tap: if DIAGNOSTIC_TAP generate
+  diag_timeout <= '1' when reset='0' and enable='1' and seen='1' and timed_out='0' and measured>=deadline and deadline>0 else '0';
+  diag_pair_valid <= '1' when reset='0' and enable='1' and transition='1' and seen='1' and timed_out='0' and measured<deadline and have_pending='1' else '0';
+  diag_current<=pending; diag_following<=measured;
+  diag_assumed_long<='1' when pending>=seed_boundary else '0';
+  diag_previous_long<=previous_long;
+  diag_params<=params;
+ end generate;
+ no_tap: if not DIAGNOSTIC_TAP generate
+  diag_pair_valid<='0'; diag_timeout<='0'; diag_assumed_long<='0'; diag_previous_long<='0';
+  diag_current<=0; diag_following<=0; diag_params<=(others=>'0');
+ end generate;
  -- Precompute all history-dependent thresholds before interval classification.
  bounds: for i in 0 to 3 generate
   constant prev : std_logic := std_logic'val(2+i/2);
