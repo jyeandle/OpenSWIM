@@ -51,6 +51,9 @@ begin
  txn(x"4",'1','1','1',x"A5",'1');
  txn(x"4",'0','1','0',x"69",'1');
  txn(x"F",'0','0','1',x"69",'1');
+ txn(x"F",'1','0','1',x"A5",'1');
+ txn(x"F",'1','0','0',x"69",'1');
+ txn(x"E",'1','0','1',x"00",'0');
  reset_n<='0'; wait for 20 ns; reset_n<='1'; wait for 100 ns;
  txn(x"4",'1','1','0',x"69",'1');
  -- One system-clock high gap: both /DEV edges are sampled.

@@ -53,7 +53,7 @@ begin
  -- Capture the first sampled rising edge during a qualified write.
  if dev_n='0' and d1='1' then
  q3_valid<='0';
- if q3_enable='1' and ism_selected='1' and address(3)='0' and q3_in='1' and q3_prev='0' then
+ if q3_enable='1' and ((ism_selected='1' and address(3)='0') or (ism_selected='0' and address(0)='1')) and q3_in='1' and q3_prev='0' then
  q3_byte<=data_in; q3_valid<='1'; end if;
  elsif dev_n='0' and q3_enable='1' and w1='1' and q3_valid='0' and q3_in='1' and q3_prev='0' then
  q3_byte<=data_in; q3_valid<='1';
