@@ -7,7 +7,8 @@ entity swim_board is
  EXPERIMENTAL_SHARED_PHASE : boolean := true;
  EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := true;
  EXPERIMENTAL_Q3_CAPTURE : boolean := true;
- PROGRAMMABLE_MFM : boolean := true; FCLK_HZ : positive := 15667200);
+ PROGRAMMABLE_MFM : boolean := true; FCLK_HZ : positive := 15667200;
+ EXPERIMENTAL_D7_CAPTURE : boolean := false);
  port(clk, host_reset_n, run_ok, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_rx : in std_logic_vector(7 downto 0);
@@ -50,6 +51,7 @@ begin
  u: entity work.swim_top
  generic map(ALLOW_WRITE=>ALLOW_WRITE, FCLK_HZ=>FCLK_HZ,
  PROGRAMMABLE_MFM=>PROGRAMMABLE_MFM,
+ EXPERIMENTAL_D7_CAPTURE=>EXPERIMENTAL_D7_CAPTURE,
  EXPERIMENTAL_PHASE_READBACK=>EXPERIMENTAL_PHASE_READBACK,
  EXPERIMENTAL_SHARED_PHASE=>EXPERIMENTAL_SHARED_PHASE,
  EXPERIMENTAL_ISM_MOTOR_TIMER=>EXPERIMENTAL_ISM_MOTOR_TIMER,
