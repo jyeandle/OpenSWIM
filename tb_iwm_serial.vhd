@@ -6,12 +6,13 @@ architecture test of tb_iwm_serial is
  signal clk : std_logic := '0';
  signal reset, enable, writing, cell, flux, rd, wr : std_logic := '0';
  signal tx, rx : std_logic_vector(7 downto 0) := x"D5";
+ signal sync_rx : std_logic := '0';
  signal ready, overrun, space, underrun, pulse : std_logic;
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns;
- dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse);
+ dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse,synchronous_rx=>sync_rx);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  constant pattern : std_logic_vector(7 downto 0) := x"D5";
@@ -50,6 +51,19 @@ begin
  assert pulse=pattern(7) and underrun='0' and space='1' report "first byte at cell boundary" severity failure;
  wr<='0'; cell<='0'; step;
  for i in 6 downto 0 loop cell<='1'; step; assert pulse=pattern(i) report "restarted TX mismatch" severity failure; cell<='0'; step; end loop;
+ -- Compare the isolated candidate against the retained asynchronous model.
+ for mode in 0 to 1 loop
+  reset<='1'; writing<='0'; cell<='0'; flux<='0'; rd<='0'; step;
+  reset<='0'; if mode=1 then sync_rx<='1'; else sync_rx<='0'; end if;
+  for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;
+  assert ready='1' and rx=pattern severity failure;
+  for i in 1 to 10 loop step; assert ready='1' severity failure; end loop;
+  cell<='1'; step; cell<='0';
+  if mode=1 then assert ready='0' report "candidate window did not expire" severity failure;
+  else assert ready='1' and rx=pattern report "asynchronous availability lost" severity failure; end if;
+  step;
+  rd<='1'; step; rd<='0'; assert ready='0' severity failure;
+ end loop;
  report "IWM serial smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
