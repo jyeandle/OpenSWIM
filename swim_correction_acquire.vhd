@@ -18,11 +18,15 @@ architecture rtl of swim_correction_acquire is
  signal count : natural range 0 to 63 := 0;
  signal even_sum,odd_sum : natural range 0 to 65504 := 0;
  function encode(s : natural; m : unsigned(7 downto 0)) return unsigned is
-  variable v : integer;
+  variable product : unsigned(23 downto 0);
+  variable scaled : unsigned(14 downto 0);
  begin
-  v := (s*to_integer(m))/512-256;
-  if v < -63 then v := -63; elsif v > 192 then v := 192; end if;
-  return to_unsigned((v+256) mod 256,8);
+  product := to_unsigned(s,16)*m;
+  scaled := product(23 downto 9);
+  if scaled < 193 then return to_unsigned(193,8);
+  elsif scaled > 448 then return to_unsigned(192,8);
+  else return scaled(7 downto 0);
+  end if;
  end;
 begin
  ready <= '1' when state=complete else '0';
