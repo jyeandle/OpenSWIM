@@ -49,11 +49,14 @@ def report(base, head):
                 seen.add(node)
                 todo.extend(graph[node])
         return sorted(seen)
-    targets = {job: closure({unit} | (DIAGNOSTICS if job == "ecp5" else set())) for job, unit in TARGETS.items()}
+    targets = {job: closure({unit}) for job, unit in TARGETS.items()}
     workflow = (ROOT / ".github/workflows/fpga.yml").read_text()
     actual = set(re.findall(r"^  (\w+):\s*$", workflow, re.M))
-    if actual != TARGETS.keys():
+    extra = {"standalone_synthesis"} if "ecp5" in TARGETS else set()
+    if actual != (TARGETS.keys() | extra):
         raise ValueError("FPGA job inventory changed")
+    if extra:
+        targets["standalone_synthesis"] = closure(DIAGNOSTICS)
     changed = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", base, head], cwd=ROOT, text=True).splitlines()
     unknown = [p for p in changed if p not in graph and not p.lower().endswith(".md")]
     # Testbench changes remain full coverage until regression selection is validated.
@@ -69,5 +72,5 @@ if __name__ == "__main__":
         result = report(*sys.argv[1:])
     except Exception as exc:
         result = {"mode":"shadow", "full_fallback":True, "error":str(exc),
-                  "candidate_selected":sorted(TARGETS), "actual_selected":sorted(TARGETS)}
+                  "candidate_selected":sorted(set(TARGETS) | {"standalone_synthesis"}), "actual_selected":sorted(set(TARGETS) | {"standalone_synthesis"})}
     print(json.dumps(result, indent=2, sort_keys=True))
