@@ -1,5 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 entity tb_q3_decoder_bridge is end;
 architecture test of tb_q3_decoder_bridge is
  constant T : time := 10416666 fs;
@@ -7,13 +8,16 @@ architecture test of tb_q3_decoder_bridge is
  signal rst,dev,q3,en : std_logic := '0';
  signal din,dout,expected : std_logic_vector(7 downto 0) := x"00";
  signal done,fault : std_logic;
+ signal addr,expected_addr,result_addr : std_logic_vector(3 downto 0) := x"1";
+ signal token,expected_token,result_token : std_logic_vector(32 downto 0) := (others=>'0');
+ signal result_write : std_logic;
  signal count : natural := 0;
  signal committed : std_logic := '0';
  signal committed_data : std_logic_vector(7 downto 0) := x"00";
 begin
  clk<=not clk after T/2;
  dut: entity work.swim_q3_decoder_bridge
- port map(clk,rst,q3,dev,'0',en,x"1",din,done,fault,dout);
+ port map(clk,rst,q3,dev,'0',en,addr,din,done,fault,dout,token,result_addr,result_token,result_write);
  process(clk,rst) begin
  if rst='0' then committed<='0'; committed_data<=(others=>'0');
  elsif rising_edge(clk) then
@@ -25,6 +29,7 @@ begin
  if rising_edge(clk) and rst='1' then
  assert fault='0' report "unexpected bridge fault" severity failure;
  if done='1' then
+ assert result_addr=expected_addr and result_token=expected_token and result_write='1' report "bridge metadata mismatch" severity failure;
  assert dout=expected report "bridge byte mismatch: " & to_hstring(dout) severity failure;
  count<=count+1;
  end if;
@@ -41,6 +46,10 @@ begin
  for phase in 0 to 15 loop
  for mode in 0 to 3 loop
  before:=count; q3<='0'; din<=x"A5";
+ addr<=std_logic_vector(to_unsigned(2*(phase mod 8)+1,4));
+ expected_addr<=std_logic_vector(to_unsigned(2*(phase mod 8)+1,4));
+ token<=std_logic_vector(to_unsigned(phase*4+mode+1,33));
+ expected_token<=std_logic_vector(to_unsigned(phase*4+mode+1,33));
  if mode=2 then en<='0'; else en<='1'; end if;
  if mode=0 or mode=3 then expected<=x"A5"; else expected<=x"5A"; end if;
  wait until rising_edge(clk); wait for T*(2*phase+1)/32;
@@ -51,6 +60,7 @@ begin
  wait for 39 ns;
  if mode=3 then q3<='1'; end if;
  wait for 1 ns; dev<='1'; released:=now;
+ addr<=x"0"; token<=(others=>'1');
  wait until done='1' for 100 ns;
  assert done='1' report "bridge completion timeout" severity failure;
  latency:=now-released;
@@ -71,7 +81,7 @@ begin
  wait for 3*T; rst<='1'; wait for 300 ns; q3<='0'; wait for 520 ns;
  assert count=before report "reset leaked bridge completion" severity failure;
  -- Verify clean fallback after reset.
- expected<=x"3C"; din<=x"3C"; wait for 40 ns; dev<='0'; wait for 100 ns; dev<='1';
+ expected<=x"3C"; din<=x"3C"; addr<=x"1"; expected_addr<=x"1"; token<=(others=>'0'); expected_token<=(others=>'0'); wait for 40 ns; dev<='0'; wait for 100 ns; dev<='1';
  wait for 520 ns;
  assert count=before+1 report "post-reset bridge fallback missing" severity failure;
  report "CONSUMER_MAX_LATENCY " & time'image(consumer_worst) & " DEADLINE_MISSES " & integer'image(consumer_misses) severity note;
