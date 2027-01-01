@@ -40,8 +40,6 @@ architecture rtl of swim_top is
  signal token_in, token_out : std_logic_vector(32 downto 0);
  signal qualified_read : std_logic := '0';
  signal iwm_tx_tick, iwm_rx_tick, iwm_rx_bit, iwm_serial_tick : std_logic;
- signal serial_q3_meta, serial_q3_sync, serial_q3_last : std_logic := '0';
- signal serial_q3_rise : std_logic;
  signal sync_tx_selected, sync_rx_selected, freeze_tick : std_logic;
  signal async_clear_selected : std_logic;
  signal freeze_div : natural range 0 to 7 := 0;
@@ -114,14 +112,7 @@ begin
  end generate;
  iwm_rx_tick<=iwm_rx_ticks(to_integer(unsigned(iwm_sel)));
  iwm_rx_bit<=iwm_rx_bits(to_integer(unsigned(iwm_sel)));
- process(clk)
- begin
-  if rising_edge(clk) then
-   if rst='1' then serial_q3_meta<='0'; serial_q3_sync<='0'; serial_q3_last<='0';
-   else serial_q3_meta<=q3_in; serial_q3_sync<=serial_q3_meta; serial_q3_last<=serial_q3_sync; end if;
-  end if;
- end process;
- serial_q3_rise<=serial_q3_sync and not serial_q3_last;
+
 
  iwm_serial_tick<=iwm_tx_tick when iw='1' else iwm_rx_tick;
  -- Snapshot qualification with the host address at first sampled assertion.
