@@ -15,7 +15,7 @@ architecture rtl of swim_transition_stream is
  signal remaining : natural range 0 to 4 := 0;
  signal measured : natural range 0 to 2047;
  signal timed_out : std_logic := '0';
- signal deadline : natural range 0 to 2047;
+ signal deadline, deadline01, deadline23 : natural range 0 to 2047 := 0;
  function max2(x,y:natural) return natural is begin if x>y then return x; else return y; end if; end;
  signal seed_boundary : natural range 0 to 2047;
  type thresholds is array(0 to 3) of natural range 0 to 2047;
@@ -36,7 +36,14 @@ begin
  process(clk) begin
   if rising_edge(clk) then aq<=a; bq<=b; cq<=c; dq<=d; end if;
  end process;
- deadline<=max2(max2(dq(0),dq(1)),max2(dq(2),dq(3)));
+ -- Pipeline parameter-only maximum selection, not the elapsed counter.
+ process(clk) begin
+  if rising_edge(clk) then
+   deadline01<=max2(dq(0),dq(1));
+   deadline23<=max2(dq(2),dq(3));
+   deadline<=max2(deadline01,deadline23);
+  end if;
+ end process;
  seed_boundary<=bq(0);
  next_long <= following_long_q;
  idx<=0 when previous_long='0' and next_long='0' else
