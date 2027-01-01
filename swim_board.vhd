@@ -6,7 +6,8 @@ entity swim_board is
  EXPERIMENTAL_PHASE_READBACK : boolean := true;
  EXPERIMENTAL_SHARED_PHASE : boolean := false;
  EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false;
- EXPERIMENTAL_Q3_CAPTURE : boolean := false);
+ EXPERIMENTAL_Q3_CAPTURE : boolean := true;
+ PROGRAMMABLE_MFM : boolean := true);
  port(clk, host_reset_n, run_ok, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_rx : in std_logic_vector(7 downto 0);
@@ -48,6 +49,7 @@ begin
  -- External hardware must independently enforce safe write and OE states.
  u: entity work.swim_top
  generic map(ALLOW_WRITE=>ALLOW_WRITE,
+ PROGRAMMABLE_MFM=>PROGRAMMABLE_MFM,
  EXPERIMENTAL_PHASE_READBACK=>EXPERIMENTAL_PHASE_READBACK,
  EXPERIMENTAL_SHARED_PHASE=>EXPERIMENTAL_SHARED_PHASE,
  EXPERIMENTAL_ISM_MOTOR_TIMER=>EXPERIMENTAL_ISM_MOTOR_TIMER,

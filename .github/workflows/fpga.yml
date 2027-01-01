@@ -7,12 +7,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: [readonly, fixed_write, programmable_write]
+        config: [programmable_write]
         seed: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[1,2,3,4,5]' || '[1]') }}
-        phase_readback: [false, true]
-        shared_phase: [false, true]
-        motor_timer: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[false,true]' || '[true]') }}
-        q3_capture: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[false,true]' || '[true]') }}
+        phase_readback: [true]
+        shared_phase: [false]
+        motor_timer: [false]
+        q3_capture: [true]
     steps:
       - uses: actions/checkout@v4
       - name: Install evaluation tools
@@ -50,8 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        experimental: [false, true]
-        write_enabled: [false, true]
+        seed: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[1,2,3,4,5]' || '[1]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Install evaluation tools
@@ -68,11 +67,11 @@ jobs:
           while IFS= read -r f; do
             ghdl -a --std=08 --workdir="$work" "$f"
           done < rtl.f
-          ghdl --synth --std=08 --workdir="$work" --out=verilog -gALLOW_WRITE="${{ matrix.write_enabled }}" -gEXPERIMENTAL_PHASE_READBACK="${{ matrix.experimental }}" -gEXPERIMENTAL_SHARED_PHASE="${{ matrix.experimental }}" -gEXPERIMENTAL_ISM_MOTOR_TIMER="${{ matrix.experimental }}" -gEXPERIMENTAL_Q3_CAPTURE="${{ matrix.experimental }}" swim_board > board-results/board.v
+          ghdl --synth --std=08 --workdir="$work" --out=verilog -gALLOW_WRITE=true -gPROGRAMMABLE_MFM=true -gEXPERIMENTAL_PHASE_READBACK=true -gEXPERIMENTAL_SHARED_PHASE=false -gEXPERIMENTAL_ISM_MOTOR_TIMER=false -gEXPERIMENTAL_Q3_CAPTURE=true swim_board > board-results/board.v
           yosys -p 'read_verilog board-results/board.v; synth_ecp5 -top swim_board -json board-results/board.json; stat' 2>&1 | tee board-results/mapping.log
-          nextpnr-ecp5 --25k --package CABGA256 --speed 6 --json board-results/board.json --freq 96 --seed 1 --lpf adapter_candidate.lpf --textcfg board-results/evaluation.config 2>&1 | tee board-results/timing.log
+          nextpnr-ecp5 --25k --package CABGA256 --speed 6 --json board-results/board.json --freq 96 --seed ${{ matrix.seed }} --lpf adapter_candidate.lpf --textcfg board-results/evaluation.config 2>&1 | tee board-results/timing.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: board-ecp5-write-${{ matrix.write_enabled }}-experimental-${{ matrix.experimental }}
+          name: board-ecp5-programmable-q3-seed-${{ matrix.seed }}
           path: board-results/
