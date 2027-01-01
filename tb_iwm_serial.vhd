@@ -40,6 +40,16 @@ begin
  assert space='0' report "overwrite changed occupancy" severity failure;
  for i in 7 downto 0 loop cell<='1'; step; assert pulse=pattern(i) report "TX bit mismatch" severity failure; cell<='0'; step; end loop;
  cell<='1'; step; assert underrun='1' severity failure;
+ cell<='0'; tx<=x"FF"; wr<='1'; step; wr<='0';
+ for i in 1 to 16 loop
+  cell<='1'; step; assert pulse='0' and underrun='1' report "underrun restarted transmission" severity failure;
+  cell<='0'; step;
+ end loop;
+ writing<='0'; step; assert underrun='0' severity failure;
+ writing<='1'; tx<=pattern; wr<='1'; cell<='1'; step;
+ assert pulse=pattern(7) and underrun='0' and space='1' report "first byte at cell boundary" severity failure;
+ wr<='0'; cell<='0'; step;
+ for i in 6 downto 0 loop cell<='1'; step; assert pulse=pattern(i) report "restarted TX mismatch" severity failure; cell<='0'; step; end loop;
  report "IWM serial smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;

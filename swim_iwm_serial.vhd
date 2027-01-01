@@ -47,17 +47,22 @@ begin
   else
    seen<='0'; valid_rx<='0'; shift_rx<=(others=>'0'); overrun<='0';
    p := pending;
-   if cell_tick='1' then
+   if underrun='0' and cell_tick='1' then
     if bits_left=0 then
      if p='1' then
       wr_pulse<=hold_tx(7); shift_tx<=hold_tx(6 downto 0)&'0'; bits_left<=7; p:='0';
+     elsif tx_write='1' then
+      -- A byte arriving at the consumption boundary can be consumed directly.
+      wr_pulse<=tx_data(7); shift_tx<=tx_data(6 downto 0)&'0'; bits_left<=7;
      else underrun<='1'; end if;
     else
      wr_pulse<=shift_tx(7); shift_tx<=shift_tx(6 downto 0)&'0'; bits_left<=bits_left-1;
     end if;
    end if;
    -- Apple SWIM reference p.12: latest host write replaces pending byte.
-   if tx_write='1' then hold_tx<=tx_data; p:='1'; end if;
+   if tx_write='1' and underrun='0' then
+    if not (cell_tick='1' and bits_left=0 and pending='0') then hold_tx<=tx_data; p:='1'; end if;
+   end if;
    pending<=p;
   end if;
  end if;
