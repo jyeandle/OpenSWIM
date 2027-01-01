@@ -41,6 +41,23 @@ begin
  for b in 6 downto 0 loop bitcell(second(b)); end loop;
  for b in 7 downto 0 loop bitcell('1'); end loop;
  assert ready='1' severity failure;
+ -- Empty holding register: compare arrival before, at and after load.
+ for arrival in 0 to 2 loop
+  rst<='1'; en<='0'; step; rst<='0'; en<='1'; step;
+  put(first);
+  for b in 7 downto 0 loop bitcell(first(b)); end loop;
+  if arrival=0 then
+   put(second); bitcell(second(7));
+  elsif arrival=1 then
+   tx<=second; wr<='1'; cell<='1'; step;
+   assert pulse=second(7) and ready='1' and under='0' severity failure;
+   wr<='0'; cell<='0'; step;
+  else
+   bitcell('0'); put(second); bitcell(second(7));
+  end if;
+  for b in 6 downto 0 loop bitcell(second(b)); end loop;
+  assert ready='1' and under='0' severity failure;
+ end loop;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
