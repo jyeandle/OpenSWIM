@@ -24,6 +24,10 @@ begin
   q3<=not q3 after 250 ns;
   dut: entity work.swim_top generic map(FCLK_HZ=>host,ALLOW_WRITE=>true,EXPERIMENTAL_Q3_CAPTURE=>true,PROGRAMMABLE_MFM=>true,EXPERIMENTAL_SYNC_TX=>true)
    port map(clk=>clk,reset_n=>reset_n,fclk=>fclk,dev_n=>dev_n,address=>a,host_data_in=>di,host_data_out=>dout,host_data_oe=>oe,rddata_n=>'1',sense=>'0',phases=>open,phases_oe=>open,drive1=>open,drive2=>open,wrreq=>wr,wrdata=>wp,ism_mode=>ism,q3_in=>q3);
+  process(wp)
+  begin
+   if rising_edge(wp) then report "SYNC_PULSE platform=" & integer'image(k) & " at=" & time'image(now) severity note; end if;
+  end process;
   process(clk)
   begin
    if rising_edge(clk) and inhibit_monitor='1' then
@@ -35,6 +39,7 @@ begin
    begin wait until falling_edge(q3); a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
    variable periods : positive;
    variable previous, session_start : time;
+   variable refill_start : time;
   begin
    for mode in 0 to 3 loop
     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
@@ -55,7 +60,10 @@ begin
     while (now-session_start) mod 4 us > 100 ns loop
      wait for 50 ns;
     end loop;
+    refill_start:=now;
+    report "SYNC_REFILL platform=" & integer'image(k) & " mode=" & integer'image(mode) & " session_age=" & time'image(now-session_start) severity note;
     access_bus(x"F",x"FF");
+    report "SYNC_REFILL_RETURN elapsed=" & time'image(now-refill_start) & " wrreq=" & std_logic'image(wr) & " q3=" & std_logic'image(q3) severity note;
     for b in 1 to 8 loop
      wait until rising_edge(wp) for 10 us;
      assert wp='1' and wr='1' report "synchronous refill failed platform=" & integer'image(k) & " mode=" & integer'image(mode) & " bit=" & integer'image(b) severity failure;
