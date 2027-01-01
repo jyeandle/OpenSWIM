@@ -75,6 +75,29 @@ begin
     access_bus(x"E",x"00");
     assert wr='0' report "IWM write session did not terminate" severity failure;
    end loop;
+   -- Cancel an initial pending load through host Q7-off or reset.
+   for reason in 0 to 1 loop
+    reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
+    access_bus(x"D",x"00"); access_bus(x"F",x"1B");
+    access_bus(x"E",x"00"); access_bus(x"9",x"00");
+    access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+    if reason=0 then
+     access_bus(x"E",x"00");
+    else
+     reset_n<='0'; wait for 200 ns;
+    end if;
+    assert wr='0' and wp='0' report "cancelled initial write remains enabled" severity failure;
+    inhibit_monitor<='1'; wait for 10 us; inhibit_monitor<='0';
+    if reason=1 then
+     reset_n<='1'; wait for 200 ns;
+     access_bus(x"D",x"00"); access_bus(x"F",x"1B");
+     access_bus(x"E",x"00"); access_bus(x"9",x"00");
+    end if;
+    access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+    wait until rising_edge(wp) for 10 us;
+    assert wp='1' and now-last_release>=7*hp-30 ns and now-last_release<=40*hp+150 ns report "cancel restart timing" severity failure;
+    access_bus(x"E",x"00");
+   end loop;
    done(k)<='1'; wait;
   end process;
  end generate;
