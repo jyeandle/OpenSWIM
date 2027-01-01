@@ -51,3 +51,8 @@ Treat these as project inputs, not independently verified Apple reference quotat
 ### A11.92 — SWIM synchronous serialization clock clarification
 
 User-confirmed design requirement: SWIM synchronous slow-mode serialization is independently FCLK-derived. Do not import original IWM Q3-derived serialization into the SWIM implementation. Retain the existing FCLK cell generator, fast/slow and divide-by-7/8 selections. External Macintosh Q3 is 1.9584 MHz, Apple II nominal 2 MHz; no additional Q3 division. Raw Q3 remains relevant to host capture; the experimental Q3-based synchronous acceptance window is a separate candidate and is not established by this clarification. This is a user-supplied requirement, not independent silicon verification.
+
+
+### A11.93 — Separate host capture from disk-side acceptance
+
+User-confirmed SWIM requirement supersedes the experimental original-IWM Q3 window interpretation: Q3 OR /DEV qualifies host write/mode register capture only. Internal buffer-to-shift-register acceptance windows, bit cells, shift loading, WRDATA, handshake and underrun timing derive from FCLK (or FCLK/2 according to mode). Macintosh external Q3 remains 1.9584 MHz per explicit prior correction. Do not promote the Q3-based scheduler or treat its passing tests as SWIM compatibility evidence. Replace it with a disk-side FCLK-derived acceptance mechanism, separating host buffer capture from serializer transfer. Exact FCLK window counts, mode-dependent division and boundary semantics remain to be established; do not infer four/eight Q3 counts for SWIM. Existing FCLK serialization remains. User-supplied requirement, not independent silicon verification.
