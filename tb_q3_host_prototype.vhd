@@ -1,0 +1,48 @@
+library ieee;
+use ieee.std_logic_1164.all;
+entity tb_q3_host_prototype is end;
+architecture test of tb_q3_host_prototype is
+ constant T : time := 10416666 fs;
+ signal clk : std_logic := '0';
+ signal rst,q3,b,e,m,c,f : std_logic := '0';
+ signal dev : std_logic := '1';
+ signal hd,fd,d : std_logic_vector(7 downto 0) := x"00";
+begin
+ clk<=not clk after T/2;
+ dut: entity work.swim_q3_host_prototype
+ port map(clk,rst,q3,dev,hd,b,e,m,fd,c,f,d);
+ process
+ procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
+ begin
+ step; rst<='1'; step;
+ for phase in 0 to 15 loop
+ for mode in 0 to 2 loop
+ q3<='0'; dev<='1'; wait for 200 ns;
+ hd<=x"A5"; fd<=x"5A";
+ if mode=2 then m<='0'; else m<='1'; end if;
+ dev<='0'; b<='1'; step; b<='0';
+ wait for 60 ns;
+ wait until rising_edge(clk); wait for T*(2*phase+1)/32;
+ if mode/=1 then q3<='1'; end if;
+ wait for 1 ns; dev<='1';
+ -- Model sampled release after three destination edges.
+ step; step; e<='1'; step; e<='0';
+ if mode=2 then
+ assert c='1' and f='0' and d=x"5A" report "async completion failed" severity failure;
+ else
+ assert c='0' and f='0' severity failure;
+ for i in 1 to 4 loop
+ step;
+ if i<4 then assert c='0' and f='0' severity failure; end if;
+ end loop;
+ assert c='1' and f='0' report "sync completion failed" severity failure;
+ if mode=0 then assert d=x"A5" report "near-boundary Q3 lost" severity failure;
+ else assert d=x"5A" report "fallback failed" severity failure; end if;
+ end if;
+ step; assert c='0' and f='0' severity failure;
+ wait for 300 ns;
+ end loop;
+ end loop;
+ report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ end process;
+end;
