@@ -64,7 +64,9 @@ begin
     report "SYNC_REFILL platform=" & integer'image(k) & " mode=" & integer'image(mode) & " session_age=" & time'image(now-session_start) severity note;
     -- Vary refill timing relative to Q3 without a recurrence constraint.
     wait for phase*qhalf/4;
-    a<=x"F"; di<=x"FF"; wait for 30 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;
+    a<=x"F"; di<=x"FF"; wait for 30 ns; dev_n<='0';
+    -- A full Q3 period plus margin guarantees a qualifying OR rising edge.
+    wait for 2*qhalf+30 ns; dev_n<='1'; wait for 150 ns;
     report "SYNC_REFILL_RETURN elapsed=" & time'image(now-refill_start) & " wrreq=" & std_logic'image(wr) & " q3=" & std_logic'image(q3) severity note;
     -- Count from before the host transaction, including pulses during it.
     if pulse_count<before_refill+8 then
