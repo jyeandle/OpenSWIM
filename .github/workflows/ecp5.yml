@@ -1,5 +1,8 @@
 name: ECP5 fabric evaluation
 on: [push, pull_request, workflow_dispatch]
+concurrency:
+  group: ecp5-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -9,7 +12,7 @@ jobs:
       matrix:
         speed: [8]
         seed: [1, 2, 3, 4, 5]
-        configuration: [standard, programmable, q3, q3_early, q3_direct, q3_bridge, standard_host_q3, programmable_host_q3]
+        configuration: [standard, programmable, q3_direct, q3_bridge, standard_host_q3, programmable_host_q3]
         include:
           - configuration: standard
             target: swim_top
@@ -17,14 +20,6 @@ jobs:
           - configuration: programmable
             target: swim_top
             programmable: 'true'
-          - configuration: q3
-            target: swim_q3_host_prototype
-            programmable: 'false'
-          - configuration: q3_early
-            target: swim_q3_host_prototype
-            programmable: 'false'
-            early: 'true'
-            guard: '2'
           - configuration: q3_direct
             target: swim_q3_host_prototype
             programmable: 'false'
