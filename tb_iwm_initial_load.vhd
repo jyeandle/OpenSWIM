@@ -116,6 +116,19 @@ begin
    for b in 6 downto 0 loop bitcell(second(b)); end loop;
   end loop;
  end loop;
+ -- IWM handshake bit 7 is holding latch availability, not shifter idle.
+ rst<='1'; en<='0'; mode<='1'; ft<='0'; cell<='0'; step;
+ rst<='0'; en<='1'; step; assert ready='1' severity failure;
+ d<=first; wr<='1'; step; assert ready='0' severity failure; wr<='0'; step;
+ for i in 1 to 7 loop tick; assert ready='0' severity failure; end loop;
+ ft<='1'; step; assert ready='1' and pulse='0' severity failure; ft<='0'; step;
+ ft<='1'; step; assert ready='1' and pulse='1' severity failure; ft<='0'; step;
+ d<=second; wr<='1'; step; assert ready='0' severity failure; wr<='0'; step;
+ for b in 6 downto 0 loop
+  bitcell(first(b)); assert ready='0' report "holding latch released before transfer" severity failure;
+ end loop;
+ bitcell(second(7)); assert ready='1' report "holding latch not released at transfer" severity failure;
+ for b in 6 downto 0 loop bitcell(second(b)); assert ready='1' severity failure; end loop;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
