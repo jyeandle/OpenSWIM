@@ -33,3 +33,12 @@ Evaluation 158 (3213303, grade 6, seed 1): final routed core 104.25 MHz, 2127 CO
 ## A11 clock architecture evidence
 Apple IWM Device Specification rev 19 (1982), printed p.2: asynchronous slow 7M/8M cells are 28/32 original FCLK periods; fast 8M is 16. Synchronous writes use Q3 timing. https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/hardware/storage/disks/Apple%202%20IWM%20Spec%201982.pdf
 Apple SWIM reference rev 1.5 pp.4,12: Macintosh FCLK 15.6672 MHz; mode bits 3/4 select fast/slow and 7/8 descriptor. Derived candidate SWIM asynchronous counts 56,28,64,32 for mode bits 4:3 = 00,01,10,11. Internal prescale not directly established; do not claim silicon equivalence. ISM setup bit 3 is a separate function. Production currently ignores IWM mode bit 4. Keep synchronous Q3 timing and receive recovery as distinct verification items.
+
+
+## A11.24 — documented receive qualification basis
+
+Apple SWIM User's Reference rev 1.5 (1988-01-11), pp. 5–6,12: normal GCR has MSB set and at most two consecutive zeros, including byte boundaries. 0x80 is an exploratory invalid-media stress case, not a normal GCR acceptance gate. Preserve its failure record. Use legal GCR sequences, self-sync and sector marks for compatibility tests. ±1/2% duration offsets and ±5% jitter are engineering probes, not Apple limits.
+
+Apple IWM rev 19 (1982-09-24), p.4: https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/hardware/storage/disks/Apple%202%20IWM%20Spec%201982.pdf — receive interval windows for 1/01/001 are 7–20/21–34/35–48 for 7M and 8–23/24–39/40–55 for 8M, in original internal timing counts. SWIM drawing 343S0061-A sheet 53: https://mirrors.apple2.org.za/www.bitsavers.org/pdf/apple/disk/sony/SWIM_343S0061-A_1988.pdf — digital one-shot windows reset on transitions; exact SWIM clock scaling and edge boundaries require verification. Phase centering is directionally consistent, not yet equivalent. Do not require a frequency-adaptive PLL without evidence.
+
+Mode audit: existing integrated tests write mode*8, leaving bits 1:0 zero (synchronous, no latch). Prior asynchronous qualification labels are incorrect. Test asynchronous latch mode with mode*8+3 and separately verify synchronous data visibility, valid-read clearing, port mode and Q3 write timing. Do not infer mode semantics from nominal byte transfers. Keep both platforms and speed-8 FPGA matrix.
