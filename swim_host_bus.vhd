@@ -15,7 +15,9 @@ entity swim_host_bus is
       q3_capture_enable : in std_logic := '0';
       decoder_begin, decoder_end : out std_logic := '0';
       decoder_write, decoder_q3_mode : out std_logic := '0';
-      decoder_fallback : out std_logic_vector(7 downto 0) := (others=>'0'));
+      decoder_fallback : out std_logic_vector(7 downto 0) := (others=>'0');
+      decoder_address : out std_logic_vector(3 downto 0) := (others=>'0');
+      decoder_token : out std_logic_vector(32 downto 0) := (others=>'0'));
 end;
 architecture rtl of swim_host_bus is
  signal d1,d2,prev : std_logic := '1';
@@ -39,6 +41,8 @@ begin
  decoder_write <= w2;
  decoder_q3_mode <= qm2;
  decoder_fallback <= sampled;
+ decoder_address <= a2;
+ decoder_token <= token2;
  data_out <= held_d7 & read_data(6 downto 0) when captured='1' and dev_n='0' else read_data;
  data_oe <= '1' when reset_n='1' and dev_n='0' and
  ((ism_selected='1' and address(3)='1') or
