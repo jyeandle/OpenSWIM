@@ -9,7 +9,7 @@ architecture test of tb_q3_top is
  signal ism,oe,qo,qt,hd,wr,wp : std_logic;
 begin
  clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(CLK_HZ=>100000000,EXPERIMENTAL_Q3_CAPTURE=>true)
+ dut: entity work.swim_top generic map(CLK_HZ=>100000000,EXPERIMENTAL_Q3_CAPTURE=>true,IWM_MOTOR_TICKS=>128)
  port map(clk=>clk,reset_n=>reset_n,fclk=>fclk,dev_n=>dev_n,address=>a,
  host_data_in=>di,host_data_out=>dout,host_data_oe=>oe,rddata_n=>'1',sense=>'0',
  phases=>p,phases_oe=>po,drive1=>open,drive2=>open,wrreq=>wr,wrdata=>wp,ism_mode=>ism,
@@ -25,6 +25,18 @@ begin
  end;
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
+ -- Exact Macintosh unlock bytes must be ignored during motor countdown.
+ bus_access(x"9",x"00"); bus_access(x"8",x"00"); bus_access(x"D",x"00");
+ bus_access(x"F",x"57"); bus_access(x"F",x"17");
+ bus_access(x"F",x"57"); bus_access(x"F",x"57");
+ assert ism='0' report "unlock during countdown" severity failure;
+ wait for 10 us;
+ bus_access(x"F",x"57"); assert ism='0' severity failure;
+ bus_access(x"F",x"17"); assert ism='0' severity failure;
+ bus_access(x"F",x"57"); assert ism='0' severity failure;
+ bus_access(x"F",x"57"); assert ism='1' report "Macintosh unlock after expiry failed" severity failure;
+ reset_n<='0'; wait for 100 ns; reset_n<='1'; wait for 100 ns;
+
  bus_access(x"D",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"40");
  assert ism='1' and qo='0' severity failure;
  phase_write(x"A5",x"69"); assert po=x"A" and p=x"5" report "Q3 input capture" severity failure;
