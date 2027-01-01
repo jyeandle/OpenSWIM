@@ -38,6 +38,7 @@ architecture rtl of swim_top is
  signal errors : std_logic_vector(7 downto 0);
  signal serial_tick, capture_d7, data_read_selected : std_logic;
  signal mfm_tick,mfm_bit,prx_enable,prx_valid,prx_bit : std_logic;
+ signal prx_narrow,prx_wide : std_logic;
  signal prog, pp, pf, ppop, pc, pu, legacy_wrreq, legacy_wrdata : std_logic;
  signal rx_gen : unsigned(31 downto 0);
  signal token_in, token_out : std_logic_vector(32 downto 0);
@@ -161,10 +162,10 @@ begin
     r1<=rddata_n; r2<=r1; rl<=r2;
    end if;
   end process;
-  u_stream: entity work.swim_transition_stream port map(clk,rst,prx_enable,f2 xor fl,rl and not r2,tick,params,prx_valid,prx_bit,open,open,open);
+  u_stream: entity work.swim_transition_stream port map(clk,rst,prx_enable,f2 xor fl,rl and not r2,tick,params,prx_valid,prx_bit,prx_narrow,prx_wide,open);
  end generate;
  prx_disabled: if not EXPERIMENTAL_PROGRAMMABLE_RX generate
-  prx_valid<='0'; prx_bit<='0';
+  prx_valid<='0'; prx_bit<='0'; prx_narrow<='0'; prx_wide<='0';
  end generate;
  mfm_tick<=prx_valid when prx_enable='1' else serial_tick;
  mfm_bit<=prx_bit when prx_enable='1' else bit_in;
@@ -173,7 +174,10 @@ begin
  pop<=ppop when prog='1' else gpop when gcr='1' else mpop; rx<=gr when gcr='1' else mr; rpush<=gpush when gcr='1' else mpush;
  rmark<=mmark and not gcr; crc_ok<=pc when prog='1' else mcrc and not gcr; werr<=(pf or pu) when prog='1' else (gerr or pulse_collision) when gcr='1' else (merr or pulse_collision);
  -- Internal diagnostics are not equivalent to documented physical error flags.
- errors<=(6=>collision, 0=>(pulse_collision or pu), 3=>pf, others=>'0');
+ -- Route experimental physical interval errors only during active MFM reads.
+ -- Preserve legacy diagnostics outside that path; marginal reporting remains open.
+ errors<=(6=>(collision and not prx_enable), 5=>(prx_wide and prx_enable),
+          4=>(prx_narrow and prx_enable), 0=>(pulse_collision or pu), 3=>pf, others=>'0');
  phases<=sp(3 downto 0) when EXPERIMENTAL_SHARED_PHASE or ism='1' else ip;
  -- IWM forces all phase outputs; retain stored ISM direction mask.
  phases_oe<=sp(7 downto 4) when ism='1' else "1111";
