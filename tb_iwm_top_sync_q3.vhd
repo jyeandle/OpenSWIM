@@ -12,6 +12,9 @@ begin
   function host return positive is
   begin if k=0 then return 15667200; else return 14318000; end if; end;
   constant hp : time := 1 sec/host;
+  function qhalf return time is begin if k=0 then return hp; else return 250 ns; end if; end;
+  function recurrence return time is begin if k=0 then return 64*hp; else return 4 us; end if; end;
+  constant window_period : time := recurrence;
   signal fclk, reset_n : std_logic := '0';
   signal q3 : std_logic := '0';
   signal dev_n : std_logic := '1';
@@ -22,7 +25,7 @@ begin
   signal inhibit_monitor : std_logic := '0';
  begin
   fclk<=not fclk after hp/2;
-  q3<=not q3 after 250 ns;
+  q3<=not q3 after qhalf;
   dut: entity work.swim_top generic map(FCLK_HZ=>host,ALLOW_WRITE=>true,EXPERIMENTAL_Q3_CAPTURE=>true,PROGRAMMABLE_MFM=>true,EXPERIMENTAL_SYNC_TX=>true)
    port map(clk=>clk,reset_n=>reset_n,fclk=>fclk,dev_n=>dev_n,address=>a,host_data_in=>di,host_data_out=>dout,host_data_oe=>oe,rddata_n=>'1',sense=>'0',phases=>open,phases_oe=>open,drive1=>open,drive2=>open,wrreq=>wr,wrdata=>wp,ism_mode=>ism,q3_in=>q3);
   process(wp)
@@ -59,7 +62,7 @@ begin
     wait for 2*periods*hp;
     assert wr='1' and wp='0' report "synchronous empty buffer inhibited session" severity failure;
     -- Align refill to the initial successful host write phase.
-    while (now-session_start) mod 4 us > 100 ns loop
+    while (now-session_start) mod window_period > 100 ns loop
      wait for 50 ns;
     end loop;
     refill_start:=now; before_refill:=pulse_count;

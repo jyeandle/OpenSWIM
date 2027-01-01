@@ -41,7 +41,8 @@ architecture rtl of swim_top is
  signal qualified_read : std_logic := '0';
  signal iwm_tx_tick, iwm_rx_tick, iwm_rx_bit, iwm_serial_tick : std_logic;
  signal serial_q3_meta, serial_q3_sync, serial_q3_last : std_logic := '0';
- signal serial_q3_rise : std_logic;
+ signal serial_q3_rise, serial_window_tick : std_logic;
+ signal serial_q3_div : natural range 0 to 3 := 0;
  signal sync_tx_selected, sync_window, sync_rx_selected, freeze_tick : std_logic;
  signal async_clear_selected : std_logic;
  signal freeze_div : natural range 0 to 7 := 0;
@@ -122,6 +123,18 @@ begin
   end if;
  end process;
  serial_q3_rise<=serial_q3_sync and not serial_q3_last;
+ -- Candidate Macintosh C8M to nominal 2 MHz serial enable.
+ -- Host capture continues to use the undivided Q3 input.
+ process(clk) begin
+  if rising_edge(clk) then
+   if rst='1' or ism='1' then serial_q3_div<=0;
+   elsif serial_q3_rise='1' then
+    if serial_q3_div=3 then serial_q3_div<=0; else serial_q3_div<=serial_q3_div+1; end if;
+   end if;
+  end if;
+ end process;
+ serial_window_tick <= serial_q3_rise when FCLK_HZ/=15667200 else
+                       serial_q3_rise when serial_q3_div=3 else '0';
  iwm_serial_tick<=iwm_tx_tick when iw='1' else iwm_rx_tick;
  -- Snapshot qualification with the host address at first sampled assertion.
  -- In experimental latch mode, qualify the assertion-time token with the same MSB sampled by the host interface.
@@ -144,7 +157,7 @@ begin
  end process;
  sync_tx_selected <= not im(1) and not ism when EXPERIMENTAL_SYNC_TX else '0';
  sync_window_gen: if EXPERIMENTAL_SYNC_TX generate
-  u_window: entity work.swim_iwm_window port map(clk,rst,iw and sync_tx_selected,serial_q3_rise,sync_window);
+  u_window: entity work.swim_iwm_window port map(clk,rst,iw and sync_tx_selected,serial_window_tick,sync_window);
  end generate;
  no_sync_window: if not EXPERIMENTAL_SYNC_TX generate sync_window<='0'; end generate;
  u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,iwm_serial_tick,iwm_rx_bit and iwm_rx_tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen,synchronous_tx=>sync_tx_selected,timed_tx_window=>sync_tx_selected,tx_window_open=>sync_window,synchronous_rx=>sync_rx_selected,freeze_clk_tick=>freeze_tick,delayed_rx_clear=>async_clear_selected,clear_fclk_tick=>ft);
