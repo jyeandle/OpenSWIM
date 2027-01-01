@@ -15,7 +15,9 @@ entity swim_iwm_serial is
       freeze_clk_tick : in std_logic := '0';
       delayed_rx_clear : in std_logic := '0';
       clear_fclk_tick : in std_logic := '0';
-      synchronous_tx : in std_logic := '0');
+      synchronous_tx : in std_logic := '0';
+      timed_tx_window : in std_logic := '0';
+      tx_window_open : in std_logic := '0');
 end entity;
 architecture rtl of swim_iwm_serial is
  signal shift_rx, latch_rx, shift_tx, hold_tx : std_logic_vector(7 downto 0) := (others=>'0');
@@ -25,8 +27,10 @@ architecture rtl of swim_iwm_serial is
  signal freeze_tail : natural range 0 to 4 := 0;
  signal clear_remaining : natural range 0 to 14 := 0;
  signal clear_generation : unsigned(31 downto 0) := (others=>'0');
+ signal accepted_write : std_logic;
  signal bits_left : natural range 0 to 7 := 0;
 begin
+ accepted_write <= tx_write when synchronous_tx='0' or timed_tx_window='0' or tx_window_open='1' else '0';
  rx_generation <= generation;
  rx_data <= latch_rx when valid_rx='1' else shift_rx;
  rx_ready <= valid_rx; rx_overrun <= overrun;
@@ -82,7 +86,7 @@ begin
     if bits_left=0 then
      if p='1' then
       wr_pulse<=hold_tx(7); shift_tx<=hold_tx(6 downto 0)&'0'; bits_left<=7; p:='0';
-     elsif tx_write='1' then
+     elsif accepted_write='1' then
       -- A byte arriving at the consumption boundary can be consumed directly.
       wr_pulse<=tx_data(7); shift_tx<=tx_data(6 downto 0)&'0'; bits_left<=7;
      elsif synchronous_tx='0' then underrun<='1'; end if;
@@ -91,7 +95,7 @@ begin
     end if;
    end if;
    -- Apple SWIM reference p.12: latest host write replaces pending byte.
-   if tx_write='1' and underrun='0' then
+   if accepted_write='1' and underrun='0' then
     if not (cell_tick='1' and bits_left=0 and pending='0') then hold_tx<=tx_data; p:='1'; end if;
    end if;
    pending<=p;
