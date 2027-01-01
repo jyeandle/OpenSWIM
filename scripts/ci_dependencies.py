@@ -54,7 +54,7 @@ def report(base, head):
     workflow = (ROOT / ".github/workflows/fpga.yml").read_text()
     actual = set(re.findall(r"^  (\w+):\s*$", workflow, re.M))
     extra = {"standalone_synthesis"} if "ecp5" in TARGETS else set()
-    if actual != (TARGETS.keys() | extra | ({"diagnostic_summary"} if extra else set())):
+    if actual != (TARGETS.keys() | extra | ({"diagnostic_summary", "execution_plan"} if extra else set())):
         raise ValueError("FPGA job inventory changed")
     if extra:
         targets["standalone_synthesis"] = closure(DIAGNOSTICS)
