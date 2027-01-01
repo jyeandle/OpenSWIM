@@ -37,3 +37,4 @@ swim_correction_params.vhd
 swim_correction_path.vhd
 swim_top.vhd
 swim_board.vhd
+swim_marginal_counter.vhd
