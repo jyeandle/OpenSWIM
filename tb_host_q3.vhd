@@ -32,9 +32,9 @@ begin
  if de='1' then
  assert pending and dw='1' and dm=mode_q report "decoder end metadata mismatch" severity failure;
  if check_release_byte='1' then
- assert df=release_byte report "decoder fallback mismatch at minimum hold" severity failure;
+ assert df=release_byte report "decoder fallback mismatch against release byte: actual=" & to_hstring(df) & " expected=" & to_hstring(release_byte) severity failure;
  else
- assert df=din report "decoder fallback mismatch for stable release data" severity failure;
+ assert df=din report "decoder fallback mismatch for stable release data: actual=" & to_hstring(df) & " live=" & to_hstring(din) severity failure;
  end if;
  pending:=false; end_count<=end_count+1;
  end if;
@@ -81,7 +81,9 @@ begin
  q3<='0'; wait for 520 ns;
  -- Q3 rising after select release must not contaminate the next transaction.
  before:=count; expected<=x"5A"; dev<='0'; wait for 100 ns;
+ check_release_byte<='1'; release_byte<=x"5A";
  dev<='1'; wait for 20 ns; q3<='1'; din<=x"A5"; wait for 520 ns;
+ check_release_byte<='0';
  assert count=before+1 report "post-select Q3 transaction mismatch" severity failure;
  before:=count; din<=x"5A"; wait for 40 ns; dev<='0'; wait for 100 ns;
  dev<='1'; wait for 520 ns;
