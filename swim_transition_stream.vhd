@@ -15,12 +15,30 @@ architecture rtl of swim_transition_stream is
  signal remaining : natural range 0 to 4 := 0;
  signal measured : natural range 0 to 2047;
  signal seed_boundary : natural range 0 to 2047;
+ type thresholds is array(0 to 3) of natural range 0 to 2047;
+ signal a,b,c,d,aq,bq,cq,dq : thresholds := (others=>0);
+ signal idx : natural range 0 to 3;
 begin
  measured <= elapsed+1 when half_tick='1' and elapsed<2047 else elapsed;
- -- Seed lookahead classification with history-independent SS threshold.
- seed: entity work.swim_transition_bounds port map(params,'0','0',measured,open,seed_boundary,open,open,open,open,open);
+ -- Precompute all history-dependent thresholds before interval classification.
+ bounds: for i in 0 to 3 generate
+  constant prev : std_logic := std_logic'val(2+i/2);
+  constant nxt : std_logic := std_logic'val(2+i mod 2);
+ begin
+  u: entity work.swim_transition_bounds port map(params,prev,nxt,0,a(i),b(i),c(i),d(i),open,open,open);
+ end generate;
+ process(clk) begin
+  if rising_edge(clk) then aq<=a; bq<=b; cq<=c; dq<=d; end if;
+ end process;
+ seed_boundary<=bq(0);
  next_long <= '1' when measured>=seed_boundary else '0';
- classify: entity work.swim_transition_bounds port map(params,previous_long,next_long,pending,open,boundary23,open,open,cells,narrow,wide);
+ idx<=0 when previous_long='0' and next_long='0' else
+      1 when previous_long='0' else 2 when next_long='0' else 3;
+ boundary23<=bq(idx);
+ narrow<='1' when pending<aq(idx) else '0';
+ wide<='1' when pending>=dq(idx) else '0';
+ cells<=0 when pending<aq(idx) or pending>=dq(idx) else
+        2 when pending<bq(idx) else 3 when pending<cq(idx) else 4;
  process(clk)
  variable r : natural range 0 to 4;
  begin
