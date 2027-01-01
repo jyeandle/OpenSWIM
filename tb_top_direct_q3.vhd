@@ -14,7 +14,7 @@ begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5.208333 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(PROGRAMMABLE_MFM=>true,EXPERIMENTAL_DIRECT_Q3=>true,NATIVE_ISM_Q3_MODE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'1',q3_fault=>fault,hdsel_out=>hdsel,hdsel_oe=>hdsel_oe);
+ dut: entity work.swim_top generic map(PROGRAMMABLE_MFM=>true,EXPERIMENTAL_DIRECT_Q3=>true,NATIVE_ISM_Q3_MODE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'0',q3_fault=>fault,hdsel_out=>hdsel,hdsel_oe=>hdsel_oe);
 
  process(clk) begin
  if rising_edge(clk) and reset_n='1' then assert fault='0' report "unexpected top Q3 fault" severity failure; end if;
