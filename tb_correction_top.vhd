@@ -88,6 +88,11 @@ begin
   end case;
   dev_n<='1'; wait for 150 ns;
  end loop;
+ if k=0 then
+  assert first_byte=x"07" and second_byte=x"ED" report "Mac asymmetric correction mismatch" severity failure;
+ else
+  assert first_byte=x"F1" and second_byte=x"D9" report "Apple II asymmetric correction mismatch" severity failure;
+ end if;
  report "asymmetric correction platform " & integer'image(k) & ": " & to_hstring(first_byte) & "/" & to_hstring(second_byte);
  done(k)<='1'; wait;
  end process;
