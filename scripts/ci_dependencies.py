@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from ci_execution_policy import execution_policy
+from ci_execution_policy import execution_policy, validated_decisions
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = {
@@ -115,4 +115,5 @@ if __name__ == "__main__":
                               ref=os.environ.get("GITHUB_REF", ""))
     result["execution_policy"] = policy
     result["job_decisions"] = {job: job in policy["selected"] for job in sorted(targets)}
+    result["job_decisions"] = validated_decisions(result, targets)
     print(json.dumps(result, indent=2, sort_keys=True))
