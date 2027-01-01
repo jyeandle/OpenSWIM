@@ -12,6 +12,8 @@ architecture test of tb_host_q3 is
  signal df : std_logic_vector(7 downto 0);
  signal begin_count,end_count : natural := 0;
  signal count : natural := 0;
+ signal check_release_byte : std_logic := '0';
+ signal release_byte : std_logic_vector(7 downto 0) := x"00";
  signal expected : std_logic_vector(7 downto 0) := x"00";
 begin
  clk<=not clk after T/2;
@@ -29,7 +31,11 @@ begin
  end if;
  if de='1' then
  assert pending and dw='1' and dm=mode_q report "decoder end metadata mismatch" severity failure;
+ if check_release_byte='1' then
+ assert df=release_byte report "decoder fallback mismatch at minimum hold" severity failure;
+ else
  assert df=din report "decoder fallback mismatch for stable release data" severity failure;
+ end if;
  pending:=false; end_count<=end_count+1;
  end if;
  assert not (db='1' and de='1') report "overlapping decoder boundaries" severity failure;
@@ -95,6 +101,17 @@ begin
  assert count=before+1 report "near-boundary Q3 lost transaction" severity failure;
  q3<='0'; wait for 520 ns;
  end loop;
+ -- Apple write data setup 35 ns and hold 10 ns at DEV release.
+ check_release_byte<='1'; en<='0'; q3<='0';
+ for phase in 0 to 15 loop
+ before:=count; din<=x"00"; expected<=x"96"; release_byte<=x"96";
+ dev<='0'; wait for 60 ns;
+ wait until rising_edge(clk); wait for T*(2*phase+1)/32;
+ din<=x"96"; wait for 35 ns; dev<='1';
+ wait for 10 ns; din<=x"69"; wait for 520 ns;
+ assert count=before+1 report "minimum hold transaction missing" severity failure;
+ end loop;
+ check_release_byte<='0';
  assert end_count=count report "decoder end/access count mismatch" severity failure;
  assert begin_count=end_count+1 report "decoder begin count mismatch (one reset abort expected)" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
