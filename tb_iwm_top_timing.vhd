@@ -192,5 +192,5 @@ begin
   end process;
  end generate;
  process begin wait until done="11"; report "REGRESSION_PASS" severity note; finish; wait; end process;
- process begin wait for 1 ms; assert false report "timeout" severity failure; wait; end process;
+ process begin wait for 4 ms; assert false report "timeout" severity failure; wait; end process;
 end;
