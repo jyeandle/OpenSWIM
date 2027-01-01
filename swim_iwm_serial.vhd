@@ -11,12 +11,15 @@ entity swim_iwm_serial is
       rx_data : out std_logic_vector(7 downto 0);
       rx_ready, rx_overrun, tx_ready, tx_underrun, wr_pulse : out std_logic;
       rx_generation : out unsigned(31 downto 0) := (others=>'0');
-      synchronous_rx : in std_logic := '0');
+      synchronous_rx : in std_logic := '0';
+      freeze_clk_tick : in std_logic := '0');
 end entity;
 architecture rtl of swim_iwm_serial is
  signal shift_rx, latch_rx, shift_tx, hold_tx : std_logic_vector(7 downto 0) := (others=>'0');
  signal seen, valid_rx, pending, overrun, underrun : std_logic := '0';
  signal generation : unsigned(31 downto 0) := (others=>'0');
+ signal freeze_cells : natural range 0 to 2 := 0;
+ signal freeze_tail : natural range 0 to 4 := 0;
  signal bits_left : natural range 0 to 7 := 0;
 begin
  rx_generation <= generation;
@@ -32,23 +35,33 @@ begin
   if reset='1' or enable='0' then
    shift_rx <= (others=>'0'); latch_rx <= (others=>'0');
    shift_tx <= (others=>'0'); hold_tx <= (others=>'0');
-   seen<='0'; valid_rx<='0'; pending<='0'; overrun<='0'; underrun<='0'; bits_left<=0;
+   seen<='0'; valid_rx<='0'; pending<='0'; overrun<='0'; underrun<='0'; bits_left<=0; freeze_cells<=0; freeze_tail<=0;
   elsif write_mode='0' then
    pending<='0'; bits_left<=0; underrun<='0';
-   if rx_read='1' then valid_rx<='0'; end if;
+   if synchronous_rx='0' then
+    freeze_cells<=0; freeze_tail<=0;
+    if rx_read='1' then valid_rx<='0'; end if;
+   elsif freeze_cells=0 and freeze_tail>0 and freeze_clk_tick='1' then
+    freeze_tail<=freeze_tail-1;
+    if freeze_tail=1 then valid_rx<='0'; end if;
+   end if;
    if flux_event='1' then seen<='1'; end if;
    if cell_tick='1' then
-    -- Candidate synchronous visibility window: expire an unread byte at the next cell boundary.
-    -- Disabled by default pending reference timing qualification.
-    if synchronous_rx='1' then valid_rx<='0'; end if;
+    -- IWM rev 19: two cell intervals followed by four internal CLK periods.
+    if synchronous_rx='1' and freeze_cells>0 then
+     freeze_cells<=freeze_cells-1;
+     if freeze_cells=1 then freeze_tail<=4; end if;
+    end if;
     r := shift_rx(6 downto 0) & (seen or flux_event);
     seen<='0';
     if r(7)='1' then
      if valid_rx='1' and rx_read='0' then overrun<='1'; end if;
+     if synchronous_rx='1' then freeze_cells<=2; freeze_tail<=0; end if;
      generation<=generation+1; latch_rx<=r; valid_rx<='1'; shift_rx<=(others=>'0');
     else shift_rx<=r; end if;
    end if;
   else
+   freeze_cells<=0; freeze_tail<=0;
    seen<='0'; valid_rx<='0'; shift_rx<=(others=>'0'); overrun<='0';
    p := pending;
    if underrun='0' and cell_tick='1' then

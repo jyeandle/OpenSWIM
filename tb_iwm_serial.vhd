@@ -6,13 +6,14 @@ architecture test of tb_iwm_serial is
  signal clk : std_logic := '0';
  signal reset, enable, writing, cell, flux, rd, wr : std_logic := '0';
  signal tx, rx : std_logic_vector(7 downto 0) := x"D5";
+ signal freeze_tick : std_logic := '0';
  signal sync_rx : std_logic := '0';
  signal ready, overrun, space, underrun, pulse : std_logic;
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns;
- dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse,synchronous_rx=>sync_rx);
+ dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse,synchronous_rx=>sync_rx,freeze_clk_tick=>freeze_tick);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  constant pattern : std_logic_vector(7 downto 0) := x"D5";
@@ -59,7 +60,13 @@ begin
   assert ready='1' and rx=pattern severity failure;
   for i in 1 to 10 loop step; assert ready='1' severity failure; end loop;
   cell<='1'; step; cell<='0';
-  if mode=1 then assert ready='0' report "candidate window did not expire" severity failure;
+  if mode=1 then
+   assert ready='1' severity failure; step;
+   cell<='1'; step; cell<='0'; assert ready='1' severity failure;
+   for n in 1 to 4 loop freeze_tick<='1'; step; freeze_tick<='0';
+    if n<4 then assert ready='1' severity failure; else assert ready='0' severity failure; end if;
+    step;
+   end loop;
   else assert ready='1' and rx=pattern report "asynchronous availability lost" severity failure; end if;
   step;
   rd<='1'; step; rd<='0'; assert ready='0' severity failure;
