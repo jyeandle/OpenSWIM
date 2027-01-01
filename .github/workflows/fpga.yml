@@ -6,6 +6,25 @@ concurrency:
   group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release-0.61-fpga-mapping' && format('fpga-development-{0}', github.ref) || format('fpga-independent-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release-0.61-fpga-mapping' }}
 jobs:
+  execution_plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compute advisory execution plan
+        env:
+          QUALIFIED_BASELINE: 8a5a4a0b95cd763ac825d49e130290e120727f76
+          HEAD: ${{ github.sha }}
+        run: |
+          python3 scripts/ci_dependencies.py "$QUALIFIED_BASELINE" "$HEAD" | tee fpga-execution-plan.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fpga-execution-plan
+          path: fpga-execution-plan.json
+
   standalone_synthesis:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -573,7 +592,7 @@ jobs:
 
   diagnostic_summary:
     if: always()
-    needs: [standalone_synthesis, ecp5, board_ecp5, csls_ecp5, csls_tagged_ecp5, csls_lifecycle_ecp5, csls_pair_ecp5, resolver_pipe_ecp5, csls_observer_ecp5, csls_stream_observer_ecp5, transition_observed_ecp5, transition_observed_reg_ecp5, csls_threshold_ecp5, csls_compare_ecp5, csls_compare_pipe_ecp5, csls_compare_tagged_ecp5, csls_bank_adapter_ecp5]
+    needs: [execution_plan, standalone_synthesis, ecp5, board_ecp5, csls_ecp5, csls_tagged_ecp5, csls_lifecycle_ecp5, csls_pair_ecp5, resolver_pipe_ecp5, csls_observer_ecp5, csls_stream_observer_ecp5, transition_observed_ecp5, transition_observed_reg_ecp5, csls_threshold_ecp5, csls_compare_ecp5, csls_compare_pipe_ecp5, csls_compare_tagged_ecp5, csls_bank_adapter_ecp5]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
