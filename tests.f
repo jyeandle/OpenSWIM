@@ -65,3 +65,4 @@ tb_iwm_initial_load
 tb_iwm_initial_load_native
 tb_correction_acquire
 tb_correction_registers
+tb_flux_interval

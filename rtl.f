@@ -34,3 +34,4 @@ swim_iwm_window.vhd
 swim_top.vhd
 swim_board.vhd
 swim_correction_acquire.vhd
+swim_flux_interval.vhd
