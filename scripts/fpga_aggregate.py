@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Aggregate preserved per-job summaries; never infer success from missing artifacts."""
 import json
+import csv
 import math
 from collections import Counter
 from itertools import product
@@ -79,18 +80,37 @@ def aggregate(root, expected):
     missing = max(0,expected-len(rows))
     return {"expected":expected,"received":len(rows),"missing":missing,"excess":max(0,len(rows)-expected),"counts":counts,"evaluations":rows}
 
+STANDALONE_UNITS = set("swim_flux_interval swim_transition_bounds swim_correction_params swim_correction_acquire swim_correction_path".split())
+
+def standalone_report(root):
+    try:
+        path = root / "standalone-synthesis-diagnostics" / "summary.csv"
+        with path.open(newline="") as stream:
+            reader = csv.DictReader(stream)
+            if reader.fieldnames != ["unit","status"]:
+                raise ValueError("invalid standalone summary header")
+            rows = list(reader)
+        counts = Counter(r["unit"] for r in rows)
+        passed = set(counts) == STANDALONE_UNITS and all(v == 1 for v in counts.values()) and all(r["status"] == "PASS" and None not in r for r in rows)
+        return {"pass":passed,"rows":rows,"missing":sorted(STANDALONE_UNITS-counts.keys()),"unexpected":sorted(counts.keys()-STANDALONE_UNITS),"duplicates":sorted(k for k,v in counts.items() if v>1)}
+    except Exception as exc:
+        return {"pass":False,"error":str(exc),"rows":[]}
+
 def main():
     expected = int(sys.argv[2])
     report = aggregate(Path(sys.argv[1]), expected)
     identities = identity_report(report["evaluations"], expected_artifacts(range(1,6) if expected == 94 else [1]))
     report.update(qualification_report(report["evaluations"], expected_artifacts(range(1,6) if expected == 94 else [1]), expected_artifacts(range(1,6) if expected == 94 else [1])))
     report["identity_complete"] = not any(identities.values())
+    report["standalone_synthesis"] = standalone_report(Path(sys.argv[1]))
+    report["qualification_pass"] = report["qualification_pass"] and report["standalone_synthesis"]["pass"]
     Path("fpga-matrix-summary.json").write_text(json.dumps(report,indent=2)+"\n")
     lines = ["## FPGA diagnostic matrix", "", f"Expected: {expected}; received: {report['received']}; missing: {report['missing']}", "",
              "| Artifact | Status | Minimum reported Fmax (MHz) |", "|---|---|---:|"]
     for r in report["evaluations"]:
         values = [c["mhz"] for c in r.get("clocks",{}).values()]
         lines.append(f"| {r['artifact']} | {r['status']} | {min(values):.2f} |" if values else f"| {r['artifact']} | {r['status']} | — |")
+    lines.extend(["", "Standalone synthesis: " + ("PASS" if report["standalone_synthesis"]["pass"] else "FAIL")])
     lines.extend(["", "Qualification: " + ("PASS" if report["qualification_pass"] else "FAIL")])
     Path("fpga-matrix-summary.md").write_text("\n".join(lines)+"\n")
 
