@@ -29,6 +29,7 @@ begin
  end if;
  if de='1' then
  assert pending and dw='1' and dm=mode_q report "decoder end metadata mismatch" severity failure;
+ assert df=din report "decoder fallback mismatch for stable release data" severity failure;
  pending:=false; end_count<=end_count+1;
  end if;
  assert not (db='1' and de='1') report "overlapping decoder boundaries" severity failure;
