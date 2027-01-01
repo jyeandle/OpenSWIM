@@ -43,7 +43,12 @@ begin
      end if;
     end if;
    when await_nonminimum =>
-    if interval_valid='1' and minimum_interval='0' then state<=await_mark; end if;
+    if interval_valid='1' and minimum_interval='0' then
+     if mark_valid='0' then state<=await_mark;
+     elsif mark_match='1' then
+      even_correction<=encode(even_sum,mult); odd_correction<=encode(odd_sum,mult); state<=complete;
+     else state<=collect; count<=0; even_sum<=0; odd_sum<=0; end if;
+    end if;
    when await_mark =>
     if mark_valid='1' then
      if mark_match='1' then

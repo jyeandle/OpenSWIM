@@ -35,6 +35,16 @@ begin
  assert ready='1' and e=193 and o=128 report "correction encoding boundary" severity failure;
  en<='0'; tick; assert e=193 and o=128 severity failure;
  rst<='1'; tick; assert e=0 and o=0 and ready='0' severity failure;
+ rst<='0'; en<='1'; tick;
+ for i in 0 to 63 loop
+ mv<='1'; mm<='1'; sample(64,'1');
+ assert ready='0' report "premature mark accepted" severity failure;
+ end loop;
+ mm<='0'; sample(96,'0'); mv<='0';
+ assert ready='0' report "simultaneous invalid mark accepted" severity failure;
+ for i in 0 to 63 loop sample(64,'1'); end loop;
+ mv<='1'; mm<='1'; sample(96,'0'); mv<='0';
+ assert ready='1' and e=0 and o=0 report "simultaneous valid mark lost" severity failure;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
