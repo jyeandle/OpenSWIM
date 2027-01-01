@@ -37,6 +37,28 @@ begin
  writing<='1'; wr<='1'; step; wr<='0';
  for i in 7 downto 0 loop cell<='1'; step; assert pulse=pattern(i) report "TX bit mismatch" severity failure; cell<='0'; step; end loop;
  cell<='1'; step; assert underrun='1' severity failure;
+ -- Sticky underrun, full holding register, and same-edge refill.
+ cell<='0'; tx<=x"81"; wr<='1'; step; wr<='0';
+ assert space='0' and underrun='1' report "TX occupied/sticky underrun" severity failure;
+ tx<=x"FF"; wr<='1'; step; wr<='0';
+ assert space='0' report "TX full buffer changed readiness" severity failure;
+ -- Transfer 81 and accept C3 on the same edge.
+ tx<=x"C3"; wr<='1'; cell<='1'; step; wr<='0';
+ assert pulse='1' and space='0' report "TX simultaneous transfer/refill" severity failure;
+ for i in 6 downto 0 loop
+  step;
+  if i=0 then assert pulse='1' severity failure;
+  else assert pulse='0' report "TX occupied buffer overwritten" severity failure; end if;
+ end loop;
+ for i in 7 downto 0 loop
+  step;
+  assert space='1' report "TX ready after queued transfer" severity failure;
+  if i>=6 or i<=1 then assert pulse='1' severity failure;
+  else assert pulse='0' report "TX refill data mismatch" severity failure; end if;
+ end loop;
+ assert underrun='1' report "TX underrun unexpectedly cleared" severity failure;
+ cell<='0'; writing<='0'; step;
+ assert underrun='0' and space='1' report "TX exit write mode recovery" severity failure;
  report "IWM serial smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
