@@ -89,6 +89,32 @@ begin
     access_bus(x"E",x"00");
     assert wr='0' report "IWM write session did not terminate" severity failure;
    end loop;
+   -- Host-visible holding-latch availability during two continuous bytes.
+   for mode in 0 to 3 loop
+    reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
+    access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8+3,8)));
+    access_bus(x"E",x"00"); access_bus(x"9",x"00");
+    case mode is when 0=>periods:=56; when 1=>periods:=28; when 2=>periods:=64; when others=>periods:=32; end case;
+    access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+    wait until rising_edge(wp) for 10 us;
+    assert wp='1' severity failure; previous:=now;
+    a<=x"C"; wait for 20 ns; dev_n<='0'; wait for 70 ns;
+    assert oe='1' and dout(7)='1' and dout(6)='1' severity failure;
+    dev_n<='1'; wait for 100 ns;
+    access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+    a<=x"C"; wait for 20 ns; dev_n<='0'; wait for 70 ns;
+    assert oe='1' and dout(7)='0' and dout(6)='1' severity failure;
+    for b in 2 to 16 loop
+     wait until rising_edge(wp) for 10 us;
+     assert wp='1' and abs(now-previous-periods*hp)<30 ns report "handshake poll disturbed serialization" severity failure;
+     previous:=now; wait for 30 ns;
+     assert oe='1' and wr='1' and dout(6)='1' severity failure;
+     if b<=8 then assert dout(7)='0' report "early holding latch release" severity failure;
+     else assert dout(7)='1' report "holding latch not released at second byte" severity failure; end if;
+    end loop;
+    dev_n<='1'; wait for 100 ns;
+    access_bus(x"E",x"00");
+   end loop;
    -- Cancel an initial pending load through host Q7-off or reset.
    for reason in 0 to 1 loop
     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
