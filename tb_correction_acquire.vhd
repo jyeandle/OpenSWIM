@@ -10,7 +10,7 @@ architecture test of tb_correction_acquire is
  signal e,o:unsigned(7 downto 0);
 begin
  clk<=not clk after 5 ns;
- dut:entity work.swim_correction_acquire port map(clk,rst,en,iv,mi,mv,mm,n,to_unsigned(64,8),e,o,ready);
+ dut:entity work.swim_correction_acquire generic map(8) port map(clk,rst,en,iv,mi,mv,mm,n,to_unsigned(64,8),e,o,ready);
  process
  procedure tick is begin wait until rising_edge(clk); wait for 1 ns; end;
  procedure sample(v:natural; short:std_logic) is begin n<=v; mi<=short; iv<='1'; tick; iv<='0'; end;
@@ -45,6 +45,16 @@ begin
  for i in 0 to 63 loop sample(64,'1'); end loop;
  mv<='1'; mm<='1'; sample(96,'0'); mv<='0';
  assert ready='1' and e=0 and o=0 report "simultaneous valid mark lost" severity failure;
+ en<='0'; tick; en<='1'; tick;
+ for i in 0 to 63 loop sample(64,'1'); end loop;
+ sample(96,'0');
+ for i in 1 to 8 loop tick; end loop;
+ mv<='1'; mm<='1'; tick; mv<='0';
+ assert ready='0' report "stale mark accepted" severity failure;
+ for i in 0 to 63 loop sample(64,'1'); end loop;
+ sample(96,'0'); for i in 1 to 7 loop tick; end loop;
+ mv<='1'; mm<='1'; tick; mv<='0';
+ assert ready='1' report "last eligible mark lost" severity failure;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
