@@ -168,7 +168,7 @@ begin
    -- Characterize near-boundary capture without assuming external
    -- capture and internal serializer acceptance are simultaneous.
    for mode in 0 to 3 loop
-    for lead in 0 to 3 loop
+    for lead in 5 to 10 loop
      reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
      access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8+3,8)));
      access_bus(x"E",x"00"); access_bus(x"9",x"00");
@@ -178,18 +178,18 @@ begin
       wait until rising_edge(wp) for 10 us; assert wp='1' severity failure;
      end loop;
      previous:=now;
-     wait for periods*hp-lead*25 ns-200 ns;
+     wait for periods*hp-lead*5 ns-200 ns;
      a<=x"F"; di<=x"FF"; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1';
      wait for 200 ns;
      if pulse_count=9 then
       assert wr='1' severity failure;
-      report "near boundary accepted platform="&integer'image(k)&" mode="&integer'image(mode)&" lead_ns="&integer'image(lead*25) severity note;
+      report "near boundary accepted platform="&integer'image(k)&" mode="&integer'image(mode)&" lead_ns="&integer'image(lead*5) severity note;
       for b in 10 to 16 loop
        wait until rising_edge(wp) for 10 us; assert wp='1' severity failure;
       end loop;
      else
       assert pulse_count=8 and wr='0' and wp='0' report "invalid near-boundary outcome" severity failure;
-      report "near boundary underrun platform="&integer'image(k)&" mode="&integer'image(mode)&" lead_ns="&integer'image(lead*25) severity note;
+      report "near boundary underrun platform="&integer'image(k)&" mode="&integer'image(mode)&" lead_ns="&integer'image(lead*5) severity note;
       wait for 2*periods*hp;
       assert pulse_count=8 and wr='0' severity failure;
      end if;
