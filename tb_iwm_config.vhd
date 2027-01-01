@@ -9,7 +9,7 @@ architecture test of tb_iwm_config is
  signal motor, selected_read : std_logic;
 begin
  clk<=not clk after 5 ns;
- dut: entity work.swim_iwm_control generic map(4) port map(clk,rst,'1','1',access_s,a,x"00",x"00",x"00",'0',open,open,open,open,motor,open,open,open,open,open,open,cfg,selected_read);
+ dut: entity work.swim_iwm_control generic map(4,4) port map(clk,rst,'1','1',access_s,a,x"00",x"00",x"00",'0',open,open,open,open,motor,open,open,open,open,open,open,cfg,selected_read);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  procedure access_at(v:std_logic_vector(3 downto 0)) is begin a<=v; access_s<='1'; step; access_s<='0'; end;

@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 -- Experimental logical interface, NOT a verified physical pinout.
 entity swim_top is
- generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false);
+ generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false; IWM_MOTOR_TICKS : positive := 8388608);
  port(clk, reset_n, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_data_in : in std_logic_vector(7 downto 0);
@@ -63,7 +63,7 @@ begin
  u_mode: entity work.swim_mode_switch port map(clk,rst,mw,wd(6),exit_ism,ism);
  -- Apple SWIM reference p.11: reserved handshake bits read as ones.
  hs<=tready & (iw and not under) & "111111";
- u_iwm: entity work.swim_iwm_control generic map(FCLK_HZ) port map(clk,rst,ft,not ism,access_s,addr_core,wd,irx,hs,sense,ir,im,itx,ip,motor,d1,d2,mw,tw,iw,iread,iwm_config,data_read_selected,address,'1');
+ u_iwm: entity work.swim_iwm_control generic map(FCLK_HZ,IWM_MOTOR_TICKS) port map(clk,rst,ft,not ism,access_s,addr_core,wd,irx,hs,sense,ir,im,itx,ip,motor,d1,d2,mw,tw,iw,iread,iwm_config,data_read_selected,address,'1');
  active<=sm(3) and ism;
  gcr<=setup(2); -- Apple reference p.22
  writing<=sm(4) when ism='1' else iw;

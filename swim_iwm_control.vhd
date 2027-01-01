@@ -2,7 +2,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 entity swim_iwm_control is
- generic(FCLK_HZ : positive := 15667200);
+ generic(FCLK_HZ : positive := 15667200; MOTOR_TICKS : positive := 8388608);
  port(clk, reset, fclk_tick, active, access_strobe : in std_logic;
       address : in std_logic_vector(3 downto 0);
       host_data, rx_data, tx_handshake : in std_logic_vector(7 downto 0);
@@ -21,7 +21,7 @@ architecture rtl of swim_iwm_control is
  signal live_sw : std_logic_vector(7 downto 0);
  signal la : std_logic_vector(3 downto 0);
  signal motor : std_logic := '0';
- signal remaining : natural range 0 to 2*FCLK_HZ := 0;
+ signal remaining : natural range 0 to 2*MOTOR_TICKS := 0;
  signal mw, tw : std_logic;
  signal write_session : std_logic := '0';
 begin
@@ -66,9 +66,9 @@ begin
  elsif access_strobe='1' and sw(4)='1' and next_sw(4)='0' then
  if mode_q(2)='1' then motor<='0'; remaining<=0;
  elsif mode_q(5)='1' then
- if iwm_config(6)='1' then remaining<=2*(FCLK_HZ/10); else remaining<=FCLK_HZ/10; end if;
- elsif iwm_config(6)='1' then remaining<=2*FCLK_HZ;
- else remaining<=FCLK_HZ; end if;
+ if iwm_config(6)='1' then remaining<=2*(MOTOR_TICKS/10); else remaining<=MOTOR_TICKS/10; end if;
+ elsif iwm_config(6)='1' then remaining<=2*MOTOR_TICKS;
+ else remaining<=MOTOR_TICKS; end if;
  elsif access_strobe='1' and sw(4)='0' and next_sw(4)='0' and sw(5)/=next_sw(5) and iwm_config(7)='1' then
  motor<='0'; remaining<=0;
  elsif fclk_tick='1' and remaining>0 then
