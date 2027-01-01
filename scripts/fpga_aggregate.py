@@ -61,7 +61,7 @@ def main():
     expected = int(sys.argv[2])
     report = aggregate(Path(sys.argv[1]), expected)
     identities = identity_report(report["evaluations"], expected_artifacts(range(1,6) if expected == 94 else [1]))
-    report.update(identities)
+    report.update(qualification_report(report["evaluations"], expected_artifacts(range(1,6) if expected == 94 else [1]), expected_artifacts(range(1,6) if expected == 94 else [1])))
     report["identity_complete"] = not any(identities.values())
     Path("fpga-matrix-summary.json").write_text(json.dumps(report,indent=2)+"\n")
     lines = ["## FPGA diagnostic matrix", "", f"Expected: {expected}; received: {report['received']}; missing: {report['missing']}", "",
@@ -69,6 +69,7 @@ def main():
     for r in report["evaluations"]:
         values = [c["mhz"] for c in r.get("clocks",{}).values()]
         lines.append(f"| {r['artifact']} | {r['status']} | {min(values):.2f} |" if values else f"| {r['artifact']} | {r['status']} | — |")
+    lines.extend(["", "Qualification: " + ("PASS" if report["qualification_pass"] else "FAIL")])
     Path("fpga-matrix-summary.md").write_text("\n".join(lines)+"\n")
 
 if __name__ == "__main__":
