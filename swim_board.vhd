@@ -8,10 +8,10 @@ entity swim_board is
  EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := true;
  EXPERIMENTAL_Q3_CAPTURE : boolean := true;
  PROGRAMMABLE_MFM : boolean := true; FCLK_HZ : positive := 15667200;
- EXPERIMENTAL_D7_CAPTURE : boolean := false;
- EXPERIMENTAL_SYNC_TX : boolean := false;
- EXPERIMENTAL_SYNC_RX : boolean := false;
- EXPERIMENTAL_ASYNC_CLEAR : boolean := false);
+ EXPERIMENTAL_D7_CAPTURE : boolean := true;
+ EXPERIMENTAL_SYNC_TX : boolean := true;
+ EXPERIMENTAL_SYNC_RX : boolean := true;
+ EXPERIMENTAL_ASYNC_CLEAR : boolean := true);
  port(clk, host_reset_n, run_ok, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_rx : in std_logic_vector(7 downto 0);
