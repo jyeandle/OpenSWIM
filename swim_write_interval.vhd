@@ -9,7 +9,9 @@ entity swim_write_interval is
       nominal : in natural range 0 to 777;
       offset_ticks : in natural range 0 to 30;
       spacing : out natural range 0 to 807;
-      valid : out std_logic);
+      valid : out std_logic;
+      initialize_history : in std_logic := '0';
+      initial_offset : in natural range 0 to 30 := 0);
 end;
 architecture rtl of swim_write_interval is
  signal previous_offset : natural range 0 to 30 := 0;
@@ -31,6 +33,7 @@ begin
  begin
  if rising_edge(clk) then
  if rst='1' or action='0' then previous_offset<=0;
+ elsif initialize_history='1' then previous_offset<=initial_offset;
  elsif accept='1' and (SPECULATIVE_OFFSET or positive_delta='1') then previous_offset<=offset_ticks;
  end if;
  end if;
