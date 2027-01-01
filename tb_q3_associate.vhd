@@ -44,6 +44,15 @@ begin
  start_access('1'); finish_access; step; rst<='0'; step; rst<='1';
  for i in 1 to 6 loop step; assert c='0' and f='0' severity failure; end loop;
  start_access('0'); finish_access; assert c='1' and d=x"5A" severity failure;
+ -- Coincident transaction start and Q3 delivery.
+ m<='1'; b<='1'; q<='1'; step; b<='0'; q<='0';
+ finish_access;
+ for i in 1 to 4 loop step; end loop;
+ assert c='1' and f='0' and d=x"A5" report "coincident start event lost" severity failure;
+ -- Unselected event must not replace fallback.
+ start_access('1'); s<='0'; q<='1'; step; q<='0'; s<='1';
+ finish_access; for i in 1 to 4 loop step; end loop;
+ assert c='1' and f='0' and d=x"5A" report "unselected event accepted" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
