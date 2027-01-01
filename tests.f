@@ -52,3 +52,4 @@ tb_iwm_msb_mode
 tb_iwm_window
 tb_iwm_window_serial
 tb_iwm_top_sync_tx
+tb_iwm_top_sync_q3

@@ -1,0 +1,67 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use std.env.all;
+entity tb_iwm_top_sync_q3 is end;
+architecture test of tb_iwm_top_sync_q3 is
+ signal clk : std_logic := '0';
+ signal done : std_logic_vector(1 downto 0) := "00";
+begin
+ clk<=not clk after (1 sec/96000000)/2;
+ platforms: for k in 0 to 1 generate
+  function host return positive is
+  begin if k=0 then return 15667200; else return 14318000; end if; end;
+  constant hp : time := 1 sec/host;
+  signal fclk, reset_n : std_logic := '0';
+  signal q3 : std_logic := '0';
+  signal dev_n : std_logic := '1';
+  signal a : std_logic_vector(3 downto 0) := x"0";
+  signal di, dout : std_logic_vector(7 downto 0) := x"00";
+  signal oe, wr, wp, ism : std_logic;
+  signal inhibit_monitor : std_logic := '0';
+ begin
+  fclk<=not fclk after hp/2;
+  q3<=not q3 after 250 ns;
+  dut: entity work.swim_top generic map(FCLK_HZ=>host,ALLOW_WRITE=>true,EXPERIMENTAL_Q3_CAPTURE=>true,PROGRAMMABLE_MFM=>true,EXPERIMENTAL_SYNC_TX=>true)
+   port map(clk=>clk,reset_n=>reset_n,fclk=>fclk,dev_n=>dev_n,address=>a,host_data_in=>di,host_data_out=>dout,host_data_oe=>oe,rddata_n=>'1',sense=>'0',phases=>open,phases_oe=>open,drive1=>open,drive2=>open,wrreq=>wr,wrdata=>wp,ism_mode=>ism,q3_in=>q3);
+  process(clk)
+  begin
+   if rising_edge(clk) and inhibit_monitor='1' then
+    assert wr='0' and wp='0' report "transient write output during underrun" severity failure;
+   end if;
+  end process;
+  process
+   procedure access_bus(ad : std_logic_vector(3 downto 0); data : std_logic_vector(7 downto 0)) is
+   begin wait until falling_edge(q3); a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
+   variable periods : positive;
+   variable previous : time;
+  begin
+   for mode in 0 to 3 loop
+    reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
+    access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8,8)));
+    access_bus(x"E",x"00"); access_bus(x"9",x"00");
+    access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+    assert wr='1' and ism='0' report "IWM write session not enabled" severity failure;
+    case mode is when 0=>periods:=56; when 1=>periods:=28; when 2=>periods:=64; when others=>periods:=32; end case;
+    for bit_index in 1 to 8 loop
+     wait until rising_edge(wp) for 10 us;
+     assert wp='1' report "missing IWM output pulse" severity failure;
+     if bit_index>1 then assert abs(now-previous-periods*hp)<30 ns report "incorrect integrated IWM cell duration" severity failure; end if;
+     previous:=now;
+    end loop;
+    wait for 2*periods*hp;
+    assert wr='1' and wp='0' report "synchronous empty buffer inhibited session" severity failure;
+    access_bus(x"F",x"FF");
+    for b in 1 to 8 loop
+     wait until rising_edge(wp) for 10 us;
+     assert wp='1' and wr='1' report "synchronous refill failed" severity failure;
+    end loop;
+    access_bus(x"E",x"00");
+    assert wr='0' report "IWM write session did not terminate" severity failure;
+   end loop;
+   done(k)<='1'; wait;
+  end process;
+ end generate;
+ process begin wait until done="11"; report "REGRESSION_PASS" severity note; finish; wait; end process;
+ process begin wait for 1 ms; assert false report "timeout" severity failure; wait; end process;
+end;
