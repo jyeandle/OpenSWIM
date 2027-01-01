@@ -28,6 +28,7 @@ begin
    variable periods : positive;
    variable duration, nominal, jitter, pulse_width : time;
    variable pattern : std_logic_vector(7 downto 0);
+   variable coverage : std_logic_vector(19 downto 0);
   begin
    for offset in -2 to 2 loop
    for mode in 0 to 3 loop
@@ -40,10 +41,12 @@ begin
     a<=x"9"; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1';
     wait until motor='1' for 1 us;
     assert motor='1' severity failure;
+    coverage:=(others=>'0');
     for byte_index in 0 to 19 loop
+    coverage((byte_index mod 4)*5 + ((byte_index + offset + 2 + mode + k) mod 5)):='1';
     case byte_index mod 4 is when 0=>pattern:=x"D5"; when 1=>pattern:=x"AA"; when 2=>pattern:=x"92"; when others=>pattern:=x"96"; end case;
     -- Supplemental pulse-width stress, independent of cell duration.
-    case byte_index mod 5 is
+    case (byte_index + offset + 2 + mode + k) mod 5 is
      when 0=>pulse_width:=50 ns;
      when 1=>pulse_width:=100 ns;
      when 2=>pulse_width:=200 ns;
@@ -63,6 +66,7 @@ begin
     assert oe='1' and dout=pattern report "incorrect sustained host receive byte: platform=" & integer'image(k) & " mode=" & integer'image(mode) & " offset=" & integer'image(offset) & " byte=" & integer'image(byte_index) & " expected=" & to_hstring(pattern) & " actual=" & to_hstring(dout) & " oe=" & std_logic'image(oe) severity failure;
     dev_n<='1'; wait for 150 ns;
     end loop;
+    assert coverage=(coverage'range=>'1') report "incomplete pattern/pulse-width cross coverage" severity failure;
    end loop;
    end loop;
    done(k)<='1'; wait;
