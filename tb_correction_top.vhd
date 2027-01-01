@@ -30,6 +30,7 @@ begin
  for i in 15 downto 0 loop cell(w(i)); end loop;
  end;
  variable expected:std_logic_vector(7 downto 0);
+ variable first_byte,second_byte:std_logic_vector(7 downto 0);
  begin
  wait for 200 ns; reset_n<='1'; wait for 200 ns;
  access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
@@ -63,6 +64,31 @@ begin
  assert oe='1' and dout=x"00" report "unqualified flux produced correction" severity failure;
  dev_n<='1'; wait for 150 ns;
  end loop;
+ -- Alternate transition offsets while preserving nominal 1 us channel cells.
+ reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
+ access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ access_bus(x"6",x"00");
+ access_bus(x"3",x"30"); access_bus(x"3",x"40"); access_bus(x"3",x"00"); access_bus(x"3",x"0C");
+ for i in 4 to 15 loop access_bus(x"3",x"00"); end loop;
+ access_bus(x"5",x"10"); access_bus(x"7",x"08");
+ for i in 0 to 79 loop
+  if i mod 2=0 then wait for 400 ns; else wait for 500 ns; end if;
+  rd<='0'; wait for 100 ns; rd<='1';
+  if i mod 2=0 then wait for 1500 ns; else wait for 1400 ns; end if;
+ end loop;
+ word(x"4489"); wait for 2 us; access_bus(x"6",x"08");
+ for i in 0 to 3 loop
+  a<=x"8"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+  assert oe='1' severity failure;
+  case i is
+   when 0 => first_byte:=dout;
+   when 1 => second_byte:=dout; assert first_byte/=second_byte report "asymmetric corrections identical" severity failure;
+   when 2 => assert dout=first_byte severity failure;
+   when others => assert dout=second_byte severity failure;
+  end case;
+  dev_n<='1'; wait for 150 ns;
+ end loop;
+ report "asymmetric correction platform " & integer'image(k) & ": " & to_hstring(first_byte) & "/" & to_hstring(second_byte);
  done(k)<='1'; wait;
  end process;
  end generate;
