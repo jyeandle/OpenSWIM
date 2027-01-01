@@ -47,7 +47,8 @@ begin
  -- Logical shared-pin direction; physical pad and translator are not instantiated.
  hdsel_out<=sm(5);
  hdsel_oe<=reset_n and ism and setup(0) when NATIVE_ISM_Q3_MODE else '0';
- q3_mode_selected<=not setup(0) when NATIVE_ISM_Q3_MODE and ism='1' else q3_sync_enable;
+ q3_mode_selected<=not setup(0) when NATIVE_ISM_Q3_MODE and ism='1' else
+ '1' when NATIVE_ISM_Q3_MODE else q3_sync_enable;
  u_bus: entity work.swim_host_bus generic map(DIRECT_Q3=>EXPERIMENTAL_DIRECT_Q3)
  port map(clk,reset_n,dev_n,ism,address,host_data_in,rd,host_data_out,wd,host_data_oe,access_s,write_s,addr_q,capture_d7,token_in,token_out,
  q3=>q3,q3_capture_enable=>q3_mode_selected,q3_fault=>q3_fault);
