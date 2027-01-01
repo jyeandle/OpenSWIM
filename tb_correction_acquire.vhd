@@ -1,0 +1,32 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use std.env.all;
+entity tb_correction_acquire is end;
+architecture test of tb_correction_acquire is
+ signal clk:std_logic:='0';
+ signal rst,en,iv,mi,mv,mm,ready:std_logic:='0';
+ signal n:natural range 0 to 2047:=64;
+ signal e,o:unsigned(7 downto 0);
+begin
+ clk<=not clk after 5 ns;
+ dut:entity work.swim_correction_acquire port map(clk,rst,en,iv,mi,mv,mm,n,to_unsigned(64,8),e,o,ready);
+ process
+ procedure tick is begin wait until rising_edge(clk); wait for 1 ns; end;
+ procedure sample(v:natural; short:std_logic) is begin n<=v; mi<=short; iv<='1'; tick; iv<='0'; end;
+ begin
+ rst<='1'; tick; rst<='0'; en<='1'; tick;
+ for attempt in 0 to 1 loop
+ for i in 0 to 63 loop
+ if i mod 2=0 then sample(64,'1'); else sample(66,'1'); end if;
+ assert ready='0' severity failure;
+ end loop;
+ sample(96,'0'); assert ready='0' severity failure;
+ mv<='1'; if attempt=1 then mm<='1'; end if; tick; mv<='0';
+ if attempt=0 then assert ready='0' severity failure; end if;
+ end loop;
+ assert ready='1' and e=0 and o=8 severity failure;
+ en<='0'; tick; assert ready='0' severity failure;
+ report "REGRESSION_PASS" severity note; finish; wait;
+ end process;
+end;

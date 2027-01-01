@@ -33,3 +33,4 @@ swim_read_guard.vhd
 swim_iwm_window.vhd
 swim_top.vhd
 swim_board.vhd
+swim_correction_acquire.vhd
