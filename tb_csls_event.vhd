@@ -5,9 +5,13 @@ entity tb_csls_event is end;
 architecture test of tb_csls_event is
  signal clk:std_logic:='0';
  signal rst,en,flush,cap,a,res,rv,r,c,p,o:std_logic:='0';
+ signal params:std_logic_vector(127 downto 0):=x"3B571B9719192F2F1B1B18182E2E4118";
+ signal cv:std_logic;
+ signal duration:natural range 0 to 259;
 begin
  clk<=not clk after 5 ns;
  dut:entity work.swim_csls_event port map(clk,rst,en,flush,cap,a,res,rv,r,c,p,o);
+ comp:entity work.swim_csls_compensation port map(clk,rst,en and not flush,c,'1','0',params,cv,duration);
  process
  procedure tick(ec,ep,eo:std_logic) is
  begin wait until rising_edge(clk); wait for 1 ns;
@@ -34,6 +38,27 @@ begin
   tick('0','0','0');
   rst<='0'; en<='1'; flush<='0'; cap<='0';
   tick('0','0','0');
+ end loop;
+ -- A registered correction reaches the compensation stage next cycle.
+ res<='0'; cap<='1'; a<='1'; tick('0','1','0');
+ cap<='0'; res<='1'; tick('1','0','0');
+ assert cv='0' severity failure;
+ res<='0'; tick('0','0','0');
+ assert cv='1' and duration=31 severity failure;
+ tick('0','0','0'); assert cv='0' and duration=0 severity failure;
+ -- Cancel an in-flight correction with each control independently.
+ for k in 0 to 2 loop
+  cap<='1'; tick('0','1','0');
+  cap<='0'; res<='1'; tick('1','0','0');
+  res<='0';
+  case k is
+   when 0=>rst<='1';
+   when 1=>en<='0';
+   when others=>flush<='1';
+  end case;
+  tick('0','0','0'); assert cv='0' and duration=0 severity failure;
+  rst<='0'; en<='1'; flush<='0';
+  tick('0','0','0'); assert cv='0' and duration=0 severity failure;
  end loop;
  report "REGRESSION_PASS" severity note; finish;
  end process;
