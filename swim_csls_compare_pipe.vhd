@@ -3,7 +3,8 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 entity swim_csls_compare_pipe is
  port(clk,reset,enable,valid:in std_logic;
- minimum,first_extension,normal_extension,repeat_extension:in natural range 0 to 259;
+ minimum: in natural range 0 to 261;
+ first_extension,normal_extension,repeat_extension:in natural range 0 to 259;
  csls:in std_logic_vector(7 downto 0);
  interval:in natural range 0 to 2047;
  result_valid:out std_logic;
@@ -12,10 +13,11 @@ entity swim_csls_compare_pipe is
 end;
 architecture rtl of swim_csls_compare_pipe is
  signal v0,v1:std_logic:='0';
- signal a,b: natural range 0 to 518;
+ signal a: natural range 0 to 261;
+ signal b: natural range 0 to 520;
  signal e,f,g:natural range 0 to 259;
  signal x0,x1:natural range 0 to 2047;
- signal a1,b1,c1,d1,c2,d2:natural range 0 to 1036;
+ signal a1,b1,c1,d1,c2,d2:natural range 0 to 1038;
  function classify(x,a,b,c,d:natural) return natural is
  begin
  if x<a or x>=d then return 0;
