@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 -- Experimental logical interface, NOT a verified physical pinout.
 entity swim_top is
- generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := true; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false);
+ generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := true; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_DIRECT_Q3 : boolean := false);
  port(clk, reset_n, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_data_in : in std_logic_vector(7 downto 0);
@@ -11,7 +11,10 @@ entity swim_top is
  host_data_oe : out std_logic;
  rddata_n, sense : in std_logic;
  phases, phases_oe : out std_logic_vector(3 downto 0);
- drive1, drive2, wrreq, wrdata, ism_mode : out std_logic);
+ drive1, drive2, wrreq, wrdata, ism_mode : out std_logic;
+ q3 : in std_logic := '0';
+ q3_sync_enable : in std_logic := '0';
+ q3_fault : out std_logic := '0');
 end;
 architecture rtl of swim_top is
  signal rst, ism, old_ism, enter_ism, exit_ism, ft, access_s, write_s : std_logic;
@@ -36,7 +39,10 @@ begin
  addr_core<=addr_q when access_s='1' else address;
  rd<=sr when ism='1' else ir;
  capture_d7 <= data_read_selected and im(1) and iwm_config(5) when EXPERIMENTAL_D7_CAPTURE else '0';
- u_bus: entity work.swim_host_bus port map(clk,reset_n,dev_n,ism,address,host_data_in,rd,host_data_out,wd,host_data_oe,access_s,write_s,addr_q,capture_d7,token_in,token_out);
+ -- Explicit experimental mode input until Apple setup-bit mapping is qualified.
+ u_bus: entity work.swim_host_bus generic map(DIRECT_Q3=>EXPERIMENTAL_DIRECT_Q3)
+ port map(clk,reset_n,dev_n,ism,address,host_data_in,rd,host_data_out,wd,host_data_oe,access_s,write_s,addr_q,capture_d7,token_in,token_out,
+ q3=>q3,q3_capture_enable=>q3_sync_enable,q3_fault=>q3_fault);
  u_clk: entity work.swim_fclk_sync port map(clk,rst,fclk,ft);
  u_mode: entity work.swim_mode_switch port map(clk,rst,mw,wd(6),exit_ism,ism);
  hs<=tready & (not under) & "000000";
