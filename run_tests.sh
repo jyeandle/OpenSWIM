@@ -55,4 +55,26 @@ fi
 cat "$logs/$name.log"
 printf '%s,%s\n' "$name" "$status" >> "$logs/summary.csv"
 echo "EXPERIMENTAL_CDC_EARLY_RESULT $status"
+for guard in 1 2 3; do
+ name="tb_q3_host_prototype_direct_${guard}"
+ status=PASS
+ if ! (cd "$work" && ghdl -r --std=08 --workdir="$work" tb_q3_host_prototype -gGUARD_CYCLES="$guard" -gDIRECT_DELIVERY=true --assert-level=error --stop-time=10ms) > "$logs/$name.log" 2>&1; then
+  status=FAIL
+ elif ! grep -q REGRESSION_PASS "$logs/$name.log"; then
+  status=INCOMPLETE
+ fi
+ cat "$logs/$name.log"
+ printf '%s,%s\n' "$name" "$status" >> "$logs/summary.csv"
+ echo "EXPERIMENTAL_DIRECT_RESULT $guard $status"
+done
+name=tb_q3_cdc_direct
+status=PASS
+if ! (cd "$work" && ghdl -r --std=08 --workdir="$work" tb_q3_cdc -gDIRECT_DELIVERY=true --assert-level=error --stop-time=10ms) > "$logs/$name.log" 2>&1; then
+ status=FAIL
+elif ! grep -q REGRESSION_PASS "$logs/$name.log"; then
+ status=INCOMPLETE
+fi
+cat "$logs/$name.log"
+printf '%s,%s\n' "$name" "$status" >> "$logs/summary.csv"
+echo "EXPERIMENTAL_CDC_DIRECT_RESULT $status"
 exit "$failed"
