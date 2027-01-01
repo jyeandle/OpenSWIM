@@ -1,0 +1,55 @@
+library ieee;
+use ieee.std_logic_1164.all;
+entity tb_q3_decoder_bridge is end;
+architecture test of tb_q3_decoder_bridge is
+ constant T : time := 10416666 fs;
+ signal clk : std_logic := '0';
+ signal rst,dev,q3,en : std_logic := '0';
+ signal din,dout,expected : std_logic_vector(7 downto 0) := x"00";
+ signal done,fault : std_logic;
+ signal count : natural := 0;
+begin
+ clk<=not clk after T/2;
+ dut: entity work.swim_q3_decoder_bridge
+ port map(clk,rst,q3,dev,'0',en,x"1",din,done,fault,dout);
+ process(clk) begin
+ if rising_edge(clk) and rst='1' then
+ assert fault='0' report "unexpected bridge fault" severity failure;
+ if done='1' then
+ assert dout=expected report "bridge byte mismatch: " & to_hstring(dout) severity failure;
+ count<=count+1;
+ end if;
+ end if;
+ end process;
+ process
+ variable before : natural;
+ variable released, latency, worst : time := 0 ns;
+ variable misses : natural := 0;
+ begin
+ dev<='1'; wait for 3*T; rst<='1'; wait for 520 ns;
+ for phase in 0 to 15 loop
+ for mode in 0 to 3 loop
+ before:=count; q3<='0'; din<=x"A5";
+ if mode=2 then en<='0'; else en<='1'; end if;
+ if mode=0 or mode=3 then expected<=x"A5"; else expected<=x"5A"; end if;
+ wait until rising_edge(clk); wait for T*(2*phase+1)/32;
+ dev<='0'; wait for 80 ns;
+ if mode=0 or mode=2 then q3<='1'; end if;
+ wait for 20 ns;
+ if mode/=3 then din<=x"5A"; end if;
+ wait for 39 ns;
+ if mode=3 then q3<='1'; end if;
+ wait for 1 ns; dev<='1'; released:=now;
+ wait until done='1' for 100 ns;
+ assert done='1' report "bridge completion timeout" severity failure;
+ latency:=now-released;
+ if latency>worst then worst:=latency; end if;
+ if latency>55 ns then misses:=misses+1; end if;
+ wait for 300 ns; q3<='0'; wait for 520 ns;
+ assert count=before+1 report "bridge completion count mismatch" severity failure;
+ end loop;
+ end loop;
+ report "BRIDGE_MAX_LATENCY " & time'image(worst) & " DEADLINE_MISSES " & integer'image(misses) severity note;
+ report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ end process;
+end;
