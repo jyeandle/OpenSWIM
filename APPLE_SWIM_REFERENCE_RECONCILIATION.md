@@ -117,3 +117,10 @@ Commit 23c9c19570eb3411c9f5ddbba37fdc78b6da6ba2: VHDL runs 537/554 and FPGA run 
 ### A12.37 programmable receive timing checkpoint
 
 Experimental programmable receive is integrated with the existing MFM decoder. Registered threshold sets, captured interval pairs, and registered following-history selection separate the critical arithmetic. At commit 841d1e77, six completed core seed-1 ECP5 speed-8 evaluations achieved 105.15–109.93 MHz against 96 MHz; all eight existing board evaluations passed. Remaining results were pending at initial observation. This is not production qualification: SS-seeded lookahead is provisional, MULT/CSLS equivalence and receive error reporting remain open. The additional pipeline latency must be considered in output scheduling and end-of-stream handling.
+
+
+## A12.41.12 — Primary reference CSLS reconciliation
+
+Source: Apple SWIM Chip User's Reference rev 1.5 (11 Jan 1988), printed pp. 13–17, 24; https://mirrors.apple2.org.za/www.bitsavers.org/pdf/apple/disk/sony/SWIM_Chip_Users_Ref_198801.pdf
+
+CSLS (RAM byte 7, params(63 downto 56)) compensates when a previously presumed long interval is retrospectively resolved short. The documented parameter equation is CSLS = SLS - trunc(tLSS - tSSS), before the two-FCLK internal delay subtraction and half-clock conversion. The nominal byte 0x1B therefore represents a restored duration of 31 half clocks, not an absolute boundary. MULT is a sync-field frequency correction multiplier, not a transition threshold. Error bit 6 reports three successive marginal transitions; the reference does not specify the complete marginal predicate, retrospective state sequencing, or retrigger policy. Experimental resolver ambiguity is not established as equivalent to marginal. Do not wire it to production error bit 6 on this evidence alone.
