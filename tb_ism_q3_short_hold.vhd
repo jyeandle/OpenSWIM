@@ -22,18 +22,18 @@ begin
  for pattern in 0 to 1 loop
  if pattern=0 then valid_byte:=x"A5"; late_byte:=x"3C";
  else valid_byte:=x"00"; late_byte:=x"FF"; end if;
- for edge_kind in 0 to 0 loop
+ for edge_kind in 0 to 1 loop
  for phase in 1 to 104 loop
-  q3<='0'; di<=x"11"; dev_n<='0'; wait for 100 ns;
+  q3<='0'; di<=x"11"; if edge_kind=0 then dev_n<='0'; end if; wait for 100 ns;
   if setup_case=0 then di<=valid_byte; end if;
   wait until rising_edge(clk);
   if setup_case=1 then
    wait for period + phase*100 ps - 2 ns;
    di<=valid_byte; wait for 2 ns;
   else wait for phase*100 ps; end if;
-  if edge_kind=0 then q3<='1'; else dev_n<='1'; end if;
+  q3<='1'; if edge_kind=1 then dev_n<='0'; end if;
   wait for 10 ns; di<=late_byte;
-  if edge_kind=0 then
+  if edge_kind=0 or edge_kind=1 then
    wait for 20 ns; q3<='0'; wait for 20 ns; q3<='1';
    wait for 40 ns; dev_n<='1';
   end if;
@@ -48,7 +48,7 @@ begin
  end loop;
  end loop;
  end loop;
- report "SHORT_HOLD_FAILURES=" & integer'image(failures) & "/416" severity note;
+ report "SHORT_HOLD_FAILURES=" & integer'image(failures) & "/832" severity note;
  assert failures=0 report "10 ns host capture hold requirement failed" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
