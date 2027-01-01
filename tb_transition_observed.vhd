@@ -29,6 +29,11 @@ begin
  for i in 1 to 3 loop tick; assert rv='0' severity failure; end loop;
  tick; assert rv='1' and r='1' and cells=2 and c='0' severity failure;
  tick; assert cv='0' severity failure;
+ -- Positive correction: SS seed boundary 80, long-following boundary 81.
+ rst<='1'; tick; rst<='0'; origin; interval(80,'0'); interval(94,'1');
+ for i in 1 to 4 loop tick; end loop;
+ assert rv='1' and r='1' and cells=2 and c='1' severity failure;
+ tick; assert cv='1' and duration=31 severity failure;
  -- Timeout coincident with transition, then reacquire.
  ht<='1'; for i in 1 to 140 loop tick; end loop;
  tr<='1'; wait for 1 ns; assert acc='0' severity failure; tick;
