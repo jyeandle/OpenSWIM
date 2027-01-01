@@ -34,13 +34,13 @@ begin
    procedure access_bus(ad : std_logic_vector(3 downto 0); data : std_logic_vector(7 downto 0)) is
    begin wait until falling_edge(q3); a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
    variable periods : positive;
-   variable previous : time;
+   variable previous, session_start : time;
   begin
    for mode in 0 to 3 loop
     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
     access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8,8)));
     access_bus(x"E",x"00"); access_bus(x"9",x"00");
-    access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+    access_bus(x"D",x"00"); access_bus(x"F",x"FF"); session_start:=now;
     assert wr='1' and ism='0' report "IWM write session not enabled" severity failure;
     case mode is when 0=>periods:=56; when 1=>periods:=28; when 2=>periods:=64; when others=>periods:=32; end case;
     for bit_index in 1 to 8 loop
@@ -51,10 +51,14 @@ begin
     end loop;
     wait for 2*periods*hp;
     assert wr='1' and wp='0' report "synchronous empty buffer inhibited session" severity failure;
+    -- Align refill to the initial successful host write phase.
+    while (now-session_start) mod 4 us > 100 ns loop
+     wait for 50 ns;
+    end loop;
     access_bus(x"F",x"FF");
     for b in 1 to 8 loop
      wait until rising_edge(wp) for 10 us;
-     assert wp='1' and wr='1' report "synchronous refill failed" severity failure;
+     assert wp='1' and wr='1' report "synchronous refill failed platform=" & integer'image(k) & " mode=" & integer'image(mode) & " bit=" & integer'image(b) severity failure;
     end loop;
     access_bus(x"E",x"00");
     assert wr='0' report "IWM write session did not terminate" severity failure;
