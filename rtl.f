@@ -47,3 +47,4 @@ swim_csls_lifecycle.vhd
 swim_transition_resolve_pipe.vhd
 swim_csls_pair_resolver.vhd
 swim_csls_observer.vhd
+swim_csls_pair_capture.vhd
