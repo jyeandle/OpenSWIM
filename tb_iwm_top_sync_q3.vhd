@@ -59,6 +59,13 @@ begin
     end loop;
     wait for 2*periods*hp;
     assert wr='1' and wp='0' report "synchronous empty buffer inhibited session" severity failure;
+    -- Observe a sustained empty-buffer interval on the actual output pins.
+    before_refill:=pulse_count;
+    for gap in 1 to 128 loop
+     wait for periods*hp;
+     assert wr='1' and pulse_count=before_refill
+      report "synchronous zero extension interrupted write session" severity failure;
+    end loop;
     for phase in 0 to 7 loop
     refill_start:=now; before_refill:=pulse_count;
     report "SYNC_REFILL platform=" & integer'image(k) & " mode=" & integer'image(mode) & " session_age=" & time'image(now-session_start) severity note;
@@ -84,5 +91,5 @@ begin
   end process;
  end generate;
  process begin wait until done="11"; report "REGRESSION_PASS" severity note; finish; wait; end process;
- process begin wait for 4 ms; assert false report "timeout" severity failure; wait; end process;
+ process begin wait for 6 ms; assert false report "timeout" severity failure; wait; end process;
 end;
