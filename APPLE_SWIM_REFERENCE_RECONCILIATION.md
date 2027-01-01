@@ -56,3 +56,8 @@ User-confirmed design requirement: SWIM synchronous slow-mode serialization is i
 ### A11.93 — Separate host capture from disk-side acceptance
 
 User-confirmed SWIM requirement supersedes the experimental original-IWM Q3 window interpretation: Q3 OR /DEV qualifies host write/mode register capture only. Internal buffer-to-shift-register acceptance windows, bit cells, shift loading, WRDATA, handshake and underrun timing derive from FCLK (or FCLK/2 according to mode). Macintosh external Q3 remains 1.9584 MHz per explicit prior correction. Do not promote the Q3-based scheduler or treat its passing tests as SWIM compatibility evidence. Replace it with a disk-side FCLK-derived acceptance mechanism, separating host buffer capture from serializer transfer. Exact FCLK window counts, mode-dependent division and boundary semantics remain to be established; do not infer four/eight Q3 counts for SWIM. Existing FCLK serialization remains. User-supplied requirement, not independent silicon verification.
+
+
+### A11.98 — Eight-cell serializer acceptance window
+
+User-confirmed requirement: exact SWIM serializer acceptance windows are eight FCLK-derived bit cells after data is latched. Fast divide7/8: 224/256 FCLK periods; slow divide7/8: 448/512 FCLK periods. Q3 qualifies host capture only and must not count disk-side windows. Preserve separate holding and shift registers. Do not restart the active byte's serialization on pending host writes. Qualify the latch-to-window origin, eighth-cell boundary priority, pending-byte replacement and empty-buffer/underrun behavior with directed tests; the user's statement establishes duration, not all simultaneous-event priorities. User-supplied requirement, not independent silicon verification.
