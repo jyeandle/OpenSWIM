@@ -47,3 +47,4 @@ tb_q3_cdc
 tb_q3_associate
 tb_q3_host_prototype
 tb_q3_decoder_bridge
+tb_host_direct_q3
