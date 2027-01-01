@@ -59,7 +59,7 @@ begin
   step;
   assert valid='0' and narrow='0' and overrun='0'
     report "unexpected classification without following interval" severity failure;
-  if i=142 then assert wide='1' report "missing timeout" severity failure;
+  if i=141 then assert wide='1' report "missing timeout" severity failure;
   else assert wide='0' report "premature or repeated timeout" severity failure; end if;
  end loop;
  bt<='0';
@@ -90,12 +90,18 @@ begin
  step;
  assert narrow='0' and wide='0' and overrun='0' severity failure;
  rst<='1'; step; rst<='0'; pulse;
- for i in 1 to 141 loop step; assert wide='0' severity failure; end loop;
+ for i in 1 to 140 loop step; assert wide='0' severity failure; end loop;
  step;
  assert narrow='0' and wide='1' and overrun='0' and valid='0'
    report "wide error classification mismatch" severity failure;
  step;
  assert narrow='0' and wide='0' and overrun='0' severity failure;
+ -- A transition at the inclusive maximum must time out once and
+ -- establish a fresh reference without queuing the expired interval.
+ rst<='1'; step; rst<='0'; pulse; gap(141);
+ assert wide='1' and valid='0' severity failure;
+ gap(63); assert wide='0' severity failure;
+ gap(94); check_bits(2);
  -- Deliberately withhold bit ticks so a second valid interval overruns.
  rst<='1'; step; rst<='0'; pulse; gap(63); gap(63);
  step; step;
