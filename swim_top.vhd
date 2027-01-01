@@ -155,7 +155,7 @@ begin
  drive2<=ism_motor_effective and sm(2) when ism='1' else d2;
  prog<=active and sm(4) and not gcr when PROGRAMMABLE_MFM else '0';
  u_programmable: entity work.swim_programmable_tx generic map(SESSION_CRC_RESET) port map(clk,rst or init,prog,fclk,setup(3),tx,valid,mark,cr,params,ppop,pp,pf,pu,pc);
- legacy_wrreq<=writing and ((active and sm(7) and ism) or (motor and not ism)) and reset_n when ALLOW_WRITE else '0';
+ legacy_wrreq<=writing and ((active and sm(7) and ism) or (motor and not ism and not under)) and reset_n when ALLOW_WRITE else '0';
  pulse_req<=iout when ism='0' else gout when gcr='1' else mout;
  wrreq<=legacy_wrreq and not pf and not pu when prog='1' else legacy_wrreq;
  wrdata<=pp and wrreq when prog='1' else legacy_wrdata;
