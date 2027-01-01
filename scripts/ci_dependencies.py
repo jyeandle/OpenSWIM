@@ -68,15 +68,18 @@ def report(base, head):
             "candidate_skipped":sorted(set(targets)-set(selected)),
             "actual_selected":sorted(targets)}
 
+def comparison_base(base, head, baseline):
+    if baseline:
+        if not re.fullmatch(r"[0-9a-f]{40}", baseline):
+            raise ValueError("invalid qualified baseline SHA")
+        subprocess.check_call(["git", "merge-base", "--is-ancestor", baseline, head], cwd=ROOT)
+        base = baseline
+    return base, baseline
+
 if __name__ == "__main__":
     try:
         base, head = sys.argv[1:]
-        baseline = os.environ.get("QUALIFIED_BASELINE", "")
-        if baseline:
-            if not re.fullmatch(r"[0-9a-f]{40}", baseline):
-                raise ValueError("invalid qualified baseline SHA")
-            subprocess.check_call(["git", "merge-base", "--is-ancestor", baseline, head], cwd=ROOT)
-            base = baseline
+        base, baseline = comparison_base(base, head, os.environ.get("QUALIFIED_BASELINE", ""))
         result = report(base, head)
         result["comparison_base"] = base
         result["comparison_head"] = head
