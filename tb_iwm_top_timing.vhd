@@ -29,8 +29,9 @@ begin
    end if;
   end process;
   process
+   variable last_release : time;
    procedure access_bus(ad : std_logic_vector(3 downto 0); data : std_logic_vector(7 downto 0)) is
-   begin a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
+   begin a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; last_release:=now; wait for 150 ns; end;
    variable periods : positive;
    variable previous : time;
   begin
@@ -44,7 +45,10 @@ begin
     for bit_index in 1 to 8 loop
      wait until rising_edge(wp) for 10 us;
      assert wp='1' report "missing IWM output pulse" severity failure;
-     if bit_index>1 then assert abs(now-previous-periods*hp)<30 ns report "incorrect integrated IWM cell duration" severity failure; end if;
+     if bit_index=1 then
+      assert now-last_release>=7*hp-30 ns report "first pulse precedes initial load" severity failure;
+      assert now-last_release<=(8+periods)*hp+150 ns report "first pulse exceeds load plus cell interval" severity failure;
+     else assert abs(now-previous-periods*hp)<30 ns report "incorrect integrated IWM cell duration" severity failure; end if;
      previous:=now;
     end loop;
     wait for 2*periods*hp;
@@ -60,6 +64,7 @@ begin
     assert wr='1' report "new write session did not recover" severity failure;
     wait until rising_edge(wp) for 10 us;
     assert wp='1' report "new write session missing pulse" severity failure;
+    assert now-last_release>=7*hp-30 ns and now-last_release<=(8+periods)*hp+150 ns report "restart initial load timing" severity failure;
     access_bus(x"E",x"00");
     assert wr='0' report "IWM write session did not terminate" severity failure;
    end loop;
