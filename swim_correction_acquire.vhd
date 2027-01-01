@@ -27,9 +27,11 @@ begin
  process(clk)
  begin
  if rising_edge(clk) then
-  if reset='1' or enable='0' then
+  if reset='1' then
    state<=collect; count<=0; even_sum<=0; odd_sum<=0;
    even_correction<=(others=>'0'); odd_correction<=(others=>'0');
+  elsif enable='0' then
+   state<=collect; count<=0; even_sum<=0; odd_sum<=0;
   else
    case state is
    when collect =>

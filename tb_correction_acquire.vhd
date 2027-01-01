@@ -26,7 +26,15 @@ begin
  if attempt=0 then assert ready='0' severity failure; end if;
  end loop;
  assert ready='1' and e=0 and o=8 severity failure;
- en<='0'; tick; assert ready='0' severity failure;
+ en<='0'; tick; assert ready='0' and e=0 and o=8 severity failure;
+ en<='1'; tick;
+ for i in 0 to 63 loop
+ if i mod 2=0 then sample(48,'1'); else sample(96,'1'); end if;
+ end loop;
+ sample(100,'0'); mv<='1'; mm<='1'; tick; mv<='0';
+ assert ready='1' and e=193 and o=128 report "correction encoding boundary" severity failure;
+ en<='0'; tick; assert e=193 and o=128 severity failure;
+ rst<='1'; tick; assert e=0 and o=0 and ready='0' severity failure;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
