@@ -8,7 +8,7 @@ architecture rtl of swim_iwm_window is
  signal phase : natural range 0 to 7 := 0;
  signal active : std_logic := '0';
 begin
- window_open <= '1' when active='1' and enable='1' and reset='0' and phase<4 else '0';
+ window_open <= '1' when enable='1' and reset='0' and (active='0' or phase<4) else '0';
  process(clk) begin
   if rising_edge(clk) then
    if reset='1' or enable='0' then phase<=0; active<='0';
