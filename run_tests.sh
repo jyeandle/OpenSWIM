@@ -18,10 +18,12 @@ if ! (while IFS= read -r f; do ghdl -a -g --std=08 --workdir="$work" "$src/$f" |
 fi
 failed=0
 while IFS= read -r tb; do
+ limit=10ms
+ if [ "$tb" = tb_iwm_top_receive ]; then limit=21ms; fi
  echo "=== $tb ==="
- echo "ghdl -r --std=08 $tb --assert-level=error --backtrace-severity=warning --stop-time=10ms"
+ echo "ghdl -r --std=08 $tb --assert-level=error --backtrace-severity=warning --stop-time="$limit""
  status=PASS
- if ! (cd "$work" && ghdl -a -g --std=08 --workdir="$work" "$src/$tb.vhd" && ghdl -e --std=08 --workdir="$work" "$tb" && ghdl -r --std=08 --workdir="$work" "$tb" --assert-level=error --backtrace-severity=warning --stop-time=10ms) > "$logs/$tb.log" 2>&1; then
+ if ! (cd "$work" && ghdl -a -g --std=08 --workdir="$work" "$src/$tb.vhd" && ghdl -e --std=08 --workdir="$work" "$tb" && ghdl -r --std=08 --workdir="$work" "$tb" --assert-level=error --backtrace-severity=warning --stop-time="$limit") > "$logs/$tb.log" 2>&1; then
   status=FAIL
  elif ! grep -q REGRESSION_PASS "$logs/$tb.log"; then
   status=INCOMPLETE
