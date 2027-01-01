@@ -12,6 +12,8 @@ programmable=${ECP5_PROGRAMMABLE_MFM:-false}
 case "$programmable" in true|false) ;; *) echo "Invalid ECP5_PROGRAMMABLE_MFM" >&2; exit 2;; esac
 host_q3=${ECP5_HOST_Q3:-false}
 case "$host_q3" in true|false) ;; *) echo "Invalid ECP5_HOST_Q3" >&2; exit 2;; esac
+native_ism=${ECP5_NATIVE_ISM_Q3:-$host_q3}
+case "$native_ism" in true|false) ;; *) echo "Invalid ECP5_NATIVE_ISM_Q3" >&2; exit 2;; esac
 target=${ECP5_TARGET:-swim_top}
 case "$target" in swim_top|swim_q3_host_prototype|swim_q3_decoder_bridge) ;; *) echo "Invalid ECP5_TARGET" >&2; exit 2;; esac
 early=${ECP5_EARLY_DELIVERY:-false}
@@ -27,7 +29,7 @@ while IFS= read -r f; do
   ghdl -a --std=08 --workdir="$work" "$f"
 done < rtl.f
 if [ "$target" = swim_top ]; then
-  ghdl --synth --std=08 --workdir="$work" --out=verilog -gPROGRAMMABLE_MFM="$programmable" -gEXPERIMENTAL_DIRECT_Q3="$host_q3" "$target" > "ecp5-results/$target.v"
+  ghdl --synth --std=08 --workdir="$work" --out=verilog -gPROGRAMMABLE_MFM="$programmable" -gEXPERIMENTAL_DIRECT_Q3="$host_q3" -gNATIVE_ISM_Q3_MODE="$native_ism" "$target" > "ecp5-results/$target.v"
 elif [ "$target" = swim_q3_host_prototype ]; then
   ghdl --synth --std=08 --workdir="$work" --out=verilog -gEARLY_DELIVERY="$early" -gDIRECT_DELIVERY="$direct" -gGUARD_CYCLES="$guard" "$target" > "ecp5-results/$target.v"
 else
