@@ -1,7 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 entity swim_flux_recovery is
- generic(CELL_CYCLES : positive := 96; ACTIVE_LOW : boolean := true);
+ generic(CELL_CYCLES : positive := 96; ACTIVE_LOW : boolean := true; TRACK_CENTER : boolean := false);
  port(clk, reset, enable, read_pin : in std_logic;
       bit_tick, channel_bit, collision : out std_logic);
 end;
@@ -29,7 +29,8 @@ begin
  if seen='1' then collision<='1'; end if;
  seen<='1';
  -- bounded one-cycle phase correction toward cell center
- if phase<CENTER then p:=phase+1;
+ if TRACK_CENTER and seen='0' then p:=CENTER;
+ elsif phase<CENTER then p:=phase+1;
  elsif phase>CENTER then p:=phase-1; end if;
  end if;
  if p=CELL_CYCLES-1 then

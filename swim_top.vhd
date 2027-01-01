@@ -103,7 +103,7 @@ begin
   signal en : std_logic;
  begin
   en<='1' when ism='0' and iw='0' and motor='1' and iwm_sel=std_logic_vector(to_unsigned(k,2)) else '0';
-  u: entity work.swim_flux_recovery generic map(iwm_cycles(periods(k)),true)
+  u: entity work.swim_flux_recovery generic map(iwm_cycles(periods(k)),true,true)
   port map(clk,rst,en,rddata_n,iwm_rx_ticks(k),iwm_rx_bits(k),iwm_rx_collisions(k));
  end generate;
  iwm_rx_tick<=iwm_rx_ticks(to_integer(unsigned(iwm_sel)));
