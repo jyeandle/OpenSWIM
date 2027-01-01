@@ -9,7 +9,8 @@ entity swim_board is
  EXPERIMENTAL_Q3_CAPTURE : boolean := true;
  PROGRAMMABLE_MFM : boolean := true; FCLK_HZ : positive := 15667200;
  EXPERIMENTAL_D7_CAPTURE : boolean := false;
- EXPERIMENTAL_SYNC_TX : boolean := false);
+ EXPERIMENTAL_SYNC_TX : boolean := false;
+ EXPERIMENTAL_SYNC_RX : boolean := false);
  port(clk, host_reset_n, run_ok, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_rx : in std_logic_vector(7 downto 0);
@@ -57,7 +58,8 @@ begin
  EXPERIMENTAL_SHARED_PHASE=>EXPERIMENTAL_SHARED_PHASE,
  EXPERIMENTAL_ISM_MOTOR_TIMER=>EXPERIMENTAL_ISM_MOTOR_TIMER,
  EXPERIMENTAL_Q3_CAPTURE=>EXPERIMENTAL_Q3_CAPTURE,
- EXPERIMENTAL_SYNC_TX=>EXPERIMENTAL_SYNC_TX)
+ EXPERIMENTAL_SYNC_TX=>EXPERIMENTAL_SYNC_TX,
+ EXPERIMENTAL_SYNC_RX=>EXPERIMENTAL_SYNC_RX)
  port map(clk=>clk,reset_n=>core_reset_n,fclk=>fclk,dev_n=>dev_n,
  address=>address,host_data_in=>host_rx,host_data_out=>host_tx,
  host_data_oe=>bus_oe,rddata_n=>rddata_n,sense=>sense,
