@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from ci_execution_policy import execution_policy
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = {
@@ -87,4 +88,11 @@ if __name__ == "__main__":
     except Exception as exc:
         result = {"mode":"shadow", "full_fallback":True, "error":str(exc),
                   "candidate_selected":sorted(set(TARGETS) | {"standalone_synthesis"}), "actual_selected":sorted(set(TARGETS) | {"standalone_synthesis"})}
+    targets = set(TARGETS) | {"standalone_synthesis"}
+    policy = execution_policy(result, targets,
+                              enabled=os.environ.get("TARGETED_EXECUTION") == "true",
+                              event=os.environ.get("GITHUB_EVENT_NAME", ""),
+                              ref=os.environ.get("GITHUB_REF", ""))
+    result["execution_policy"] = policy
+    result["job_decisions"] = {job: job in policy["selected"] for job in sorted(targets)}
     print(json.dumps(result, indent=2, sort_keys=True))
