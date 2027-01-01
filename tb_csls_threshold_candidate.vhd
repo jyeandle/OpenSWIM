@@ -7,14 +7,14 @@ architecture test of tb_csls_threshold_candidate is
  signal csls:std_logic_vector(7 downto 0);
  signal corrected,narrow,wide:std_logic;
  signal x:natural range 0 to 2047;
- signal b,c,d:natural range 0 to 1036;
+ signal b,c,d:natural range 0 to 1038;
  signal cells:natural range 0 to 4;
- signal mb,mc,md:natural range 0 to 1036;
+ signal mb,mc,md:natural range 0 to 1038;
  signal mcell:natural range 0 to 4;
  signal mn,mw:std_logic;
  signal mx:natural range 0 to 2047:=0;
 begin
- m:entity work.swim_csls_threshold_candidate port map(259,259,259,259,x"FF",'1',mx,mb,mc,md,mcell,mn,mw);
+ m:entity work.swim_csls_threshold_candidate port map(261,259,259,259,x"FF",'1',mx,mb,mc,md,mcell,mn,mw);
  u:entity work.swim_csls_threshold_candidate port map(30,48,28,47,csls,corrected,x,b,c,d,cells,narrow,wide);
  process
  variable e,kc:natural;
@@ -38,11 +38,11 @@ begin
  end loop;
  for i in 0 to 2047 loop
  mx<=i; wait for 1 ns;
- assert mb=518 and mc=777 and md=1036 severity failure;
- assert (mn='1')=(i<259) and (mw='1')=(i>=1036) severity failure;
- if i<259 or i>=1036 then kc:=0;
- elsif i<518 then kc:=2;
- elsif i<777 then kc:=3;
+ assert mb=520 and mc=779 and md=1038 severity failure;
+ assert (mn='1')=(i<261) and (mw='1')=(i>=1038) severity failure;
+ if i<261 or i>=1038 then kc:=0;
+ elsif i<520 then kc:=2;
+ elsif i<779 then kc:=3;
  else kc:=4; end if;
  assert mcell=kc severity failure;
  end loop;
