@@ -41,7 +41,7 @@ begin
  if pending='1' then
  if countdown=1 then
  pending<='0'; countdown<=0; age:=0; saturated<='0';
- if r>0 then missed<='1'; else r:=queued_width; end if;
+ if remaining>1 then missed<='1'; else r:=queued_width; end if;
  else countdown<=countdown-1; end if;
  elsif anchored='1' then
  if age<807 then
@@ -59,7 +59,7 @@ begin
  if anchored='0' then age:=0; end if;
  if fresh_anchor='1' and saturated='0' and spacing=age and tick='1' and spacing>0 then
  age:=0; saturated<='0';
- if r>0 then missed<='1'; else r:=width_ticks; end if;
+ if remaining>1 then missed<='1'; else r:=width_ticks; end if;
  elsif spacing<=age then missed<='1';
  else countdown<=spacing-age; anchored<='1'; pending<='1'; queued_width<=width_ticks; end if;
  end if;
