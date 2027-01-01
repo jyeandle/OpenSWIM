@@ -67,6 +67,21 @@ begin
    for b in 7 downto 0 loop bitcell(second(b)); end loop;
   end loop;
  end loop;
+ -- Characterize the current first-bit phase policy when cell tick
+ -- coincides with initial parallel load. No bit is consumed on load.
+ rst<='1'; en<='0'; mode<='1'; cell<='0'; step;
+ rst<='0'; en<='1'; step;
+ d<=first; wr<='1'; step; wr<='0'; step;
+ for i in 1 to 7 loop
+  ft<='1'; cell<='1'; step;
+  assert pulse='0' and under='0' and ready='0' severity failure;
+  ft<='0'; cell<='0'; step;
+ end loop;
+ ft<='1'; cell<='1'; step;
+ assert pulse='0' and ready='1' and under='0' report "coincident load/cell policy" severity failure;
+ ft<='0'; cell<='0'; step;
+ for b in 7 downto 0 loop bitcell(first(b)); end loop;
+ cell<='1'; step; assert under='1' severity failure;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
