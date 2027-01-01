@@ -76,3 +76,4 @@ tb_csls_compensation
 tb_csls_event
 tb_csls_tagged
 tb_interval_lifecycle
+tb_csls_pair_resolver
