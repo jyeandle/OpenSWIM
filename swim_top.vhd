@@ -88,7 +88,7 @@ begin
  token_in <= (iready and data_read_selected and motor and not ism and not iw and not access_s) & std_logic_vector(rx_gen);
  qualified_read <= iread and token_out(32) and not ism and motor and not iw when unsigned(token_out(31 downto 0))=rx_gen else '0';
  u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,serial_tick,bit_in and tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen);
- u_regs: entity work.swim_ism_registers generic map(EXPERIMENTAL_PHASE_READBACK,EXPERIMENTAL_SHARED_PHASE) port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte,phase_in);
+ u_regs: entity work.swim_ism_registers generic map(EXPERIMENTAL_PHASE_READBACK,EXPERIMENTAL_SHARED_PHASE) port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte,phase_in,ism_motor_effective,'1');
  u_mfm: entity work.swim_ism_mfm generic map(SESSION_CRC_RESET) port map(clk,rst,init,active and not gcr and not prog,sm(4),serial_tick,bit_in,tx,valid,mark,cr,mpop,mout,merr,mcrc,mpush,mmark,mr);
  u_gcr: entity work.swim_ism_gcr port map(clk,rst or init,active and gcr,sm(4),serial_tick,bit_in,tx,valid,gpop,gout,gerr,gpush,gr);
  pop<=ppop when prog='1' else gpop when gcr='1' else mpop; rx<=gr when gcr='1' else mr; rpush<=gpush when gcr='1' else mpush;

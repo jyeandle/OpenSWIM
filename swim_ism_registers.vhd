@@ -17,7 +17,8 @@ entity swim_ism_registers is
  live_address : in std_logic_vector(3 downto 0) := "0000";
  separate_live : in std_logic := '0';
  dat1byte : out std_logic := '0';
- phase_in : in std_logic_vector(3 downto 0) := "0000");
+ phase_in : in std_logic_vector(3 downto 0) := "0000";
+ effective_motor : in std_logic := '0'; use_effective_motor : in std_logic := '0');
 end;
 architecture rtl of swim_ism_registers is
  signal p : std_logic_vector(7 downto 0) := x"F0";
@@ -46,7 +47,7 @@ begin
  dat1byte <= hs(7) and selected and not reset;
  hs(6)<='1' when (m(4)='1' and n=0) or (m(4)='0' and n=2) else '0';
  hs(5)<='1' when e/=x"00" else '0';
- hs(4)<=m(7); hs(3)<=sense; hs(2)<=rddata; hs(1)<=not crc_ok; hs(0)<=q(8) when n>0 else '0';
+ hs(4)<=effective_motor when use_effective_motor='1' else m(7); hs(3)<=sense; hs(2)<=rddata; hs(1)<=not crc_ok; hs(0)<=q(8) when n>0 else '0';
  la<=live_address when separate_live='1' else address;
  phase_read(7 downto 4) <= p(7 downto 4);
  phase_bits: for i in 0 to 3 generate
