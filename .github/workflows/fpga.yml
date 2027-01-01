@@ -6,6 +6,45 @@ concurrency:
   group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release-0.61-fpga-mapping' && format('fpga-development-{0}', github.ref) || format('fpga-independent-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release-0.61-fpga-mapping' }}
 jobs:
+  standalone_synthesis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GHDL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl
+          ghdl --version
+      - name: Analyze and synthesize standalone diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p standalone-results
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          while IFS= read -r f; do
+            ghdl -a --std=08 --workdir="$work" "$f"
+          done < rtl.f > standalone-results/analysis.log 2>&1 || { cat standalone-results/analysis.log; exit 1; }
+          failed=0
+          printf 'unit,status\n' > standalone-results/summary.csv
+          for unit in swim_flux_interval swim_transition_bounds swim_correction_params swim_correction_acquire swim_correction_path; do
+            if ghdl --synth --std=08 --workdir="$work" --out=verilog "$unit" > "standalone-results/$unit.v" 2> "standalone-results/$unit.log"; then
+              printf '%s,PASS\n' "$unit" >> standalone-results/summary.csv
+            else
+              printf '%s,FAIL\n' "$unit" >> standalone-results/summary.csv
+              failed=1
+            fi
+            cat "standalone-results/$unit.log"
+          done
+          cat standalone-results/summary.csv
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standalone-synthesis-diagnostics
+          path: standalone-results/
+
   ecp5:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -43,10 +82,6 @@ jobs:
             fixed_write) write=true;;
             programmable_write) write=true; prog=true;;
           esac
-          for unit in swim_flux_interval swim_transition_bounds swim_correction_params swim_correction_acquire swim_correction_path; do
-            echo "Standalone synthesis diagnostic: $unit"
-            ghdl --synth --std=08 --workdir="$work" --out=verilog "$unit" > "fpga-results/$unit.v" 2> "fpga-results/$unit.log" || { cat "fpga-results/$unit.log"; echo "FAILED: $unit"; }
-          done
           ghdl --synth --std=08 --workdir="$work" --out=verilog -gFCLK_HZ=${{ matrix.fclk_hz }} -gEXPERIMENTAL_SYNC_TX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_SYNC_RX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_ASYNC_CLEAR="${{ matrix.sync_tx }}" -gEXPERIMENTAL_D7_CAPTURE="${{ matrix.msb_capture }}" -gALLOW_WRITE="$write" -gPROGRAMMABLE_MFM="$prog" -gEXPERIMENTAL_PHASE_READBACK="${{ matrix.phase_readback }}" -gEXPERIMENTAL_SHARED_PHASE="${{ matrix.shared_phase }}" -gEXPERIMENTAL_ISM_MOTOR_TIMER="${{ matrix.motor_timer }}" -gEXPERIMENTAL_Q3_CAPTURE="${{ matrix.q3_capture }}" -gEXPERIMENTAL_CORRECTION=true -gEXPERIMENTAL_PROGRAMMABLE_RX=true swim_top > fpga-results/core.v
           yosys -p 'read_verilog fpga-results/core.v; synth_ecp5 -top swim_top -json fpga-results/core.json; stat' 2>&1 | tee fpga-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json fpga-results/core.json --freq 96 --seed ${{ matrix.seed }} --lpf-allow-unconstrained --textcfg fpga-results/evaluation.config 2>&1 | tee fpga-results/timing.log
