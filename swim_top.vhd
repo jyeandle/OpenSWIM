@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 -- Experimental logical interface, NOT a verified physical pinout.
 entity swim_top is
- generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false; IWM_MOTOR_TICKS : positive := 8388608; EXPERIMENTAL_SYNC_TX : boolean := false; EXPERIMENTAL_SYNC_RX : boolean := false; EXPERIMENTAL_ASYNC_CLEAR : boolean := false; EXPERIMENTAL_CORRECTION : boolean := false);
+ generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false; IWM_MOTOR_TICKS : positive := 8388608; EXPERIMENTAL_SYNC_TX : boolean := false; EXPERIMENTAL_SYNC_RX : boolean := false; EXPERIMENTAL_ASYNC_CLEAR : boolean := false; EXPERIMENTAL_CORRECTION : boolean := false; EXPERIMENTAL_PROGRAMMABLE_RX : boolean := false);
  port(clk, reset_n, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_data_in : in std_logic_vector(7 downto 0);
@@ -37,6 +37,7 @@ architecture rtl of swim_top is
  signal t1,t2,t4,b1,b2,b4,c1,c2,c4, tick, bit_in, collision, write_tick, active, gcr, slow, writing, pulse_req, pulse_collision : std_logic;
  signal errors : std_logic_vector(7 downto 0);
  signal serial_tick, capture_d7, data_read_selected : std_logic;
+ signal mfm_tick,mfm_bit,prx_enable,prx_valid,prx_bit : std_logic;
  signal prog, pp, pf, ppop, pc, pu, legacy_wrreq, legacy_wrdata : std_logic;
  signal rx_gen : unsigned(31 downto 0);
  signal token_in, token_out : std_logic_vector(32 downto 0);
@@ -150,7 +151,24 @@ begin
   correction_even <= (others=>'0'); correction_odd <= (others=>'0');
  end generate;
  u_regs: entity work.swim_ism_registers generic map(EXPERIMENTAL_PHASE_READBACK,EXPERIMENTAL_SHARED_PHASE) port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte,phase_in,ism_motor_effective,'1',correction_read_enable,std_logic_vector(correction_even),std_logic_vector(correction_odd));
- u_mfm: entity work.swim_ism_mfm generic map(SESSION_CRC_RESET) port map(clk,rst,init,active and not gcr and not prog,sm(4),serial_tick,bit_in,tx,valid,mark,cr,mpop,mout,merr,mcrc,mpush,mmark,mr);
+ prx_enable <= active and not gcr and not sm(4) when EXPERIMENTAL_PROGRAMMABLE_RX else '0';
+ prx_candidate: if EXPERIMENTAL_PROGRAMMABLE_RX generate
+  signal f1,f2,fl,r1,r2,rl : std_logic := '0';
+ begin
+  process(clk) begin
+   if rising_edge(clk) then
+    f1<=fclk; f2<=f1; fl<=f2;
+    r1<=rddata_n; r2<=r1; rl<=r2;
+   end if;
+  end process;
+  u_stream: entity work.swim_transition_stream port map(clk,rst,prx_enable,f2 xor fl,rl and not r2,tick,params,prx_valid,prx_bit,open,open,open);
+ end generate;
+ prx_disabled: if not EXPERIMENTAL_PROGRAMMABLE_RX generate
+  prx_valid<='0'; prx_bit<='0';
+ end generate;
+ mfm_tick<=prx_valid when prx_enable='1' else serial_tick;
+ mfm_bit<=prx_bit when prx_enable='1' else bit_in;
+ u_mfm: entity work.swim_ism_mfm generic map(SESSION_CRC_RESET) port map(clk,rst,init,active and not gcr and not prog,sm(4),mfm_tick,mfm_bit,tx,valid,mark,cr,mpop,mout,merr,mcrc,mpush,mmark,mr);
  u_gcr: entity work.swim_ism_gcr port map(clk,rst or init,active and gcr,sm(4),serial_tick,bit_in,tx,valid,gpop,gout,gerr,gpush,gr);
  pop<=ppop when prog='1' else gpop when gcr='1' else mpop; rx<=gr when gcr='1' else mr; rpush<=gpush when gcr='1' else mpush;
  rmark<=mmark and not gcr; crc_ok<=pc when prog='1' else mcrc and not gcr; werr<=(pf or pu) when prog='1' else (gerr or pulse_collision) when gcr='1' else (merr or pulse_collision);
