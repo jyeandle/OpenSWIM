@@ -5,7 +5,7 @@ entity swim_board is
  generic(ALLOW_WRITE : boolean := true;
  EXPERIMENTAL_PHASE_READBACK : boolean := true;
  EXPERIMENTAL_SHARED_PHASE : boolean := true;
- EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false;
+ EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := true;
  EXPERIMENTAL_Q3_CAPTURE : boolean := true;
  PROGRAMMABLE_MFM : boolean := true);
  port(clk, host_reset_n, run_ok, fclk, dev_n : in std_logic;
