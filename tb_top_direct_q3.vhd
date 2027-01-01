@@ -161,6 +161,15 @@ begin
  access_bus(x"F",x"FF"); wait for 40 us;
  assert pulse_count=before_write+8 report "IWM fast pulse count" severity failure;
  assert abs(pulse_gap-2 us)<11 ns report "IWM fast absolute cell period" severity failure;
+ -- After the serializer runs empty, Q6 low/Q7 high exposes handshake.
+ a<=x"C"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(7 downto 6)="10" report "IWM empty/underrun handshake" severity failure;
+ dev_n<='1'; wait for 650 ns;
+ -- Restore write selection and confirm transmission can resume.
+ access_bus(x"D",x"00");
+ before_write:=pulse_count;
+ access_bus(x"F",x"FF"); wait for 40 us;
+ assert pulse_count=before_write+8 report "IWM transmission after underrun" severity failure;
  reset_n<='0'; wait for 100 ns;
  assert wr='0' and wp='0' report "IWM fast reset inhibition" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
