@@ -47,6 +47,22 @@ begin
  assert oe='1' and dout=expected report "host correction mismatch: " & to_hstring(dout) severity failure;
  dev_n<='1'; wait for 150 ns;
  end loop;
+ -- Repeat acquisition after reset with a non-mark termination.
+ reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
+ access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ assert ism='1' severity failure;
+ access_bus(x"6",x"00");
+ access_bus(x"3",x"30"); access_bus(x"3",x"40"); access_bus(x"3",x"00"); access_bus(x"3",x"0C");
+ for i in 4 to 15 loop access_bus(x"3",x"00"); end loop;
+ access_bus(x"5",x"10"); access_bus(x"7",x"08");
+ for i in 1 to 10 loop word(x"AAAA"); end loop;
+ word(x"A492"); wait for 60 us;
+ access_bus(x"6",x"08");
+ for i in 0 to 3 loop
+ a<=x"8"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"00" report "unqualified flux produced correction" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ end loop;
  done(k)<='1'; wait;
  end process;
  end generate;
