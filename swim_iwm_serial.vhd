@@ -17,7 +17,9 @@ entity swim_iwm_serial is
       clear_fclk_tick : in std_logic := '0';
       synchronous_tx : in std_logic := '0';
       timed_tx_window : in std_logic := '0';
-      tx_window_open : in std_logic := '0');
+      tx_window_open : in std_logic := '0';
+      initial_load_enable : in std_logic := '0';
+      initial_fclk_tick : in std_logic := '0');
 end entity;
 architecture rtl of swim_iwm_serial is
  signal shift_rx, latch_rx, shift_tx, hold_tx : std_logic_vector(7 downto 0) := (others=>'0');
@@ -28,7 +30,9 @@ architecture rtl of swim_iwm_serial is
  signal clear_remaining : natural range 0 to 14 := 0;
  signal clear_generation : unsigned(31 downto 0) := (others=>'0');
  signal accepted_write : std_logic;
- signal bits_left : natural range 0 to 7 := 0;
+ signal bits_left : natural range 0 to 8 := 0;
+ signal initial_loaded : std_logic := '0';
+ signal initial_remaining : natural range 0 to 8 := 0;
 begin
  accepted_write <= tx_write when synchronous_tx='0' or timed_tx_window='0' or tx_window_open='1' else '0';
  rx_generation <= generation;
@@ -42,10 +46,12 @@ begin
  if rising_edge(clk) then
   wr_pulse <= '0';
   if reset='1' or enable='0' then
+   initial_loaded<='0'; initial_remaining<=0;
    shift_rx <= (others=>'0'); latch_rx <= (others=>'0');
    shift_tx <= (others=>'0'); hold_tx <= (others=>'0');
    seen<='0'; valid_rx<='0'; pending<='0'; overrun<='0'; underrun<='0'; bits_left<=0; freeze_cells<=0; freeze_tail<=0; clear_remaining<=0;
   elsif write_mode='0' then
+   initial_loaded<='0'; initial_remaining<=0;
    pending<='0'; bits_left<=0; underrun<='0';
    if synchronous_rx='0' then
     freeze_cells<=0; freeze_tail<=0;
@@ -82,6 +88,17 @@ begin
    freeze_cells<=0; freeze_tail<=0; clear_remaining<=0;
    seen<='0'; valid_rx<='0'; shift_rx<=(others=>'0'); overrun<='0';
    p := pending;
+   if initial_load_enable='1' and synchronous_tx='0' and initial_loaded='0' then
+    if initial_remaining=0 then
+     if accepted_write='1' then initial_remaining<=8; end if;
+    elsif initial_fclk_tick='1' then
+     initial_remaining<=initial_remaining-1;
+     if initial_remaining=1 then
+      shift_tx<=hold_tx; bits_left<=8; initial_loaded<='1'; p:='0';
+     end if;
+    end if;
+    if accepted_write='1' then hold_tx<=tx_data; p:='1'; end if;
+   else
    if underrun='0' and cell_tick='1' then
     if bits_left=0 then
      if p='1' then
@@ -97,6 +114,7 @@ begin
    -- Apple SWIM reference p.12: latest host write replaces pending byte.
    if accepted_write='1' and underrun='0' then
     if not (cell_tick='1' and bits_left=0 and pending='0') then hold_tx<=tx_data; p:='1'; end if;
+   end if;
    end if;
    pending<=p;
   end if;
