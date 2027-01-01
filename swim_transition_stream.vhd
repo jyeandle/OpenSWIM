@@ -18,7 +18,8 @@ architecture rtl of swim_transition_stream is
  type thresholds is array(0 to 3) of natural range 0 to 2047;
  signal a,b,c,d,aq,bq,cq,dq : thresholds := (others=>0);
  signal idx : natural range 0 to 3;
- signal classify_pending : std_logic := '0';
+ signal classify_pending, select_pending : std_logic := '0';
+ signal following_long_q : std_logic := '0';
  signal current_q,following_q : natural range 0 to 2047 := 0;
 begin
  measured <= elapsed+1 when half_tick='1' and elapsed<2047 else elapsed;
@@ -33,7 +34,7 @@ begin
   if rising_edge(clk) then aq<=a; bq<=b; cq<=c; dq<=d; end if;
  end process;
  seed_boundary<=bq(0);
- next_long <= '1' when following_q>=seed_boundary else '0';
+ next_long <= following_long_q;
  idx<=0 when previous_long='0' and next_long='0' else
       1 when previous_long='0' else 2 when next_long='0' else 3;
  boundary23<=bq(idx);
@@ -47,13 +48,16 @@ begin
  if rising_edge(clk) then
  bit_valid<='0'; bit_value<='0'; narrow_error<='0'; wide_error<='0'; overrun<='0';
  if reset='1' or enable='0' then
- elapsed<=0; pending<=0; seen<='0'; have_pending<='0'; previous_long<='0'; remaining<=0; classify_pending<='0';
+ elapsed<=0; pending<=0; seen<='0'; have_pending<='0'; previous_long<='0'; remaining<=0; classify_pending<='0'; select_pending<='0';
  else
  r:=remaining;
  if bit_tick='1' and r>0 then
  bit_valid<='1'; if r=1 then bit_value<='1'; end if; r:=r-1;
  end if;
- classify_pending<='0';
+ classify_pending<=select_pending; select_pending<='0';
+ if select_pending='1' then
+  if following_q>=seed_boundary then following_long_q<='1'; else following_long_q<='0'; end if;
+ end if;
  if classify_pending='1' then
  narrow_error<=narrow; wide_error<=wide;
  if cells>0 then
@@ -65,7 +69,7 @@ begin
  if transition='1' then
  elapsed<=0;
  if seen='1' then
- if have_pending='1' then current_q<=pending; following_q<=measured; classify_pending<='1'; end if;
+ if have_pending='1' then current_q<=pending; following_q<=measured; select_pending<='1'; end if;
  pending<=measured; have_pending<='1';
  end if;
  seen<='1';
