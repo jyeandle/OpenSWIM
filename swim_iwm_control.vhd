@@ -21,6 +21,11 @@ architecture rtl of swim_iwm_control is
  signal live_sw : std_logic_vector(7 downto 0);
  signal la : std_logic_vector(3 downto 0);
  signal motor : std_logic := '0';
+ function test_ticks(n : positive) return positive is
+ begin
+  if n<10 then return 1; else return n/10; end if;
+ end function;
+ constant TEST_MOTOR_TICKS : positive := test_ticks(MOTOR_TICKS);
  signal remaining : natural range 0 to 2*MOTOR_TICKS := 0;
  signal mw, tw : std_logic;
  signal write_session : std_logic := '0';
@@ -37,8 +42,8 @@ begin
  if not is_x(la) then v(to_integer(unsigned(la(3 downto 1)))):=la(0); end if;
  live_sw<=v;
  end process;
- mw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and motor='0' and next_sw(4)='0' else '0';
- tw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and motor='1' else '0';
+ mw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and next_sw(4)='0' and (motor='0' or mode_q(5)='1') else '0';
+ tw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and motor='1' and mw='0' else '0';
  serial_write_mode <= (write_session or tw) and motor and active;
  data_read_selected <= '1' when active='1' and la(0)='0' and live_sw(7 downto 6)="00" and motor='1' else '0';
  serial_read <= '1' when active='1' and access_strobe='1' and address(0)='0' and next_sw(7 downto 6)="00" and motor='1' else '0';
@@ -66,7 +71,7 @@ begin
  elsif access_strobe='1' and sw(4)='1' and next_sw(4)='0' then
  if mode_q(2)='1' then motor<='0'; remaining<=0;
  elsif mode_q(5)='1' then
- if iwm_config(6)='1' then remaining<=2*(MOTOR_TICKS/10); else remaining<=MOTOR_TICKS/10; end if;
+ if iwm_config(6)='1' then remaining<=2*(TEST_MOTOR_TICKS); else remaining<=TEST_MOTOR_TICKS; end if;
  elsif iwm_config(6)='1' then remaining<=2*MOTOR_TICKS;
  else remaining<=MOTOR_TICKS; end if;
  elsif access_strobe='1' and sw(4)='0' and next_sw(4)='0' and sw(5)/=next_sw(5) and iwm_config(7)='1' then
