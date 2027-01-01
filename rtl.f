@@ -41,3 +41,4 @@ swim_marginal_counter.vhd
 swim_csls_compensation.vhd
 swim_csls_event.vhd
 swim_csls_pipeline.vhd
+swim_csls_tagged.vhd
