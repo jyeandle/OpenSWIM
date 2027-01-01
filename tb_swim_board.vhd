@@ -13,7 +13,7 @@ begin
  fc<=not fc after 32 ns;
  dut: entity work.swim_board generic map(ALLOW_WRITE=>false) port map(clk=>clk,host_reset_n=>rst,run_ok=>run_ok,
  fclk=>fc,dev_n=>dev,address=>a,host_rx=>rx,host_tx=>tx,host_tx_oe_n=>hoe,
- phase_rx=>"0000",phase_tx=>p,phase_tx_oe_n=>poe,q3_rx=>'0',rddata_n=>'1',
+ phase_rx=>"1010",phase_tx=>p,phase_tx_oe_n=>poe,q3_rx=>'0',rddata_n=>'1',
  sense=>'0',q3_tx=>open,q3_tx_oe_n=>qoe,motor_n=>m,drive1_n=>d1,drive2_n=>d2,
  drive35_n=>open,hdsel=>open,dat1byte=>open,fixed_tx_oe_n=>foe,
  core_wrreq=>wr,core_wrdata=>wd,fpga_ready=>ready);
@@ -55,7 +55,7 @@ begin
  txn(x"4",x"A5"); txn(x"5",x"01");
  assert poe="0101" and p="0101" and qoe='0' report "ISM direction mapping" severity failure;
  a<=x"C"; dev<='0'; wait for 1 ns;
- assert hoe='0' report "ISM read enable" severity failure;
+ assert hoe='0' and tx=x"A0" report "ISM board phase input readback" severity failure;
  run_ok<='0'; wait for 1 ns; disabled;
  dev<='1'; run_ok<='1'; wait for 1 ns; disabled;
  wait for 40 ns;
