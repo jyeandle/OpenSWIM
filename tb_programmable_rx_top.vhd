@@ -56,6 +56,26 @@ begin
  assert oe='1' and dout=expected report "host correction mismatch: " & to_hstring(dout) severity failure;
  dev_n<='1'; wait for 150 ns;
  end loop;
+ -- Start a fresh receive session, clear any earlier latched error.
+ access_bus(x"5",x"00"); access_bus(x"7",x"08");
+ access_bus(x"A",x"00");
+ -- Three falling edges: first measured interval is far below SS minimum.
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 100 ns;
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 100 ns;
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 200 ns;
+ a<=x"F"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(5)='1' report "receive error handshake missing" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ -- A subsequent wide interval must not replace the first narrow error.
+ wait for 20 us; rd<='0'; wait for 100 ns; rd<='1'; wait for 2 us;
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 200 ns;
+ a<=x"A"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"10" report "first receive error mismatch: " & to_hstring(dout) severity failure;
+ dev_n<='1'; wait for 150 ns;
+ a<=x"F"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(5)='0' report "receive error handshake did not clear" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ access_bus(x"6",x"08");
  done(k)<='1'; wait;
  end process;
  end generate;
