@@ -73,9 +73,11 @@ begin
  if dev_n='0' and d1='1' then
  q3_valid<='0';
  if q3_enable='1' and ism_selected='1' and address(3)='0' and q3_in='1' and q3_prev='0' then
- q3_byte<=data_in; q3_valid<='1'; end if;
+ if half_dev='0' and half_q3='1' then q3_byte<=half_data;
+ else q3_byte<=data_in; end if;
+ q3_valid<='1'; end if;
  elsif dev_n='0' and q3_enable='1' and w1='1' and (q3_valid='0' or iwm_q3='1') and q3_in='1' and q3_prev='0' then
- if iwm_q3='1' and half_dev='0' and half_q3='1' then q3_byte<=half_data;
+ if half_dev='0' and half_q3='1' then q3_byte<=half_data;
  else q3_byte<=data_in; end if;
  q3_valid<='1';
  end if;
