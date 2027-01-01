@@ -21,3 +21,11 @@ Primary source: Apple SWIM Chip User's Reference rev 1.5, 11 Jan 1988, https://m
 | A15 | 4 | physical pin polarity and package-specific signals | retain hardware candidate status; verify against scan |
 
 This is an initial source audit, not a completed compatibility claim. No RTL changed. Next: A07 focused regression and correction, then A03/A06 and Q3 timing. Run existing VHDL, synthesis and FPGA workflows on this branch; report actual results, including speed grades where configured. No hardware qualification implied.
+
+## Production evaluation baseline
+
+Authoritative branch: release-0.61-fpga-mapping. No automatic imports from main. ECP5 25K CABGA256 speed grade 8; 96 MHz minimum, 105.6 MHz preferred. Programmable MFM + Q3, normal writes enabled, phase readback enabled; shared phase and motor timer remain disabled pending reconciliation. Routine core and board evaluation each push, manual seeds 1–5. Grade 6/7 not routine targets.
+
+A04 sampled OR-edge IWM implementation and top-level mode tests passed functional regression through f3cf178. Latest-edge byte retention, one completion per select, no-edge suppression and IWM override of HDSEL are provisional engineering interpretations; physical timing remains unverified.
+
+Evaluation 158 (3213303, grade 6, seed 1): final routed core 104.25 MHz, 2127 COMB, 895 FF; board 101.65 MHz, 2289 COMB, 901 FF. Both use zero block RAM and DSP. Grade 8 evaluation 159 (ee752d3) pending at time of recording. These are fabric results, not electrical qualification.
