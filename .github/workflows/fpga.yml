@@ -641,6 +641,8 @@ jobs:
           path: collected-results
       - name: Aggregate timing diagnostics
         if: always()
+        env:
+          QUALIFIED_BASELINE: 8a5a4a0b95cd763ac825d49e130290e120727f76
         run: |
           python3 scripts/fpga_aggregate.py collected-results ${{ github.event_name == 'workflow_dispatch' && 94 || 30 }}
           cat fpga-matrix-summary.md >> "$GITHUB_STEP_SUMMARY"
