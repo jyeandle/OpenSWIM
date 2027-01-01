@@ -20,7 +20,7 @@ architecture rtl of swim_transition_stream is
  signal idx : natural range 0 to 3;
  signal classify_pending, select_pending : std_logic := '0';
  signal following_long_q : std_logic := '0';
- signal current_q,following_q : natural range 0 to 2047 := 0;
+ signal captured_current_q, current_q,following_q : natural range 0 to 2047 := 0;
 begin
  measured <= elapsed+1 when half_tick='1' and elapsed<2047 else elapsed;
  -- Precompute all history-dependent thresholds before interval classification.
@@ -56,6 +56,7 @@ begin
  end if;
  classify_pending<=select_pending; select_pending<='0';
  if select_pending='1' then
+  current_q<=captured_current_q;
   if following_q>=seed_boundary then following_long_q<='1'; else following_long_q<='0'; end if;
  end if;
  if classify_pending='1' then
@@ -69,7 +70,7 @@ begin
  if transition='1' then
  elapsed<=0;
  if seen='1' then
- if have_pending='1' then current_q<=pending; following_q<=measured; select_pending<='1'; end if;
+ if have_pending='1' then captured_current_q<=pending; following_q<=measured; select_pending<='1'; end if;
  pending<=measured; have_pending<='1';
  end if;
  seen<='1';
