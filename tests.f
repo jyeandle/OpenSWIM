@@ -78,5 +78,5 @@ tb_csls_tagged
 tb_interval_lifecycle
 tb_csls_pair_resolver
 tb_transition_resolve_pipe
-tb_csls_observer.vhd
-tb_csls_pair_capture.vhd
+tb_csls_observer
+tb_csls_pair_capture
