@@ -57,8 +57,10 @@ begin
  bt<='1';
  for i in 1 to 256 loop
   step;
-  assert valid='0' and narrow='0' and wide='0' and overrun='0'
+  assert valid='0' and narrow='0' and overrun='0'
     report "unexpected classification without following interval" severity failure;
+  if i=142 then assert wide='1' report "missing timeout" severity failure;
+  else assert wide='0' report "premature or repeated timeout" severity failure; end if;
  end loop;
  bt<='0';
  -- Disable discards the unresolved interval; reacquisition starts fresh.
@@ -87,8 +89,9 @@ begin
    report "narrow error classification mismatch" severity failure;
  step;
  assert narrow='0' and wide='0' and overrun='0' severity failure;
- rst<='1'; step; rst<='0'; pulse; gap(150); gap(40);
- step; step;
+ rst<='1'; step; rst<='0'; pulse;
+ for i in 1 to 141 loop step; assert wide='0' severity failure; end loop;
+ step;
  assert narrow='0' and wide='1' and overrun='0' and valid='0'
    report "wide error classification mismatch" severity failure;
  step;
