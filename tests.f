@@ -83,3 +83,4 @@ tb_csls_pair_capture
 tb_csls_stream_observer
 tb_transition_stream_tap
 tb_transition_observed
+tb_transition_observed_reg
