@@ -32,11 +32,12 @@ architecture rtl of swim_iwm_serial is
  signal clear_generation : unsigned(31 downto 0) := (others=>'0');
  signal accepted_write : std_logic;
  signal bits_left : natural range 0 to 8 := 0;
+ signal first_bit_pending : std_logic := '0';
  signal initial_loaded : std_logic := '0';
  signal initial_remaining : natural range 0 to 8 := 0;
 begin
  accepted_write <= tx_write when synchronous_tx='0' or timed_tx_window='0' or tx_window_open='1' else '0';
- initial_load_now <= '1' when reset='0' and enable='1' and write_mode='1' and initial_load_enable='1' and synchronous_tx='0' and initial_loaded='0' and initial_remaining=1 and initial_fclk_tick='1' else '0';
+ initial_load_now <= '1' when reset='0' and enable='1' and write_mode='1' and initial_load_enable='1' and synchronous_tx='0' and first_bit_pending='1' and initial_fclk_tick='1' else '0';
  rx_generation <= generation;
  rx_data <= latch_rx when valid_rx='1' else shift_rx;
  rx_ready <= valid_rx; rx_overrun <= overrun;
@@ -48,12 +49,12 @@ begin
  if rising_edge(clk) then
   wr_pulse <= '0';
   if reset='1' or enable='0' then
-   initial_loaded<='0'; initial_remaining<=0;
+   initial_loaded<='0'; initial_remaining<=0; first_bit_pending<='0';
    shift_rx <= (others=>'0'); latch_rx <= (others=>'0');
    shift_tx <= (others=>'0'); hold_tx <= (others=>'0');
    seen<='0'; valid_rx<='0'; pending<='0'; overrun<='0'; underrun<='0'; bits_left<=0; freeze_cells<=0; freeze_tail<=0; clear_remaining<=0;
   elsif write_mode='0' then
-   initial_loaded<='0'; initial_remaining<=0;
+   initial_loaded<='0'; initial_remaining<=0; first_bit_pending<='0';
    pending<='0'; bits_left<=0; underrun<='0';
    if synchronous_rx='0' then
     freeze_cells<=0; freeze_tail<=0;
@@ -96,8 +97,13 @@ begin
     elsif initial_fclk_tick='1' then
      initial_remaining<=initial_remaining-1;
      if initial_remaining=1 then
-      wr_pulse<=hold_tx(7); shift_tx<=hold_tx(6 downto 0)&'0'; bits_left<=7; initial_loaded<='1'; p:='0';
+      shift_tx<=hold_tx; bits_left<=8; initial_loaded<='1'; first_bit_pending<='1'; p:='0';
      end if;
+    end if;
+    if accepted_write='1' then hold_tx<=tx_data; p:='1'; end if;
+   elsif first_bit_pending='1' then
+    if initial_fclk_tick='1' then
+     wr_pulse<=shift_tx(7); shift_tx<=shift_tx(6 downto 0)&'0'; bits_left<=7; first_bit_pending<='0';
     end if;
     if accepted_write='1' then hold_tx<=tx_data; p:='1'; end if;
    else

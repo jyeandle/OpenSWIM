@@ -19,7 +19,8 @@ begin
  rst<='1'; step; rst<='0'; en<='1'; step;
  wr<='1'; step; wr<='0'; assert ready='0' severity failure;
  for i in 1 to 7 loop tick; assert ready='0' and pulse='0' and under='0' severity failure; end loop;
- ft<='1'; step; assert ready='1' and pulse='1' severity failure; ft<='0'; step;
+ ft<='1'; step; assert ready='1' and pulse='0' severity failure; ft<='0'; step;
+ ft<='1'; step; assert pulse='1' severity failure; ft<='0'; step;
  for b in 6 downto 0 loop
  bitcell(first(b));
  if b=5 then d<=second; wr<='1'; step; wr<='0'; step; end if;
@@ -33,7 +34,7 @@ begin
   for i in 1 to 9 loop
    if i=arrival then d<=second; wr<='1'; end if;
    ft<='1'; step;
-   if i=8 then assert pulse='1' severity failure; else assert pulse='0' severity failure; end if;
+   if i=9 then assert pulse='1' severity failure; else assert pulse='0' severity failure; end if;
    assert under='0' severity failure; ft<='0'; wr<='0'; step;
   end loop;
   if arrival=7 then
@@ -64,12 +65,13 @@ begin
    for i in 1 to 10 loop tick; assert ready='1' and pulse='0' and under='0' severity failure; end loop;
    d<=second; wr<='1'; step; wr<='0'; step;
    for i in 1 to 7 loop tick; assert ready='0' severity failure; end loop;
-   ft<='1'; step; assert ready='1' and pulse='1' severity failure; ft<='0'; step;
+   ft<='1'; step; assert ready='1' and pulse='0' severity failure; ft<='0'; step;
+   ft<='1'; step; assert pulse='1' severity failure; ft<='0'; step;
    for b in 6 downto 0 loop bitcell(second(b)); end loop;
   end loop;
  end loop;
  -- Characterize the current first-bit phase policy when cell tick
- -- coincides with initial parallel load. D7 is consumed on load.
+ -- coincides with initial parallel load. D7 is emitted one FCLK after load.
  rst<='1'; en<='0'; mode<='1'; cell<='0'; step;
  rst<='0'; en<='1'; step;
  d<=first; wr<='1'; step; wr<='0'; step;
@@ -79,8 +81,9 @@ begin
   ft<='0'; cell<='0'; step;
  end loop;
  ft<='1'; cell<='1'; step;
- assert pulse='1' and ready='1' and under='0' report "coincident load/cell policy" severity failure;
+ assert pulse='0' and ready='1' and under='0' report "coincident load/cell policy" severity failure;
  ft<='0'; cell<='0'; step;
+ ft<='1'; cell<='1'; step; assert pulse='1' severity failure; ft<='0'; cell<='0'; step;
  for b in 6 downto 0 loop bitcell(first(b)); end loop;
  cell<='1'; step; assert under='1' severity failure;
  report "REGRESSION_PASS" severity note; finish; wait;
