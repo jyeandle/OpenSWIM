@@ -1,7 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 entity tb_q3_host_prototype is
- generic(GUARD_CYCLES : positive := 4);
+ generic(GUARD_CYCLES : positive := 4; EARLY_DELIVERY : boolean := false);
 end;
 architecture test of tb_q3_host_prototype is
  constant T : time := 10416666 fs;
@@ -12,7 +12,7 @@ architecture test of tb_q3_host_prototype is
 begin
  clk<=not clk after T/2;
  dut: entity work.swim_q3_host_prototype
- generic map(GUARD_CYCLES)
+ generic map(GUARD_CYCLES, EARLY_DELIVERY)
  port map(clk,rst,q3,dev,hd,b,e,m,fd,c,f,d);
  process
  variable released_at, latency, min_latency, max_latency : time;
