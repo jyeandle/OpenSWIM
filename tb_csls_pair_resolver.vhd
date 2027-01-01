@@ -67,6 +67,21 @@ begin
  p<=nominal; x<=63; y<=94; h<='0'; a<='1'; sub<='1'; tick; sub<='0'; for stage in 1 to 4 loop tick; end loop;
  assert c='1' severity failure;
  fl<='1'; tick; assert cv='0' and duration=0 severity failure;
+ -- Hold a competing request throughout the busy interval.
+ fl<='0'; p<=nominal; x<=63; y<=94; h<='0'; a<='1'; sub<='1'; wait for 1 ns;
+ assert accept='1' severity failure;
+ tick;
+ p<=(others=>'0'); x<=2047; y<=2047; h<='1'; a<='0';
+ for stage in 1 to 4 loop
+ wait for 1 ns; assert accept='0' severity failure;
+ tick;
+ if stage<4 then assert rv='0' and c='0' severity failure; end if;
+ end loop;
+ assert rv='1' and r='1' and cells=2 and c='1' severity failure;
+ -- Once idle, the held request is eligible; withdraw before next edge.
+ sub<='0'; tick;
+ assert cv='1' and duration=31 severity failure;
+ for j in 1 to 6 loop tick; assert rv='0' and c='0' and cv='0' severity failure; end loop;
  report "pair corrections=" & integer'image(corrections) & " ambiguous=" & integer'image(ambiguities) & " invalid=" & integer'image(invalids) severity note;
  report "REGRESSION_PASS" severity note; finish;
  end process;
