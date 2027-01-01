@@ -21,8 +21,8 @@ begin
  process
  type bytes is array(0 to 15) of std_logic_vector(7 downto 0);
  constant fixture: bytes := (x"18",x"41",x"2E",x"2E",x"18",x"18",x"1B",x"1B",x"2F",x"2F",x"19",x"19",x"97",x"1B",x"57",x"3B");
- procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0); fallback : boolean := false) is begin
- a<=ad; di<=data; q3<='0'; wait for 50 ns; dev_n<='0'; wait for 80 ns; q3<='1'; wait for 40 ns; if not fallback then di<=not data; end if; wait for 30 ns; dev_n<='1'; wait for 210 ns; q3<='0'; wait for 520 ns;
+ procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0); fallback : boolean := false; release_capture : boolean := false) is begin
+ a<=ad; if release_capture then di<=not data; else di<=data; end if; q3<='0'; wait for 50 ns; dev_n<='0'; wait for 80 ns; q3<='1'; wait for 40 ns; if release_capture then di<=data; elsif not fallback then di<=not data; end if; wait for 40 ns; dev_n<='1'; wait for 200 ns; q3<='0'; wait for 520 ns;
  end;
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
@@ -32,11 +32,11 @@ begin
  assert ism='1' report "ISM entry" severity failure;
  -- Setup write uses old synchronous mode; following write uses DEV fallback.
  access_bus(x"5",x"01");
- access_bus(x"4",x"35",true);
+ access_bus(x"4",x"35",release_capture=>true);
  a<=x"C"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"35" report "native asynchronous phase write mismatch" severity failure;
  dev_n<='1'; wait for 650 ns;
- access_bus(x"5",x"00",true);
+ access_bus(x"5",x"00",release_capture=>true);
  access_bus(x"4",x"53");
  a<=x"C"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"53" report "native synchronous phase write mismatch" severity failure;
