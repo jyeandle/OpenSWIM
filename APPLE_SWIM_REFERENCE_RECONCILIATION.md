@@ -91,3 +91,8 @@ User clarification: Q3 OR /DEV rising edge captures host byte; internal parallel
 ### A11.114 — SWIM asynchronous initial load clock confirmed
 
 User explicitly confirms approximately eight cycles of external SWIM FCLK (15.6672 MHz Macintosh, 14.318 MHz Apple II), not eight cycles of a divided clock. Nominal delays 510.62 ns and 558.74 ns. Implement initial parallel-load delay separately from serial cell timing; buffered subsequent bytes transfer at the boundary after preceding LSB, without inserting interbyte delay. Use eight external FCLK ticks as candidate exact digital count; first WRDATA pulse phase relative to load remains separately qualified. No production RTL change in this commit.
+
+
+### A11.123 — Initial asynchronous first-bit phase audit
+
+Source inspection: swim_iwm_cells resets count when disabled and begins counting FCLK ticks on write-session enable, not on initial parallel load. swim_iwm_serial loads after eight synchronized FCLK ticks from accepted host write, suppresses coincident cell tick, and emits D7 on next eligible cell tick. Therefore startup phase is session-relative, not load-relative; subsequent cells retain selected 28/32/56/64 FCLK intervals. Integrated cancellation and coincident load/cell tests passed VHDL runs 517/500 and 518/501. Exact original SWIM phase remains unresolved: need primary timing evidence or explicit user design decision for D7 at load, one FCLK after load, or next existing cell boundary. Do not change production timer based solely on original IWM FPGA implementation. No new independent Apple source verification in this iteration.
