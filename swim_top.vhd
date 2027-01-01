@@ -96,8 +96,8 @@ begin
  -- Internal diagnostics are not equivalent to documented physical error flags.
  errors<=(6=>collision, 0=>(pulse_collision or pu), 3=>pf, others=>'0');
  phases<=sp(3 downto 0) when EXPERIMENTAL_SHARED_PHASE or ism='1' else ip;
- -- Experimental shared direction policy: preserve mask across mode changes.
- phases_oe<=sp(7 downto 4) when EXPERIMENTAL_SHARED_PHASE or ism='1' else "1111";
+ -- IWM forces all phase outputs; retain stored ISM direction mask.
+ phases_oe<=sp(7 downto 4) when ism='1' else "1111";
  -- Provisional timer policy; raw MotorOn still gates write authorization.
  legacy_motor: if not EXPERIMENTAL_ISM_MOTOR_TIMER generate
  ism_motor_effective <= sm(7);

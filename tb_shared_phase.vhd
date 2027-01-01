@@ -58,11 +58,11 @@ begin
  assert ism='1' severity failure;
  bus_access(x"4",mask & pattern);
  assert p=pattern and po=mask report "mixed phase write" severity failure;
- expected<=pattern; expected_oe<=mask; monitor<=true; wait for 1 ns;
+ -- Direction changes intentionally at mode boundaries; verify settled values.
  bus_access(x"6",x"40");
- assert ism='0' report "mixed IWM entry" severity failure;
+ assert ism='0' and p=pattern and po="1111" report "mixed IWM entry: forced outputs" severity failure;
  bus_access(x"D",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"40");
- assert ism='1' report "mixed ISM reentry" severity failure;
+ assert ism='1' and p=pattern and po=mask report "mixed ISM reentry: restored mask" severity failure;
  a<=x"C"; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=(mask & pattern) report "mixed phase readback" severity failure;
  dev_n<='1'; wait for 150 ns;
