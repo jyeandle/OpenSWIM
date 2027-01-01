@@ -16,6 +16,28 @@ begin
  t<=29; wait for 1 ns; assert narrow='1' and cells=0 severity failure;
  t<=139; wait for 1 ns; assert wide='1' severity failure;
  prev<='1'; nxt<='1'; t<=81; wait for 1 ns; assert b=81 and c=110 and cells=3 severity failure;
+ -- Exhaustively verify the current reference classifier, not silicon equivalence.
+ for history in 0 to 3 loop
+  if history>=2 then prev<='1'; else prev<='0'; end if;
+  if history mod 2=1 then nxt<='1'; else nxt<='0'; end if;
+  wait for 1 ns;
+  assert a=30 severity failure;
+  case history is
+   when 0 => assert b=80 and c=108 and d=139 severity failure;
+   when 1 => assert b=80 and c=108 and d=139 severity failure;
+   when 2 => assert b=81 and c=110 and d=141 severity failure;
+   when others => assert b=81 and c=110 and d=141 severity failure;
+  end case;
+  for interval in 0 to 2047 loop
+   t<=interval; wait for 1 ns;
+   if interval<a then assert cells=0 and narrow='1' and wide='0' severity failure;
+   elsif interval<b then assert cells=2 and narrow='0' and wide='0' severity failure;
+   elsif interval<c then assert cells=3 and narrow='0' and wide='0' severity failure;
+   elsif interval<d then assert cells=4 and narrow='0' and wide='0' severity failure;
+   else assert cells=0 and narrow='0' and wide='1' severity failure;
+   end if;
+  end loop;
+ end loop;
  report "transition bounds PASS"; report "REGRESSION_PASS" severity note; std.env.finish;
  end process;
 end;
