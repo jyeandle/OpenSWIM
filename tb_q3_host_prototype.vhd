@@ -44,7 +44,7 @@ begin
  if i<GUARD_CYCLES then assert c='0' and f='0' severity failure; end if;
  end loop;
  assert c='1' and f='0' report "sync completion failed" severity failure;
- if mode=0 then assert d=x"A5" report "near-boundary Q3 lost" severity failure;
+ if mode=0 then assert d=x"A5" report "near-boundary Q3 lost: phase=" & integer'image(phase) & " release_edges=" & integer'image(release_edges) & " guard=" & integer'image(GUARD_CYCLES) & " early=" & boolean'image(EARLY_DELIVERY) & " actual=" & to_hstring(d) severity failure;
  else assert d=x"5A" report "fallback failed" severity failure; end if;
  end if;
  latency:=now-released_at-1 ns;
