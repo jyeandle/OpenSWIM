@@ -29,3 +29,7 @@ Authoritative branch: release-0.61-fpga-mapping. No automatic imports from main.
 A04 sampled OR-edge IWM implementation and top-level mode tests passed functional regression through f3cf178. Latest-edge byte retention, one completion per select, no-edge suppression and IWM override of HDSEL are provisional engineering interpretations; physical timing remains unverified.
 
 Evaluation 158 (3213303, grade 6, seed 1): final routed core 104.25 MHz, 2127 COMB, 895 FF; board 101.65 MHz, 2289 COMB, 901 FF. Both use zero block RAM and DSP. Grade 8 evaluation 159 (ee752d3) pending at time of recording. These are fabric results, not electrical qualification.
+
+## A11 clock architecture evidence
+Apple IWM Device Specification rev 19 (1982), printed p.2: asynchronous slow 7M/8M cells are 28/32 original FCLK periods; fast 8M is 16. Synchronous writes use Q3 timing. https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/hardware/storage/disks/Apple%202%20IWM%20Spec%201982.pdf
+Apple SWIM reference rev 1.5 pp.4,12: Macintosh FCLK 15.6672 MHz; mode bits 3/4 select fast/slow and 7/8 descriptor. Derived candidate SWIM asynchronous counts 56,28,64,32 for mode bits 4:3 = 00,01,10,11. Internal prescale not directly established; do not claim silicon equivalence. ISM setup bit 3 is a separate function. Production currently ignores IWM mode bit 4. Keep synchronous Q3 timing and receive recovery as distinct verification items.
