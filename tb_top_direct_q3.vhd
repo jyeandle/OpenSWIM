@@ -22,7 +22,7 @@ begin
  type bytes is array(0 to 15) of std_logic_vector(7 downto 0);
  constant fixture: bytes := (x"18",x"41",x"2E",x"2E",x"18",x"18",x"1B",x"1B",x"2F",x"2F",x"19",x"19",x"97",x"1B",x"57",x"3B");
  procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
- a<=ad; di<=data; q3<='0'; wait for 50 ns; dev_n<='0'; wait for 80 ns; q3<='1'; wait for 40 ns; di<=not data; wait for 30 ns; dev_n<='1'; wait for 280 ns; q3<='0'; wait for 520 ns;
+ a<=ad; di<=data; q3<='0'; wait for 50 ns; dev_n<='0'; wait for 80 ns; q3<='1'; wait for 40 ns; di<=not data; wait for 30 ns; dev_n<='1'; wait for 210 ns; q3<='0'; wait for 520 ns;
  end;
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
