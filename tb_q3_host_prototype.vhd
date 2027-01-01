@@ -16,6 +16,7 @@ begin
  port map(clk,rst,q3,dev,hd,b,e,m,fd,c,f,d);
  process
  variable released_at, latency, min_latency, max_latency : time;
+ variable deadline_misses : natural := 0;
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  begin
  min_latency:=time'high; max_latency:=0 ns;
@@ -48,6 +49,7 @@ begin
  end if;
  latency:=now-released_at-1 ns;
  if mode/=2 then
+ if latency>55 ns then deadline_misses:=deadline_misses+1; end if;
  if latency<min_latency then min_latency:=latency; end if;
  if latency>max_latency then max_latency:=latency; end if;
  report "Q3_SYNC_LATENCY phase=" & integer'image(phase) & " release_edges=" & integer'image(release_edges) & " mode=" & integer'image(mode) & " latency=" & time'image(latency) severity note;
@@ -60,6 +62,7 @@ begin
  end loop;
  end loop;
  report "Q3_SYNC_LATENCY_RANGE " & time'image(min_latency) & " to " & time'image(max_latency) severity note;
+ report "Q3_SYNC_DEADLINE_MISSES " & integer'image(deadline_misses) & " of 96 (55 ns modeled threshold)" severity note;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
