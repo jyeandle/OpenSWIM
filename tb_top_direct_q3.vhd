@@ -35,6 +35,12 @@ begin
  a<=x"E"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout(4 downto 0)="10101" report "IWM Q3 mode register capture mismatch" severity failure;
  dev_n<='1'; wait for 650 ns;
+ -- No Q3 edge during DEV selection: mode write must use release byte.
+ a<=x"F"; di<=x"EA"; wait for 50 ns; dev_n<='0';
+ wait for 80 ns; di<=x"12"; wait for 40 ns; dev_n<='1'; wait for 720 ns;
+ a<=x"E"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(4 downto 0)="10010" report "IWM DEV fallback mode register mismatch" severity failure;
+ dev_n<='1'; wait for 650 ns;
  access_bus(x"F",x"00");
  access_bus(x"C",x"00"); access_bus(x"E",x"00");
  access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
