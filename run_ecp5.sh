@@ -28,5 +28,9 @@ else
   ghdl --synth --std=08 --workdir="$work" --out=verilog -gEARLY_DELIVERY="$early" -gGUARD_CYCLES="$guard" "$target" > "ecp5-results/$target.v"
 fi
 yosys -Q -l ecp5-results/yosys.log -p "read_verilog ecp5-results/$target.v; synth_ecp5 -top $target -json ecp5-results/$target.json; stat"
-nextpnr-ecp5 --seed "$seed" --25k --package CABGA256 --speed "$speed" --freq 96 --json "ecp5-results/$target.json" --lpf-allow-unconstrained --report ecp5-results/timing.json --log ecp5-results/nextpnr.log
+set --
+if [ "$target" = swim_q3_host_prototype ]; then
+  set -- --pre-pack "$PWD/ecp5_q3_clocks.py"
+fi
+nextpnr-ecp5 "$@" --seed "$seed" --25k --package CABGA256 --speed "$speed" --freq 96 --json "ecp5-results/$target.json" --lpf-allow-unconstrained --report ecp5-results/timing.json --log ecp5-results/nextpnr.log
 echo ECP5_EVALUATION_PASS
