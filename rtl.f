@@ -5,6 +5,10 @@ swim_mfm_encoder.vhd
 swim_mfm_lookahead.vhd
 swim_iwm_switches.vhd
 swim_ism_mode.vhd
+swim_q3_edge_capture.vhd
+swim_q3_cdc.vhd
+swim_q3_associate.vhd
+swim_q3_host_prototype.vhd
 swim_host_bus.vhd
 swim_fclk_sync.vhd
 swim_ism_params.vhd
@@ -31,8 +35,4 @@ swim_ism_gcr.vhd
 swim_programmable_tx.vhd
 swim_read_guard.vhd
 swim_top.vhd
-swim_q3_edge_capture.vhd
-swim_q3_cdc.vhd
-swim_q3_associate.vhd
-swim_q3_host_prototype.vhd
 swim_q3_decoder_bridge.vhd
