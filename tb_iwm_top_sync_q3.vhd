@@ -12,7 +12,7 @@ begin
   function host return positive is
   begin if k=0 then return 15667200; else return 14318000; end if; end;
   constant hp : time := 1 sec/host;
-  function qhalf return time is begin if k=0 then return hp; else return 250 ns; end if; end;
+  function qhalf return time is begin if k=0 then return 4*hp; else return 250 ns; end if; end;
   function recurrence return time is begin if k=0 then return 64*hp; else return 4 us; end if; end;
   constant window_period : time := recurrence;
   signal fclk, reset_n : std_logic := '0';
