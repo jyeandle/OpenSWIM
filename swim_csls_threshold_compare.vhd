@@ -2,7 +2,8 @@ library ieee;
 use ieee.std_logic_1164.all;
 -- Diagnostic comparison only; no production feedback.
 entity swim_csls_threshold_compare is
- port(minimum,first_extension,normal_extension,repeat_extension:in natural range 0 to 259;
+ port(minimum: in natural range 0 to 261;
+ first_extension,normal_extension,repeat_extension:in natural range 0 to 259;
  csls:in std_logic_vector(7 downto 0);
  interval:in natural range 0 to 2047;
  normal_cells,corrected_cells:out natural range 0 to 4;
