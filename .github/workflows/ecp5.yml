@@ -24,7 +24,7 @@ jobs:
             target: swim_q3_host_prototype
             programmable: 'false'
             early: 'true'
-            guard: '1'
+            guard: '2'
     env:
       ECP5_EARLY_DELIVERY: ${{ matrix.early || 'false' }}
       ECP5_GUARD_CYCLES: ${{ matrix.guard || '4' }}
