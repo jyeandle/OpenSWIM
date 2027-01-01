@@ -77,6 +77,19 @@ begin
  access_bus(x"5",x"01");
  access_bus(x"7",x"20",release_capture=>true);
  assert hdsel_oe='1' and hdsel='1' report "HDSEL reset fixture" severity failure;
+ -- Exit ISM while HDSEL is driven, without a hardware reset.
+ access_bus(x"6",x"40",release_capture=>true);
+ assert ism='0' and hdsel_oe='0' report "ISM exit did not release HDSEL" severity failure;
+ access_bus(x"D",x"00"); access_bus(x"F",x"15");
+ a<=x"E"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(4 downto 0)="10101" report "IWM Q3 capture after ISM exit" severity failure;
+ dev_n<='1'; wait for 650 ns;
+ -- Reenter ISM and recreate the actively driven reset fixture.
+ access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ assert ism='1' report "ISM reentry after mode exit" severity failure;
+ access_bus(x"5",x"01",release_capture=>true);
+ access_bus(x"7",x"20",release_capture=>true);
+ assert hdsel_oe='1' and hdsel='1' report "HDSEL reset fixture after reentry" severity failure;
  reset_n<='0'; wait for 1 ns;
  assert hdsel_oe='0' report "reset did not release driven HDSEL" severity failure;
  wait for 100 ns;
