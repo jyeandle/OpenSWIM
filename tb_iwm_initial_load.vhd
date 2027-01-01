@@ -129,6 +129,29 @@ begin
  end loop;
  bitcell(second(7)); assert ready='1' report "holding latch not released at transfer" severity failure;
  for b in 6 downto 0 loop bitcell(second(b)); assert ready='1' severity failure; end loop;
+ -- Simultaneous refill and subsequent byte-load boundary.
+ for occupied in 0 to 1 loop
+  rst<='1'; en<='0'; mode<='1'; cell<='0'; ft<='0'; step;
+  rst<='0'; en<='1'; step;
+  d<=first; wr<='1'; step; wr<='0'; step;
+  for i in 1 to 8 loop tick; end loop;
+  ft<='1'; step; assert pulse='1' severity failure; ft<='0'; step;
+  if occupied=1 then d<=second; wr<='1'; step; wr<='0'; step; end if;
+  for b in 6 downto 0 loop bitcell(first(b)); end loop;
+  d<=x"A3"; wr<='1'; cell<='1'; step;
+  assert pulse='1' and under='0' severity failure;
+  if occupied=1 then assert ready='0' severity failure;
+  else assert ready='1' severity failure; end if;
+  wr<='0'; cell<='0'; step;
+  if occupied=1 then
+   for b in 6 downto 0 loop bitcell(second(b)); assert ready='0' severity failure; end loop;
+   bitcell('1'); assert ready='1' severity failure;
+  end if;
+  for b in 6 downto 0 loop
+   case b is when 5|1|0=>bitcell('1'); when others=>bitcell('0'); end case;
+  end loop;
+  cell<='1'; step; assert under='1' severity failure;
+ end loop;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
