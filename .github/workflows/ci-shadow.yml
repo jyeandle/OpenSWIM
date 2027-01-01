@@ -14,7 +14,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.sha }}
-          QUALIFIED_BASELINE: 8a5a4a0b95cd763ac825d49e130290e120727f76
+          QUALIFIED_BASELINE: 5b943ba07122508cc1c7d7c13a78f35ec48ceb00
         run: |
           python3 scripts/ci_dependencies.py "$BASE" "$HEAD" | tee dependency-report.json
       - uses: actions/upload-artifact@v4
