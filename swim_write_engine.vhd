@@ -142,7 +142,14 @@ begin
  end if;
  end process;
  end generate;
+ separated_history: if PREPARE_FIRST and not DEFER_HISTORY generate
+ converter: entity work.swim_write_interval
+ port map(clk,rst,active,accept and input_pending,input_nominal,input_offset,spacing,interval_ok,
+          accept and not input_pending,first_offset_saved);
+ end generate;
+ shared_history: if not PREPARE_FIRST or DEFER_HISTORY generate
  converter: entity work.swim_write_interval generic map(SPECULATIVE_OFFSET=>DEFER_HISTORY) port map(clk,rst,active,history_accept,conv_nominal,history_input,spacing,interval_ok);
+ end generate;
  scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,sched_request,sched_spacing,sched_width,sched_ready,pulse,missed,sched_idle,capture_anchor);
  fault <= failed or missed or validation_fault;
  process(clk) begin
