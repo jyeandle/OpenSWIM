@@ -51,7 +51,7 @@ begin
      wait for duration/2-100 ns-jitter;
     end loop;
     a<=x"0"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
-    assert oe='1' and dout=pattern report "incorrect sustained host receive byte" severity failure;
+    assert oe='1' and dout=pattern report "incorrect sustained host receive byte: platform=" & integer'image(k) & " mode=" & integer'image(mode) & " offset=" & integer'image(offset) & " byte=" & integer'image(byte_index) & " expected=" & to_hstring(pattern) & " actual=" & to_hstring(dout) & " oe=" & std_logic'image(oe) severity failure;
     dev_n<='1'; wait for 150 ns;
     end loop;
    end loop;
