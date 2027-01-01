@@ -115,6 +115,33 @@ begin
     dev_n<='1'; wait for 100 ns;
     access_bus(x"E",x"00");
    end loop;
+   -- Late refill before the next byte boundary, with native FCLK timing.
+   for mode in 0 to 3 loop
+    reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
+    access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8+3,8)));
+    access_bus(x"E",x"00"); access_bus(x"9",x"00");
+    case mode is when 0=>periods:=56; when 1=>periods:=28; when 2=>periods:=64; when others=>periods:=32; end case;
+    access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+    wait until rising_edge(wp) for 10 us;
+    assert wp='1' severity failure;
+    for b in 2 to 8 loop
+     wait until rising_edge(wp) for 10 us; assert wp='1' severity failure;
+    end loop;
+    previous:=now;
+    -- Complete host write shortly before the next cell, leaving time
+    -- for the sampled bus transaction pipeline.
+    wait for periods*hp-600 ns;
+    access_bus(x"F",x"FF");
+    a<=x"C"; wait for 20 ns; dev_n<='0'; wait for 70 ns;
+    assert oe='1' and dout(7)='0' and dout(6)='1' report "late refill not buffered" severity failure;
+    for b in 1 to 8 loop
+     wait until rising_edge(wp) for 10 us;
+     assert wp='1' and abs(now-previous-periods*hp)<30 ns report "late refill disrupted byte spacing" severity failure;
+     previous:=now; wait for 30 ns;
+     assert oe='1' and dout(7)='1' and dout(6)='1' and wr='1' severity failure;
+    end loop;
+    dev_n<='1'; wait for 100 ns; access_bus(x"E",x"00");
+   end loop;
    -- Cancel an initial pending load through host Q7-off or reset.
    for reason in 0 to 1 loop
     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
