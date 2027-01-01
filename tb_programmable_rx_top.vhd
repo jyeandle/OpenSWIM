@@ -76,6 +76,25 @@ begin
  assert oe='1' and dout(5)='0' report "receive error handshake did not clear" severity failure;
  dev_n<='1'; wait for 150 ns;
  access_bus(x"6",x"08");
+ -- Flux while ACTION is clear must not latch a receive interval error.
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 100 ns;
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 100 ns;
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 200 ns;
+ a<=x"A"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"00" report "inactive receive error: " & to_hstring(dout) severity failure;
+ dev_n<='1'; wait for 150 ns;
+ -- Independent wide error after restarting ACTION.
+ access_bus(x"7",x"08"); access_bus(x"A",x"00");
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 20 us;
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 2 us;
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 200 ns;
+ a<=x"A"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"20" report "wide receive error mismatch: " & to_hstring(dout) severity failure;
+ dev_n<='1'; wait for 150 ns;
+ a<=x"F"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(5)='0' report "wide error did not clear" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ access_bus(x"6",x"08");
  done(k)<='1'; wait;
  end process;
  end generate;
