@@ -35,6 +35,22 @@ begin
  bt<='0';
  -- Reacquire cleanly after disable.
  rst<='1'; step; rst<='0'; pulse; gap(63); gap(94); check_bits(2);
+ -- Consecutive sampled transitions: first pair must retain its 63-tick
+ -- current interval even when the next pair is captured during selection.
+ rst<='1'; step; rst<='0'; pulse; gap(63); gap(1); gap(1);
+ step;
+ assert narrow='0' and wide='0' and overrun='0'
+   report "valid interval corrupted by adjacent capture" severity failure;
+ bt<='1'; step;
+ assert narrow='1' and wide='0' and valid='1' and value='0'
+   report "adjacent narrow interval or first serialized bit lost" severity failure;
+ step;
+ assert valid='1' and value='1' and narrow='0' and wide='0'
+   report "valid interval serialization corrupted" severity failure;
+ step;
+ assert valid='0' and narrow='0' and wide='0' and overrun='0'
+   report "unexpected extra output after adjacent captures" severity failure;
+ bt<='0';
  report "transition stream PASS"; report "REGRESSION_PASS" severity note; std.env.finish;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
