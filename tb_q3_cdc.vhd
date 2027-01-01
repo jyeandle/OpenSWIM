@@ -46,6 +46,19 @@ begin
  end loop;
  before:=count; rst<='0'; wait for 3*T; rst<='1'; wait for 8*T;
  assert count=before report "CDC reset fabricated event" severity failure;
+ -- Abort a source event before the destination synchronizer can deliver it.
+ for phase in 0 to 15 loop
+ before:=count;
+ q3<='0'; wait for 200 ns;
+ wait until rising_edge(clk); wait for T*(2*phase+1)/32;
+ q3<='1'; wait for 1 ns; rst<='0';
+ wait for 3*T; rst<='1'; wait for 8*T;
+ assert count=before report "aborted CDC event escaped reset" severity failure;
+ q3<='0'; wait for 200 ns;
+ expected<=x"C3"; expected_sel<='1'; din<=x"C3"; dev<='0';
+ wait for 40 ns; q3<='1'; wait for 280 ns;
+ assert count=before+1 report "CDC failed to recover after reset" severity failure;
+ end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
