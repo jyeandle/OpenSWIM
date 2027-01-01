@@ -39,6 +39,14 @@ architecture rtl of swim_top is
  signal rx_gen : unsigned(31 downto 0);
  signal token_in, token_out : std_logic_vector(32 downto 0);
  signal qualified_read : std_logic := '0';
+ signal iwm_tx_tick, iwm_rx_tick, iwm_rx_bit, iwm_serial_tick : std_logic;
+ signal iwm_rx_ticks, iwm_rx_bits, iwm_rx_collisions : std_logic_vector(3 downto 0);
+ signal iwm_sel : std_logic_vector(1 downto 0);
+ -- Rounded nominal FPGA cycles; real FCLK drives transmit directly.
+ function iwm_cycles(n : positive) return positive is
+ begin
+  return positive(integer(real(CLK_HZ)*real(n)/real(FCLK_HZ)));
+ end function;
  signal timing_sel : std_logic_vector(1 downto 0);
 begin
  rst<=not reset_n; ism_mode<=ism;
@@ -84,10 +92,27 @@ begin
  elsif expired then count:=0; write_tick<='1'; else count:=count+1; end if;
  end if; end process;
  serial_tick<=write_tick when writing='1' else tick;
+ iwm_sel<=im(4 downto 3);
+ u_iwm_cells: entity work.swim_iwm_cells generic map(64,32)
+ port map(clk,rst,iw and not ism,ft,im(3),iwm_tx_tick,im(4));
+ iwm_recovery: for k in 0 to 3 generate
+  function periods(i : natural) return positive is
+  begin
+   case i is when 0=>return 56; when 1=>return 28; when 2=>return 64; when others=>return 32; end case;
+  end function;
+  signal en : std_logic;
+ begin
+  en<='1' when ism='0' and iw='0' and motor='1' and iwm_sel=std_logic_vector(to_unsigned(k,2)) else '0';
+  u: entity work.swim_flux_recovery generic map(iwm_cycles(periods(k)),true)
+  port map(clk,rst,en,rddata_n,iwm_rx_ticks(k),iwm_rx_bits(k),iwm_rx_collisions(k));
+ end generate;
+ iwm_rx_tick<=iwm_rx_ticks(to_integer(unsigned(iwm_sel)));
+ iwm_rx_bit<=iwm_rx_bits(to_integer(unsigned(iwm_sel)));
+ iwm_serial_tick<=iwm_tx_tick when iw='1' else iwm_rx_tick;
  -- Snapshot qualification with the host address at first sampled assertion.
  token_in <= (iready and data_read_selected and motor and not ism and not iw and not access_s) & std_logic_vector(rx_gen);
  qualified_read <= iread and token_out(32) and not ism and motor and not iw when unsigned(token_out(31 downto 0))=rx_gen else '0';
- u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,serial_tick,bit_in and tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen);
+ u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,iwm_serial_tick,iwm_rx_bit and iwm_rx_tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen);
  u_regs: entity work.swim_ism_registers generic map(EXPERIMENTAL_PHASE_READBACK,EXPERIMENTAL_SHARED_PHASE) port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte,phase_in,ism_motor_effective,'1');
  u_mfm: entity work.swim_ism_mfm generic map(SESSION_CRC_RESET) port map(clk,rst,init,active and not gcr and not prog,sm(4),serial_tick,bit_in,tx,valid,mark,cr,mpop,mout,merr,mcrc,mpush,mmark,mr);
  u_gcr: entity work.swim_ism_gcr port map(clk,rst or init,active and gcr,sm(4),serial_tick,bit_in,tx,valid,gpop,gout,gerr,gpush,gr);
