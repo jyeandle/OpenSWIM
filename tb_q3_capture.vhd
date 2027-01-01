@@ -70,6 +70,24 @@ begin
  wait until access_s='1' or write_s='1' for 100 ns;
  assert access_s='0' and write_s='0' report "IWM write without OR edge" severity failure;
  q3<='0'; ism<='1'; wait for 100 ns;
+ -- Simultaneous rising Q3 and /DEV: one qualified OR edge.
+ a<=x"F"; ism<='0'; enable<='1'; q3<='0'; di<=x"11"; wait for 50 ns;
+ dev_n<='0'; wait for 50 ns; di<=x"D2"; wait for 20 ns;
+ q3<='1'; dev_n<='1';
+ wait until access_s='1' for 100 ns;
+ assert access_s='1' and write_s='1' and aa=x"F" and wd=x"D2" report "IWM simultaneous rising edges" severity failure;
+ wait for 50 ns;
+ assert access_s='0' and write_s='0' report "duplicate simultaneous edge completion" severity failure;
+ -- Simultaneous Q3 rise and /DEV assertion: OR stays high.
+ di<=x"44"; q3<='0'; wait for 50 ns; q3<='1'; dev_n<='0';
+ wait for 100 ns; dev_n<='1';
+ wait until access_s='1' or write_s='1' for 100 ns;
+ assert access_s='0' and write_s='0' report "IWM false edge at assertion" severity failure;
+ q3<='0'; wait for 50 ns;
+ -- Mode transitions must not retain prior transaction capture policy or byte.
+ txn(x"4",'1','1','1',x"A5",'1');
+ txn(x"F",'1','0','1',x"69",'1');
+ txn(x"4",'1','1','1',x"A5",'1');
  -- One system-clock high gap: both /DEV edges are sampled.
  burst<=true; a<=x"4"; di<=x"A5"; q3<='0'; wait for 50 ns;
  dev_n<='0'; wait for 40 ns; q3<='1'; wait for 30 ns;
