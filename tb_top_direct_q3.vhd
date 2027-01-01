@@ -10,12 +10,14 @@ architecture test of tb_top_direct_q3 is
  signal oe,d1,d2,wr,wp,ism,fault : std_logic;
  signal hdsel,hdsel_oe : std_logic;
  signal q3 : std_logic := '0';
+ signal pulse_count : natural := 0;
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5.208333 ns; fclk<=not fclk after 32 ns;
  dut: entity work.swim_top generic map(PROGRAMMABLE_MFM=>true,EXPERIMENTAL_DIRECT_Q3=>true,NATIVE_ISM_Q3_MODE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'0',q3_fault=>fault,hdsel_out=>hdsel,hdsel_oe=>hdsel_oe);
 
+ process(wp) begin if rising_edge(wp) then pulse_count<=pulse_count+1; end if; end process;
  process(clk) begin
  if rising_edge(clk) and reset_n='1' then assert fault='0' report "unexpected top Q3 fault" severity failure; end if;
  end process;
@@ -25,6 +27,7 @@ begin
  procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0); fallback : boolean := false; release_capture : boolean := false) is begin
  a<=ad; if release_capture then di<=not data; else di<=data; end if; q3<='0'; wait for 50 ns; dev_n<='0'; wait for 80 ns; q3<='1'; wait for 40 ns; if release_capture then di<=data; elsif not fallback then di<=not data; end if; wait for 40 ns; dev_n<='1'; wait for 200 ns; q3<='0'; wait for 520 ns;
  end;
+ variable before_write : natural;
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
  assert ism='0' and wr='0' and hdsel_oe='0' report "reset" severity failure;
@@ -95,6 +98,16 @@ begin
  wait for 100 ns;
  reset_n<='1'; wait for 100 ns;
  assert ism='0' and hdsel_oe='0' and wr='0' report "IWM reset recovery" severity failure;
+ -- IWM serial write: Q3 captures FF while DEV release presents 00.
+ access_bus(x"D",x"00"); access_bus(x"F",x"04");
+ access_bus(x"9",x"00");
+ assert wr='1' report "IWM write gate not enabled" severity failure;
+ before_write:=pulse_count;
+ access_bus(x"F",x"FF");
+ wait for 40 us;
+ assert pulse_count=before_write+8 report "IWM Q3 serial byte pulse count mismatch" severity failure;
+ reset_n<='0'; wait for 100 ns;
+ assert wr='0' and wp='0' report "IWM write reset inhibition" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
 
  end process;
