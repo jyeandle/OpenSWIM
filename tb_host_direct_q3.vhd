@@ -43,6 +43,17 @@ begin
  dev<='0'; wait for 1 ns; assert oe='1' and dout=x"96" severity failure;
  wait for 139 ns; dev<='1'; wait for 1 ns; assert oe='0' severity failure;
  wait for 520 ns; assert count=3 severity failure;
+ -- Reset during a selected synchronous write must abort completion.
+ expected_write<='1'; addr<=x"1"; din<=x"A5"; wait for 40 ns;
+ dev<='0'; wait for 80 ns; q3<='1'; wait for 1 ns;
+ rst<='0'; dev<='1'; wait for 40 ns;
+ assert oe='0' and access_s='0' and write_s='0' severity failure;
+ rst<='1'; wait for 520 ns; q3<='0'; wait for 520 ns;
+ assert count=3 report "reset leaked host completion" severity failure;
+ -- Clean synchronous fallback following reset.
+ expected<=x"69"; din<=x"69"; wait for 40 ns;
+ dev<='0'; wait for 140 ns; dev<='1'; wait for 520 ns;
+ assert count=4 report "post-reset host completion missing" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
