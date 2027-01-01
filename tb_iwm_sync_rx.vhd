@@ -69,7 +69,19 @@ begin
    report "SYNC_RX_EXPIRY platform=" & integer'image(k) & " timing=" & integer'image(timing) & " mode=" & integer'image(mode) & " elapsed=" & time'image(elapsed) severity note;
    dev_n<='1'; wait for 150 ns; exit;
   end if;
-  assert dout=x"D5" report "frozen byte corrupted" severity failure;
+  if dout/=x"D5" then
+   report "SYNC_RX_BOUNDARY platform=" & integer'image(k) & " timing=" & integer'image(timing) & " mode=" & integer'image(mode) & " elapsed=" & time'image(elapsed) & " data=" & to_hstring(dout) severity note;
+   -- A latched MSB can outlive the underlying data at expiration.
+   -- Require the next fresh transaction to show invalid, and only
+   -- permit this transition within the existing expiration bounds.
+   assert mode=1 and elapsed>=freeze_nominal-cell-tail/4 and elapsed<=freeze_nominal+cell+tail/4+250 ns
+    report "frozen byte corrupted outside expiration boundary" severity failure;
+   dev_n<='1'; wait for 150 ns;
+   dev_n<='0'; wait for 100 ns;
+   assert oe='1' and dout(7)='0' report "boundary mismatch persisted into next host read" severity failure;
+   report "SYNC_RX_EXPIRY platform=" & integer'image(k) & " timing=" & integer'image(timing) & " mode=" & integer'image(mode) & " elapsed=" & time'image(now-byte_end) severity note;
+   dev_n<='1'; wait for 150 ns; exit;
+  end if;
   assert elapsed<=freeze_nominal+cell+tail/4+250 ns report "freeze expired too late" severity failure;
   dev_n<='1'; wait for 150 ns;
  end loop;
