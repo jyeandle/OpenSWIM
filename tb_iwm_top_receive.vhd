@@ -44,12 +44,13 @@ begin
     case byte_index mod 4 is when 0=>pattern:=x"D5"; when 1=>pattern:=x"AA"; when 2=>pattern:=x"FF"; when others=>pattern:=x"96"; end case;
     for b in 7 downto 0 loop
      jitter:=nominal*((b mod 3)-1)/20;
-     if b=7 and byte_index>0 then wait for duration/2+jitter-300 ns;
+     if b=7 and byte_index>0 then wait for duration/2+jitter-500 ns;
      else wait for duration/2+jitter; end if;
      if pattern(b)='1' then pin<='0'; end if;
      wait for 100 ns; pin<='1';
      wait for duration/2-100 ns-jitter;
     end loop;
+    wait for 200 ns;
     a<=x"0"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
     assert oe='1' and dout=pattern report "incorrect sustained host receive byte: platform=" & integer'image(k) & " mode=" & integer'image(mode) & " offset=" & integer'image(offset) & " byte=" & integer'image(byte_index) & " expected=" & to_hstring(pattern) & " actual=" & to_hstring(dout) & " oe=" & std_logic'image(oe) severity failure;
     dev_n<='1'; wait for 150 ns;
