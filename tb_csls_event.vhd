@@ -6,20 +6,11 @@ architecture test of tb_csls_event is
  signal clk:std_logic:='0';
  signal rst,en,flush,cap,a,res,rv,r,c,p,o:std_logic:='0';
  signal params:std_logic_vector(127 downto 0):=x"3B571B9719192F2F1B1B18182E2E4118";
- signal params_q:std_logic_vector(127 downto 0):=(others=>'0');
  signal cv:std_logic;
  signal duration:natural range 0 to 259;
 begin
  clk<=not clk after 5 ns;
- dut:entity work.swim_csls_event port map(clk,rst,en,flush,cap,a,res,rv,r,c,p,o);
- -- Experimental resolution-edge parameter snapshot, aligned with c.
- process(clk) begin
-  if rising_edge(clk) then
-   if rst='1' or en='0' or flush='1' then params_q<=(others=>'0');
-   elsif res='1' then params_q<=params; end if;
-  end if;
- end process;
- comp:entity work.swim_csls_compensation port map(clk,rst,en and not flush,c,'1','0',params_q,cv,duration);
+ dut:entity work.swim_csls_pipeline port map(clk,rst,en,flush,cap,a,res,rv,r,params,c,p,o,cv,duration);
  process
  procedure tick(ec,ep,eo:std_logic) is
  begin wait until rising_edge(clk); wait for 1 ns;
