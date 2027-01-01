@@ -31,3 +31,17 @@ Source accessed; selected sections inspected, not a complete review. Production 
 | S11 | U p26 | Address A reads error (summary OCR ambiguous) | swim_ism_registers | implemented; verify detailed register description |
 
 Next: review remaining primary-source pages, production electrical spec, early IWM/ISM references; map exact tests and resolve conflicts before RTL changes. Default writes remain enabled; physical qualification outstanding.
+
+## Phase B — parameter and transition audit (U pp 14–21)
+| ID | Source | Audit result | Evidence / next test |
+|---|---|---|---|
+| P01 | U p21 | All sixteen parameter byte positions match | swim_timing_params; map directed tests |
+| P02 | U p15 | Counter offsets restored in half-clock units | swim_transition_bounds adds 6 to MIN, 4 to subsequent thresholds; verify boundary equality |
+| P03 | U p15 | RPT maximum interpretation not established | swim_transition_bounds cumulative upper limit explicitly provisional |
+| P04 | U pp14–17 | Validate theoretical and empirical parameter vectors independently | existing empirical fixture 18 41 2E 2E 18 18 1B 1B 2F 2F 19 19 97 1B 57 3B requires comparison with printed table; do not assume fixture correct |
+| P05 | U p18 | TSM transition timing and bypass | verify TIME0/TIME1 and mark pattern against encoder and scheduler |
+| P06 | U p19 | Correction acquisition and host readback | missing demonstrated equivalent; MULT/CSLS not implemented by experimental resolver |
+| P07 | U p19 | Alternating correction samples and host recalculation | add signed correction reference tests after exact arithmetic review |
+| P08 | U pp14–19 | History-dependent read classification | swim_transition_resolve uses conservative lookahead; swim_transition_stream uses simpler seed classification; neither establishes original sequential equivalence |
+
+Scope: host software owns sector formatting and GCR nibblization; controller owns serial encoding, synchronization and MFM CRC. No behavioral RTL changes authorized by this audit. Printed pages 14–21 reviewed via archive PDF text; ambiguous OCR equations require image verification before implementation.
