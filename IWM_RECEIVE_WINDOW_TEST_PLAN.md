@@ -15,3 +15,6 @@ FPGA gate: speed grade 8, 96 MHz, both core and board on both platforms, program
 
 ## Mode-bit reconciliation
 SWIM Chip User's Reference rev 1.5 printed p.12 defines mode bit 0 as internal MSB capture during /DEV low for valid-read determination, not a whole-byte latch selector. Bit 1 selects asynchronous availability-based transfer versus synchronous byte-boundary transfer. Correct experimental D7 enable decode to mode bit 0; do not require config bit 5 or mode bit 1. Existing experimental host D7 hold is only a candidate, not proof of the internal valid-read mechanism. Keep production default unchanged pending integrated qualification.
+
+## MSB candidate mapping checkpoint
+FPGA run 213, seed 1, speed 8: Mac core off/on 140.31/139.41 MHz, COMB 2778/2786, FF 985/987; Apple II board off/on 132.10/132.21 MHz, COMB 2808/2789, FF 991/993. Mac board on 136.26 MHz, 2798 COMB, 993 FF; Apple II core off 126.31 MHz, 2764 COMB, 985 FF. Remaining two jobs pending at checkpoint. All six use zero BRAM/DSP. Functional mode matrix passes current availability-based model; synchronous semantics and physical MSB capture timing remain unqualified. Do not infer production promotion from mapping alone.
