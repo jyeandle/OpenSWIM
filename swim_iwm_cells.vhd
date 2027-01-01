@@ -10,14 +10,20 @@ architecture rtl of swim_iwm_cells is
  signal last_divide8 : std_logic := '1';
  signal last_fast : std_logic := '0';
 begin
- process(clk) variable period : positive; begin
+ process(clk) variable expired : boolean; begin
  if rising_edge(clk) then
  cell_tick<='0';
- if fast='1' then period:=FAST_TICKS; else period:=SLOW_TICKS; end if;
- if divide8='0' then period:=period*7/8; end if;
+ -- Constant terminal comparisons avoid a synthesized variable multiplier.
+ if fast='1' then
+  if divide8='1' then expired:=count>=FAST_TICKS-1;
+  else expired:=count>=FAST_TICKS*7/8-1; end if;
+ else
+  if divide8='1' then expired:=count>=SLOW_TICKS-1;
+  else expired:=count>=SLOW_TICKS*7/8-1; end if;
+ end if;
  if reset='1' or enable='0' or fast/=last_fast or divide8/=last_divide8 then count<=0;
  elsif fclk_tick='1' then
- if count>=period-1 then count<=0; cell_tick<='1'; else count<=count+1; end if;
+ if expired then count<=0; cell_tick<='1'; else count<=count+1; end if;
  end if;
  last_fast<=fast; last_divide8<=divide8;
  end if;
