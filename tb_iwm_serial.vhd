@@ -34,7 +34,10 @@ begin
  assert ready='1' and rx=pattern and overrun='1' report "RX overrun policy mismatch" severity failure;
  rd<='1'; step; rd<='0';
  assert ready='0' and overrun='1' report "Read acknowledgment unexpectedly cleared sticky overrun" severity failure;
- writing<='1'; wr<='1'; step; wr<='0';
+ writing<='1'; tx<=x"AA"; wr<='1'; step;
+ assert space='0' report "pending buffer not full" severity failure;
+ tx<=pattern; step; wr<='0';
+ assert space='0' report "overwrite changed occupancy" severity failure;
  for i in 7 downto 0 loop cell<='1'; step; assert pulse=pattern(i) report "TX bit mismatch" severity failure; cell<='0'; step; end loop;
  cell<='1'; step; assert underrun='1' severity failure;
  report "IWM serial smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
