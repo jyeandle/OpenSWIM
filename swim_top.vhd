@@ -175,8 +175,9 @@ begin
  rmark<=mmark and not gcr; crc_ok<=pc when prog='1' else mcrc and not gcr; werr<=(pf or pu) when prog='1' else (gerr or pulse_collision) when gcr='1' else (merr or pulse_collision);
  -- Internal diagnostics are not equivalent to documented physical error flags.
  -- Route experimental physical interval errors only during active MFM reads.
- -- Preserve legacy diagnostics outside that path; marginal reporting remains open.
- errors<=(6=>(collision and not prx_enable), 5=>(prx_wide and prx_enable),
+ -- Preserve legacy collision diagnostics only during active sessions;
+ -- idle flux must not latch an ISM receive error. Marginal reporting remains open.
+ errors<=(6=>(collision and not prx_enable and active), 5=>(prx_wide and prx_enable),
           4=>(prx_narrow and prx_enable), 0=>(pulse_collision or pu), 3=>pf, others=>'0');
  phases<=sp(3 downto 0) when EXPERIMENTAL_SHARED_PHASE or ism='1' else ip;
  -- IWM forces all phase outputs; retain stored ISM direction mask.
