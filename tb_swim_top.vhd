@@ -21,6 +21,10 @@ begin
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
  assert ism='0' and wr='0' and motor_state='0' and head_select='0' and drive35='0' and drive35_n='1' and q3_oe='0' and q3_out='0' report "reset" severity failure;
+ access_bus(x"F",x"00"); a<=x"C"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(5 downto 0)="111111" report "IWM handshake reserved bits" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ access_bus(x"E",x"00");
  access_bus(x"9",x"00"); assert motor_state='1' report "IWM motor on" severity failure;
  assert drive35_n='1' report "drive35 inactive in IWM" severity failure;
  access_bus(x"8",x"00"); assert motor_state='1' report "IWM motor delay" severity failure;
