@@ -1,6 +1,8 @@
 library ieee;
 use ieee.std_logic_1164.all;
-entity tb_q3_host_prototype is end;
+entity tb_q3_host_prototype is
+ generic(GUARD_CYCLES : positive := 4);
+end;
 architecture test of tb_q3_host_prototype is
  constant T : time := 10416666 fs;
  signal clk : std_logic := '0';
@@ -10,6 +12,7 @@ architecture test of tb_q3_host_prototype is
 begin
  clk<=not clk after T/2;
  dut: entity work.swim_q3_host_prototype
+ generic map(GUARD_CYCLES)
  port map(clk,rst,q3,dev,hd,b,e,m,fd,c,f,d);
  process
  variable released_at, latency, min_latency, max_latency : time;
@@ -33,9 +36,9 @@ begin
  assert c='1' and f='0' and d=x"5A" report "async completion failed" severity failure;
  else
  assert c='0' and f='0' severity failure;
- for i in 1 to 4 loop
+ for i in 1 to GUARD_CYCLES loop
  step;
- if i<4 then assert c='0' and f='0' severity failure; end if;
+ if i<GUARD_CYCLES then assert c='0' and f='0' severity failure; end if;
  end loop;
  assert c='1' and f='0' report "sync completion failed" severity failure;
  if mode=0 then assert d=x"A5" report "near-boundary Q3 lost" severity failure;
