@@ -95,6 +95,24 @@ begin
  assert oe='1' and dout(5)='0' report "wide error did not clear" severity failure;
  dev_n<='1'; wait for 150 ns;
  access_bus(x"6",x"08");
+ -- Missing-transition timeout: no second falling edge is supplied.
+ access_bus(x"7",x"08"); access_bus(x"A",x"00");
+ wait for 20 us;
+ a<=x"F"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(5)='0' report "timeout armed before first flux" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ rd<='0'; wait for 100 ns; rd<='1'; wait for 20 us;
+ a<=x"F"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(5)='1' report "missing flux timeout handshake" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ a<=x"A"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"20" report "missing flux timeout error: " & to_hstring(dout) severity failure;
+ dev_n<='1'; wait for 150 ns;
+ wait for 20 us;
+ a<=x"F"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(5)='0' report "timeout relatched during silence" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ access_bus(x"6",x"08");
  done(k)<='1'; wait;
  end process;
  end generate;
