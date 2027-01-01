@@ -5,6 +5,7 @@ architecture test of tb_swim_top is
  signal clk,fclk : std_logic := '0';
  signal reset_n : std_logic := '0';
  signal dev_n : std_logic := '1';
+ signal q3_in : std_logic := '0';
  signal a,p,po : std_logic_vector(3 downto 0) := x"0";
  signal di,dout : std_logic_vector(7 downto 0) := x"00";
  signal oe,d1,d2,wr,wp,ism,motor_state,head_select,drive35,q3_out,q3_oe,drive35_n : std_logic;
@@ -12,7 +13,7 @@ begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(CLK_HZ=>100000000,FCLK_HZ=>32) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,motor_state,open,"0000",head_select,drive35,q3_out,q3_oe,drive35_n);
+ dut: entity work.swim_top generic map(CLK_HZ=>100000000,FCLK_HZ=>32,EXPERIMENTAL_Q3_CAPTURE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,motor_state,open,"0000",head_select,drive35,q3_out,q3_oe,drive35_n,q3_in);
  assert reset_n/='1' or (wr='0' and wp='0') report "default write protection violated" severity failure;
  process
  procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
@@ -53,6 +54,12 @@ begin
  access_bus(x"7",x"20"); assert head_select='1' severity failure;
  access_bus(x"5",x"13"); assert q3_oe='1' and q3_out='1' severity failure;
  access_bus(x"6",x"40"); assert q3_oe='0' and q3_out='0' report "Q3 mode exit" severity failure; assert ism='0' and head_select='0' and drive35='0' and drive35_n='1' report "ISM exit" severity failure;
+ -- Retained setup bit must not prevent IWM Q3 input capture.
+ -- A held-high Q3 suppresses the IWM write access, then low Q3 permits it.
+ a<=x"9"; di<=x"00"; q3_in<='1'; wait for 50 ns;
+ dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;
+ assert motor_state='0' report "IWM exit retained HDSEL incorrectly bypasses Q3 capture" severity failure;
+ q3_in<='0'; wait for 50 ns;
  access_bus(x"9",x"00"); assert motor_state='1' report "IWM restart" severity failure;
  reset_n<='0'; wait for 1 ns; assert motor_state='0' report "motor reset override" severity failure;
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
