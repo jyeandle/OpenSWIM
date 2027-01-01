@@ -9,7 +9,7 @@ jobs:
       matrix:
         speed: [8]
         seed: [1, 2, 3, 4, 5]
-        configuration: [standard, programmable, q3, q3_early, q3_direct]
+        configuration: [standard, programmable, q3, q3_early, q3_direct, q3_bridge]
         include:
           - configuration: standard
             target: swim_top
@@ -30,6 +30,9 @@ jobs:
             programmable: 'false'
             direct: 'true'
             guard: '1'
+          - configuration: q3_bridge
+            target: swim_q3_decoder_bridge
+            programmable: 'false'
     env:
       ECP5_DIRECT_DELIVERY: ${{ matrix.direct || 'false' }}
       ECP5_EARLY_DELIVERY: ${{ matrix.early || 'false' }}
