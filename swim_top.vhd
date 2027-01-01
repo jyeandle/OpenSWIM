@@ -121,7 +121,8 @@ begin
  serial_q3_rise<=serial_q3_sync and not serial_q3_last;
  iwm_serial_tick<=iwm_tx_tick when iw='1' else iwm_rx_tick;
  -- Snapshot qualification with the host address at first sampled assertion.
- token_in <= (iready and data_read_selected and motor and not ism and not iw and not access_s) & std_logic_vector(rx_gen);
+ -- In experimental latch mode, qualify the assertion-time token with the same MSB sampled by the host interface.
+ token_in <= (iready and data_read_selected and motor and not ism and not iw and not access_s and (ir(7) or not capture_d7)) & std_logic_vector(rx_gen);
  qualified_read <= iread and token_out(32) and not ism and motor and not iw when unsigned(token_out(31 downto 0))=rx_gen else '0';
  u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,iwm_serial_tick,iwm_rx_bit and iwm_rx_tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen);
  u_regs: entity work.swim_ism_registers generic map(EXPERIMENTAL_PHASE_READBACK,EXPERIMENTAL_SHARED_PHASE) port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte,phase_in,ism_motor_effective,'1');
