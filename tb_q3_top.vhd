@@ -38,6 +38,18 @@ begin
  phase_write(x"3C",x"F0"); assert po=x"3" and p=x"C" report "Q3 reenabled" severity failure;
  bus_access(x"4",x"F0"); assert po=x"F" and p=x"0" report "no edge fallback" severity failure;
  bus_access(x"6",x"40"); assert ism='0' and qo='0' severity failure;
+ -- Reenter ISM and actively drive the multiplexed output before reset.
+ bus_access(x"D",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"40");
+ assert ism='1' severity failure;
+ bus_access(x"5",x"01"); bus_access(x"7",x"20");
+ assert qo='1' and qt='1' and hd='1' severity failure;
+ reset_n<='0'; wait for 1 ns;
+ assert qo='0' report "reset must release multiplexed pin" severity failure;
+ wait for 100 ns; reset_n<='1'; wait for 100 ns;
+ assert ism='0' and qo='0' severity failure;
+ bus_access(x"D",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"00"); bus_access(x"F",x"40"); bus_access(x"F",x"40");
+ assert ism='1' and qo='0' report "reset restores Q3 input" severity failure;
+ phase_write(x"A5",x"69"); assert po=x"A" and p=x"5" report "Q3 capture after reset" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
