@@ -197,3 +197,31 @@ jobs:
         with:
           name: csls-pair-ecp5-speed8-seed1
           path: csls-pair-results/
+
+  resolver_pipe_ecp5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install evaluation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl yosys nextpnr-ecp5
+      - name: Map and route experimental CSLS pair resolver
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p resolver-pipe-results
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          while IFS= read -r f; do
+            ghdl -a --std=08 --workdir="$work" "$f"
+          done < rtl.f
+          ghdl --synth --std=08 --workdir="$work" --out=verilog swim_transition_resolve_pipe > resolver-pipe-results/csls.v
+          yosys -p 'read_verilog resolver-pipe-results/csls.v; synth_ecp5 -top swim_transition_resolve_pipe -json resolver-pipe-results/csls.json; stat' 2>&1 | tee resolver-pipe-results/mapping.log
+          nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json resolver-pipe-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg resolver-pipe-results/evaluation.config 2>&1 | tee resolver-pipe-results/timing.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resolver-pipe-ecp5-speed8-seed1
+          path: resolver-pipe-results/
