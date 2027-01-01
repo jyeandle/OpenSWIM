@@ -22,6 +22,7 @@ begin
  step; rst<='1'; step;
  for phase in 0 to 15 loop
  for mode in 0 to 2 loop
+ for release_edges in 2 to 4 loop
  q3<='0'; dev<='1'; wait for 200 ns;
  hd<=x"A5"; fd<=x"5A";
  if mode=2 then m<='0'; else m<='1'; end if;
@@ -30,8 +31,9 @@ begin
  wait until rising_edge(clk); wait for T*(2*phase+1)/32;
  if mode/=1 then q3<='1'; end if;
  wait for 1 ns; dev<='1'; released_at:=now;
- -- Model sampled release after three destination edges.
- step; step; e<='1'; step; e<='0';
+ -- Sweep modeled release detector latency independently of Q3 phase.
+ for i in 1 to release_edges-1 loop step; end loop;
+ e<='1'; step; e<='0';
  if mode=2 then
  assert c='1' and f='0' and d=x"5A" report "async completion failed" severity failure;
  else
@@ -48,12 +50,13 @@ begin
  if mode/=2 then
  if latency<min_latency then min_latency:=latency; end if;
  if latency>max_latency then max_latency:=latency; end if;
- report "Q3_SYNC_LATENCY phase=" & integer'image(phase) & " mode=" & integer'image(mode) & " latency=" & time'image(latency) severity note;
+ report "Q3_SYNC_LATENCY phase=" & integer'image(phase) & " release_edges=" & integer'image(release_edges) & " mode=" & integer'image(mode) & " latency=" & time'image(latency) severity note;
  else
  report "Q3_ASYNC_LATENCY phase=" & integer'image(phase) & " latency=" & time'image(latency) severity note;
  end if;
  step; assert c='0' and f='0' severity failure;
  wait for 300 ns;
+ end loop;
  end loop;
  end loop;
  report "Q3_SYNC_LATENCY_RANGE " & time'image(min_latency) & " to " & time'image(max_latency) severity note;
