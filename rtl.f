@@ -35,3 +35,4 @@ swim_q3_edge_capture.vhd
 swim_q3_cdc.vhd
 swim_q3_associate.vhd
 swim_q3_host_prototype.vhd
+swim_q3_decoder_bridge.vhd
