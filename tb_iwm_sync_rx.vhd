@@ -23,11 +23,13 @@ begin
  process
  procedure access_bus(ad,data: std_logic_vector) is
  begin a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
- variable cell : time;
+ variable cell, tail, freeze_nominal, byte_end, elapsed : time;
  constant pattern : std_logic_vector(7 downto 0):=x"D5";
  begin
  for timing in 0 to 3 loop
  case timing is when 0=>cell:=56*hp; when 1=>cell:=28*hp; when 2=>cell:=64*hp; when others=>cell:=32*hp; end case;
+ if timing<2 then tail:=28*hp; else tail:=32*hp; end if;
+ freeze_nominal:=2*cell+tail;
  for mode in 0 to 1 loop
  reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
  access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(timing*8+mode,8)));
@@ -40,6 +42,7 @@ begin
  wait for cell/2; if pattern(b)='1' then pin<='0'; end if;
  wait for 100 ns; pin<='1'; wait for cell/2-100 ns;
  end loop;
+ byte_end:=now;
  wait for 500 ns;
  if mode mod 2=1 then
  assert dout=x"55" report "MSB latch mode did not hold zero" severity failure;
@@ -54,10 +57,22 @@ begin
  dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"D5" report "synchronous read prematurely cleared frozen byte" severity failure;
  dev_n<='1'; wait for 150 ns;
- wait for 4*cell;
- dev_n<='0'; wait for 100 ns;
- assert oe='1' and dout(7)='0' report "synchronous freeze failed to expire" severity failure;
- dev_n<='1'; wait for 150 ns;
+ -- Poll with fresh DEV transactions so MSB capture cannot hide expiration.
+ -- The media byte end is an external reference; allow one cell plus one
+ -- divided clock for recovery phase and divider alignment uncertainty.
+ loop
+  dev_n<='0'; wait for 100 ns;
+  assert oe='1' report "receive poll not driven" severity failure;
+  elapsed:=now-byte_end;
+  if dout(7)='0' then
+   assert elapsed>=freeze_nominal-cell-tail/4 report "freeze expired too early" severity failure;
+   report "SYNC_RX_EXPIRY platform=" & integer'image(k) & " timing=" & integer'image(timing) & " mode=" & integer'image(mode) & " elapsed=" & time'image(elapsed) severity note;
+   dev_n<='1'; wait for 150 ns; exit;
+  end if;
+  assert dout=x"D5" report "frozen byte corrupted" severity failure;
+  assert elapsed<=freeze_nominal+cell+tail/4+250 ns report "freeze expired too late" severity failure;
+  dev_n<='1'; wait for 150 ns;
+ end loop;
  end loop;
  end loop;
  done(k)<='1'; wait;
