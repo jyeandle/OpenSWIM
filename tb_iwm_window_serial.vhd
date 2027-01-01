@@ -31,6 +31,32 @@ begin
  for b in 1 to 2 loop cell<='1'; step; assert pulse='0' and under='0' severity failure; cell<='0'; step; for n in 1 to 8 loop advance; end loop; end loop;
  write_byte(x"FF"); cell<='1'; step; assert pulse='1' and under='0' severity failure;
  en<='0'; cell<='0'; step; assert win='0' severity failure;
+ -- Exercise writes coincident with each scheduler transition.
+ -- The serializer samples the pre-edge window state.
+ for boundary in 0 to 1 loop
+  rst<='1'; step; rst<='0'; en<='1'; step;
+  write_byte(x"AA");
+  if boundary=0 then
+   for n in 1 to 3 loop advance; end loop;
+   assert win='1' severity failure;
+  else
+   for n in 1 to 7 loop advance; end loop;
+   assert win='0' severity failure;
+  end if;
+  tx<=pattern; wr<='1'; q3<='1'; step;
+  wr<='0'; q3<='0'; step;
+  for b in 7 downto 0 loop
+   cell<='1'; step;
+   if boundary=0 then
+    assert pulse=pattern(b) report "closing-edge write not accepted" severity failure;
+   else
+    if b mod 2=1 then assert pulse='1' report "opening-edge write replaced prior byte" severity failure;
+    else assert pulse='0' report "opening-edge write replaced prior byte" severity failure; end if;
+   end if;
+   cell<='0'; step;
+  end loop;
+  en<='0'; step;
+ end loop;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
