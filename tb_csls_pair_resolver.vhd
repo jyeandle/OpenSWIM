@@ -52,12 +52,17 @@ begin
  end loop;
  assert corrections>0 and invalids>0 severity failure;
  -- Cancel captured pair before resolution, then cancel a registered correction.
+ for stage in 0 to 3 loop
  for mode in 0 to 2 loop
  p<=nominal; x<=63; y<=94; h<='0'; a<='1'; sub<='1'; tick; sub<='0';
+ for j in 1 to stage loop tick; end loop;
  case mode is when 0=>rst<='1'; when 1=>en<='0'; when others=>fl<='1'; end case;
  tick; assert rv='0' and c='0' and cv='0' severity failure;
- rst<='0'; en<='1'; fl<='0'; tick;
+ rst<='0'; en<='1'; fl<='0';
+ for j in 1 to 6 loop tick;
  assert rv='0' and c='0' and cv='0' severity failure;
+ end loop;
+ end loop;
  end loop;
  p<=nominal; x<=63; y<=94; h<='0'; a<='1'; sub<='1'; tick; sub<='0'; for stage in 1 to 4 loop tick; end loop;
  assert c='1' severity failure;
