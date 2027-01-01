@@ -64,3 +64,4 @@ tb_iwm_unlock_native
 tb_iwm_initial_load
 tb_iwm_initial_load_native
 tb_correction_acquire
+tb_correction_registers
