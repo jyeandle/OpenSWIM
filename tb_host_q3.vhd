@@ -8,11 +8,33 @@ architecture test of tb_host_q3 is
  signal q3, en : std_logic := '0';
  signal din, wd : std_logic_vector(7 downto 0) := x"00";
  signal access_s, wr : std_logic;
+ signal db,de,dw,dm : std_logic;
+ signal df : std_logic_vector(7 downto 0);
+ signal begin_count,end_count : natural := 0;
  signal count : natural := 0;
  signal expected : std_logic_vector(7 downto 0) := x"00";
 begin
  clk<=not clk after T/2;
- dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>rst_n,dev_n=>dev,ism_selected=>'0',address=>x"1",data_in=>din,read_data=>x"00",data_out=>open,write_data=>wd,data_oe=>open,access_strobe=>access_s,write_strobe=>wr,access_address=>open,q3=>q3,q3_capture_enable=>en);
+ dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>rst_n,dev_n=>dev,ism_selected=>'0',address=>x"1",data_in=>din,read_data=>x"00",data_out=>open,write_data=>wd,data_oe=>open,access_strobe=>access_s,write_strobe=>wr,access_address=>open,q3=>q3,q3_capture_enable=>en,decoder_begin=>db,decoder_end=>de,decoder_write=>dw,decoder_q3_mode=>dm,decoder_fallback=>df);
+ process(clk)
+ variable pending : boolean := false;
+ variable mode_q : std_logic := '0';
+ begin
+ if rising_edge(clk) then
+ if rst_n='0' then pending:=false;
+ else
+ if db='1' then
+ assert not pending and dw='1' and dm=en report "decoder begin metadata mismatch" severity failure;
+ pending:=true; mode_q:=dm; begin_count<=begin_count+1;
+ end if;
+ if de='1' then
+ assert pending and dw='1' and dm=mode_q report "decoder end metadata mismatch" severity failure;
+ pending:=false; end_count<=end_count+1;
+ end if;
+ assert not (db='1' and de='1') report "overlapping decoder boundaries" severity failure;
+ end if;
+ end if;
+ end process;
  process(clk) begin
  if rising_edge(clk) and access_s='1' then
  assert wr='1' and wd=expected report "Q3 capture or fallback mismatch" severity failure;
@@ -72,6 +94,8 @@ begin
  assert count=before+1 report "near-boundary Q3 lost transaction" severity failure;
  q3<='0'; wait for 520 ns;
  end loop;
+ assert end_count=count report "decoder end/access count mismatch" severity failure;
+ assert begin_count=end_count+1 report "decoder begin count mismatch (one reset abort expected)" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
