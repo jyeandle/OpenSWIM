@@ -51,6 +51,18 @@ begin
  assert valid='0' and narrow='0' and wide='0' and overrun='0'
    report "unexpected extra output after adjacent captures" severity failure;
  bt<='0';
+ -- No following transition: an unclassified interval must not be
+ -- fabricated by the experimental lookahead pipeline.
+ rst<='1'; step; rst<='0'; pulse; gap(63);
+ bt<='1';
+ for i in 1 to 256 loop
+  step;
+  assert valid='0' and narrow='0' and wide='0' and overrun='0'
+    report "unexpected classification without following interval" severity failure;
+ end loop;
+ bt<='0';
+ -- Disable discards the unresolved interval; reacquisition starts fresh.
+ en<='0'; step; en<='1'; pulse; gap(63); gap(94); check_bits(2);
  report "transition stream PASS"; report "REGRESSION_PASS" severity note; std.env.finish;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
