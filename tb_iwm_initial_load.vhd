@@ -25,6 +25,25 @@ begin
  end loop;
  for b in 7 downto 0 loop bitcell(second(b)); end loop;
  cell<='1'; step; assert under='1' severity failure;
+ -- Replacement immediately before, on, or after initial load.
+ for arrival in 7 to 9 loop
+  rst<='1'; en<='0'; cell<='0'; step; rst<='0'; en<='1'; step;
+  d<=first; wr<='1'; step; wr<='0'; step;
+  for i in 1 to 9 loop
+   if i=arrival then d<=second; wr<='1'; end if;
+   ft<='1'; step; ft<='0'; wr<='0'; step;
+   assert pulse='0' and under='0' severity failure;
+  end loop;
+  if arrival=7 then
+   assert ready='1' severity failure;
+   for b in 7 downto 0 loop bitcell(second(b)); end loop;
+  else
+   assert ready='0' severity failure;
+   for b in 7 downto 0 loop bitcell(first(b)); end loop;
+   for b in 7 downto 0 loop bitcell(second(b)); end loop;
+  end if;
+  assert ready='1' severity failure;
+ end loop;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
