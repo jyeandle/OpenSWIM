@@ -20,6 +20,7 @@ begin
  decoder:entity work.swim_mfm_rx port map(clk,rst,en,bt,cb,open,mv,mm);
  dut:entity work.swim_correction_path port map(clk,rst,en,fclk,rd,mv,mm,x"0000000000000000000000000C004030",e,o,ready);
  process
+ variable saved_e,saved_o:unsigned(7 downto 0);
  procedure cell(b:std_logic) is begin
   wait for 450 ns;
   if b='1' then rd<='0'; end if;
@@ -34,9 +35,17 @@ begin
  assert ready='0' report "correction completed before mark" severity failure;
  word(x"4489"); wait for 2 us;
  assert ready='1' report "real decoded A1 mark failed qualification" severity failure;
- assert e/=0 and o/=0 report "expected nonzero correction" severity failure;
+ report "platform " & integer'image(k) & " correction even=" & integer'image(to_integer(e)) & " odd=" & integer'image(to_integer(o));
+ -- Each 2 us interval spans 62/63 half-clocks on Mac, 57/58 on Apple II.
+ -- Allow one additional count for asynchronous edge sampling.
+ if k=0 then
+  assert e>=244 and e<=252 and o>=244 and o<=252 report "Mac correction outside quantization envelope" severity failure;
+ else
+  assert e>=224 and e<=236 and o>=224 and o<=236 report "Apple II correction outside quantization envelope" severity failure;
+ end if;
+ saved_e:=e; saved_o:=o;
  en<='0'; wait for 100 ns;
- assert ready='0' and e/=0 and o/=0 report "correction retention" severity failure;
+ assert ready='0' and e=saved_e and o=saved_o report "correction retention" severity failure;
  done(k)<='1'; wait;
  end process;
  end generate;
