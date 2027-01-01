@@ -45,3 +45,27 @@ Next: review remaining primary-source pages, production electrical spec, early I
 | P08 | U pp14–19 | History-dependent read classification | swim_transition_resolve uses conservative lookahead; swim_transition_stream uses simpler seed classification; neither establishes original sequential equivalence |
 
 Scope: host software owns sector formatting and GCR nibblization; controller owns serial encoding, synchronization and MFM CRC. No behavioral RTL changes authorized by this audit. Printed pages 14–21 reviewed via archive PDF text; ambiguous OCR equations require image verification before implementation.
+
+## Phase C — printed parameter example reconciliation
+Source U pp15–17, https://mirrors.apple2.org.za/www.bitsavers.org/pdf/apple/disk/sony/SWIM_Chip_Users_Ref_198801.pdf . Encode printed rounded values as half-clocks after subtracting 3 full clocks for MIN and 2 for other counters (including RPT and CSLS); MULT and packed precompensation unchanged.
+
+| Parameter | Theoretical hex | Real-world hex | Existing integrated fixture hex |
+|---|---|---|---|
+| MIN | 18 | 18 | 18 |
+| MULT | 41 | 41 | 41 |
+| SSL | 2C | 2A | 2E |
+| SSS | 29 | 2A | 2E |
+| SLL | 19 | 1B | 18 |
+| SLS | 19 | 1B | 18 |
+| RPT | 2B | 2B | 1B |
+| CSLS | 17 | 1B | 1B |
+| LSL | 2F | 2C | 2F |
+| LSS | 2C | 2C | 2F |
+| LLL | 1A | 1C | 19 |
+| LLS | 19 | 1C | 19 |
+| LATE/NORMAL | 97 | 97 | 97 |
+| TIME0 | 1B | 1B | 1B |
+| EARLY/NORMAL | 57 | 57 | 57 |
+| TIME1 | 3B | 3B | 3B |
+
+Existing fixture matches 6/16 real-world bytes (MIN, MULT, LATE/NORMAL, TIME0, EARLY/NORMAL, TIME1). It is not the printed Apple real-world example. Preserve as a separate legacy fixture until provenance is established. Printed example also has an internal NORMAL formula inconsistency: prose says greater of t2/4 and 7, but example uses 7 rather than 7.8336; use printed example for golden-vector tests, do not silently generalize. RPT 0x2B, not fixture 0x1B. P06/P07 clarification (U p19): acquisition uses 32 pairs (64 intervals), then mark validation; correction values 0..192 positive, 193..255 subtract 256. This is not ordinary signed int8. Example 241,37 yields mean 11 and effective FCLK 16.3404 MHz (rounded). Host recalculates parameters. No RTL changes.
