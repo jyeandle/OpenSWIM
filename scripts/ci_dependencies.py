@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Shadow-only conservative lexical dependency report; never gates CI."""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TARGETS = {
+    "ecp5": "swim_top",
+    "board_ecp5": "swim_board",
+    "csls_ecp5": "swim_csls_pipeline",
+    "csls_tagged_ecp5": "swim_csls_tagged",
+    "csls_lifecycle_ecp5": "swim_csls_lifecycle",
+    "csls_pair_ecp5": "swim_csls_pair_resolver",
+    "resolver_pipe_ecp5": "swim_transition_resolve_pipe",
+    "csls_observer_ecp5": "swim_csls_observer",
+    "csls_stream_observer_ecp5": "swim_csls_stream_observer",
+    "transition_observed_ecp5": "swim_transition_observed",
+    "transition_observed_reg_ecp5": "swim_transition_observed_reg",
+    "csls_threshold_ecp5": "swim_csls_threshold_eval",
+    "csls_compare_ecp5": "swim_csls_compare_eval",
+    "csls_compare_pipe_ecp5": "swim_csls_compare_pipe",
+    "csls_compare_tagged_ecp5": "swim_csls_compare_tagged",
+    "csls_bank_adapter_ecp5": "swim_csls_bank_adapter",
+}
+DIAGNOSTICS = set("swim_flux_interval swim_transition_bounds swim_correction_params swim_correction_acquire swim_correction_path".split())
+
+def report(base, head):
+    files = sorted(ROOT.glob("*.vhd"))
+    units, tokens, graph = {}, {}, {}
+    for path in files:
+        source = re.sub(r"--[^\n]*", "", path.read_text()).lower()
+        names = set(re.findall(r"\b(?:entity|package|configuration|context)\s+(\w+)\s+is\b", source))
+        for name in names:
+            if name in units and units[name] != path.name:
+                raise ValueError("duplicate design unit " + name)
+            units[name] = path.name
+        tokens[path.name] = set(re.findall(r"\b[a-z][a-z0-9_]*\b", source))
+    for path, words in tokens.items():
+        graph[path] = sorted({units[w] for w in words & units.keys()} - {path})
+    def closure(names):
+        todo = [units[n] for n in names]
+        seen = set()
+        while todo:
+            node = todo.pop()
+            if node not in seen:
+                seen.add(node)
+                todo.extend(graph[node])
+        return sorted(seen)
+    targets = {job: closure({unit} | (DIAGNOSTICS if job == "ecp5" else set())) for job, unit in TARGETS.items()}
+    workflow = (ROOT / ".github/workflows/fpga.yml").read_text()
+    actual = set(re.findall(r"^  (\w+):\s*$", workflow, re.M))
+    if actual != TARGETS.keys():
+        raise ValueError("FPGA job inventory changed")
+    changed = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", base, head], cwd=ROOT, text=True).splitlines()
+    unknown = [p for p in changed if p not in graph and not p.lower().endswith(".md")]
+    # Testbench changes remain full coverage until regression selection is validated.
+    full = bool(unknown or any(p.startswith("tb_") for p in changed))
+    selected = [j for j, deps in targets.items() if full or set(changed).intersection(deps)]
+    return {"mode":"shadow", "changed":changed, "full_fallback":full, "unknown":unknown,
+            "graph":graph, "target_dependencies":targets, "candidate_selected":selected,
+            "candidate_skipped":sorted(set(targets)-set(selected)),
+            "actual_selected":sorted(targets)}
+
+if __name__ == "__main__":
+    try:
+        result = report(*sys.argv[1:])
+    except Exception as exc:
+        result = {"mode":"shadow", "full_fallback":True, "error":str(exc),
+                  "candidate_selected":sorted(TARGETS), "actual_selected":sorted(TARGETS)}
+    print(json.dumps(result, indent=2, sort_keys=True))
