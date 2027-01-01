@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Shadow-only conservative lexical dependency report; never gates CI."""
 import json
+import os
 import re
 import subprocess
 import sys
@@ -69,7 +70,17 @@ def report(base, head):
 
 if __name__ == "__main__":
     try:
-        result = report(*sys.argv[1:])
+        base, head = sys.argv[1:]
+        baseline = os.environ.get("QUALIFIED_BASELINE", "")
+        if baseline:
+            if not re.fullmatch(r"[0-9a-f]{40}", baseline):
+                raise ValueError("invalid qualified baseline SHA")
+            subprocess.check_call(["git", "merge-base", "--is-ancestor", baseline, head], cwd=ROOT)
+            base = baseline
+        result = report(base, head)
+        result["comparison_base"] = base
+        result["comparison_head"] = head
+        result["qualified_baseline"] = bool(baseline)
     except Exception as exc:
         result = {"mode":"shadow", "full_fallback":True, "error":str(exc),
                   "candidate_selected":sorted(set(TARGETS) | {"standalone_synthesis"}), "actual_selected":sorted(set(TARGETS) | {"standalone_synthesis"})}
