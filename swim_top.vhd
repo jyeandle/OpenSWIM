@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 -- Experimental logical interface, NOT a verified physical pinout.
 entity swim_top is
- generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false; IWM_MOTOR_TICKS : positive := 8388608; EXPERIMENTAL_SYNC_TX : boolean := false; EXPERIMENTAL_SYNC_RX : boolean := false; EXPERIMENTAL_ASYNC_CLEAR : boolean := false);
+ generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false; IWM_MOTOR_TICKS : positive := 8388608; EXPERIMENTAL_SYNC_TX : boolean := false; EXPERIMENTAL_SYNC_RX : boolean := false; EXPERIMENTAL_ASYNC_CLEAR : boolean := false; EXPERIMENTAL_CORRECTION : boolean := false);
  port(clk, reset_n, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_data_in : in std_logic_vector(7 downto 0);
@@ -28,6 +28,8 @@ architecture rtl of swim_top is
  signal addr_q, addr_core, ip : std_logic_vector(3 downto 0);
  signal wd, rd, ir, sr, im, itx, irx, hs, sm, setup, sp, tx, rx, mr, gr : std_logic_vector(7 downto 0);
  signal iwm_config : std_logic_vector(7 downto 5);
+ signal correction_enable, correction_read_enable : std_logic;
+ signal correction_even, correction_odd : unsigned(7 downto 0);
  signal params : std_logic_vector(127 downto 0);
  signal motor, d1, d2, mw, tw, iw, iread, iready, iover, tready, under, iout : std_logic;
  signal mark, valid, cr, init, pop, rpush, rmark, crc_ok, werr : std_logic;
@@ -139,7 +141,15 @@ begin
  -- SWIM host buffering is independent of disk-side FCLK transfer timing.
 
  u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,iwm_serial_tick,iwm_rx_bit and iwm_rx_tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen,synchronous_tx=>sync_tx_selected,timed_tx_window=>'0',synchronous_rx=>sync_rx_selected,freeze_clk_tick=>freeze_tick,delayed_rx_clear=>async_clear_selected,clear_fclk_tick=>ft,initial_load_enable=>im(1),initial_fclk_tick=>ft,initial_load_now=>iwm_initial_load_now);
- u_regs: entity work.swim_ism_registers generic map(EXPERIMENTAL_PHASE_READBACK,EXPERIMENTAL_SHARED_PHASE) port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte,phase_in,ism_motor_effective,'1');
+ correction_enable <= active and not sm(4) and setup(4) and not gcr;
+ correction_read_enable <= '1' when EXPERIMENTAL_CORRECTION else '0';
+ correction_candidate: if EXPERIMENTAL_CORRECTION generate
+  u_correction: entity work.swim_correction_path port map(clk,rst,correction_enable,fclk,rddata_n,mpush,mmark,params,correction_even,correction_odd,open);
+ end generate;
+ correction_disabled: if not EXPERIMENTAL_CORRECTION generate
+  correction_even <= (others=>'0'); correction_odd <= (others=>'0');
+ end generate;
+ u_regs: entity work.swim_ism_registers generic map(EXPERIMENTAL_PHASE_READBACK,EXPERIMENTAL_SHARED_PHASE) port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte,phase_in,ism_motor_effective,'1',correction_read_enable,std_logic_vector(correction_even),std_logic_vector(correction_odd));
  u_mfm: entity work.swim_ism_mfm generic map(SESSION_CRC_RESET) port map(clk,rst,init,active and not gcr and not prog,sm(4),serial_tick,bit_in,tx,valid,mark,cr,mpop,mout,merr,mcrc,mpush,mmark,mr);
  u_gcr: entity work.swim_ism_gcr port map(clk,rst or init,active and gcr,sm(4),serial_tick,bit_in,tx,valid,gpop,gout,gerr,gpush,gr);
  pop<=ppop when prog='1' else gpop when gcr='1' else mpop; rx<=gr when gcr='1' else mr; rpush<=gpush when gcr='1' else mpush;
