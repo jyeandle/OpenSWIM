@@ -1,7 +1,9 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-entity tb_q3_cdc is end;
+entity tb_q3_cdc is
+ generic(EARLY_DELIVERY : boolean := false);
+end;
 architecture test of tb_q3_cdc is
  constant T : time := 10416666 fs;
  signal clk,q3,rst,dev : std_logic := '0';
@@ -11,7 +13,7 @@ architecture test of tb_q3_cdc is
 begin
  clk<=not clk after T/2;
  src: entity work.swim_q3_edge_capture port map(q3,rst,dev,din,payload,sel,toggle);
- dst: entity work.swim_q3_cdc port map(clk,rst,toggle,sel,payload,valid,outsel,dout);
+ dst: entity work.swim_q3_cdc generic map(EARLY_DELIVERY) port map(clk,rst,toggle,sel,payload,valid,outsel,dout);
  process(clk)
  variable previous : std_logic := '0';
  begin
