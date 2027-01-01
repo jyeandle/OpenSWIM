@@ -63,5 +63,32 @@ class DependencyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.report(["leaf.vhd"])
 
+class RepositoryDependencyTests(unittest.TestCase):
+    def report(self, changed):
+        with patch.object(ci.subprocess, "check_output", return_value="\n".join(changed)):
+            return ci.report("base", "head")
+
+    def test_bank_harness(self):
+        for name in ["swim_csls_bank_adapter.vhd", "swim_csls_bank_eval.vhd"]:
+            self.assertEqual(self.report([name])["candidate_selected"], ["csls_bank_adapter_ecp5"])
+
+    def test_compare_pipeline(self):
+        self.assertEqual(set(self.report(["swim_csls_compare_pipe.vhd"])["candidate_selected"]),
+                         {"csls_compare_pipe_ecp5", "csls_compare_tagged_ecp5"})
+
+    def test_stream(self):
+        r = self.report(["swim_transition_stream.vhd"])
+        self.assertTrue({"ecp5", "board_ecp5", "transition_observed_ecp5",
+                         "transition_observed_reg_ecp5"} <= set(r["candidate_selected"]))
+        self.assertNotIn("csls_bank_adapter_ecp5", r["candidate_selected"])
+
+    def test_diagnostic(self):
+        self.assertIn("standalone_synthesis", self.report(["swim_correction_acquire.vhd"])["candidate_selected"])
+
+    def test_manifest(self):
+        r = self.report(["rtl.f"])
+        self.assertTrue(r["full_fallback"])
+        self.assertEqual(set(r["candidate_selected"]), set(r["actual_selected"]))
+
 if __name__ == "__main__":
     unittest.main()
