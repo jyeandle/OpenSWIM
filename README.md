@@ -1,4 +1,31 @@
-# OpenSWIM 0.1 — preliminary primitives
+# OpenSWIM — experimental SWIM1 controller reconstruction
+
+Independent VHDL-2008 behavioral reconstruction of Apple's SWIM1 floppy controller. This is an experimental implementation, not a qualified replacement IC.
+
+## Current verified baseline
+
+- Default top-level configuration enables writes (ALLOW_WRITE=true); explicit read-only builds remain available.
+- 37 functional regression tests and four generic synthesis configurations passed at the optimized RTL baseline.
+- ECP5-25K, CABGA256, speed grade 6, 96 MHz internal clock: five unconstrained placement seeds passed, with final routed frequencies of 120.29–130.09 MHz.
+- Programmable MFM is optional and undergoing separate ECP5 timing evaluation.
+- Physical pin assignments, external timing, electrical compatibility and hardware operation are not qualified. Do not treat fabric evaluation as a deployable socket replacement.
+
+## Build and verification
+
+```sh
+sh run_tests.sh
+sh run_synthesis.sh
+ECP5_SEED=1 sh run_ecp5.sh
+ECP5_PROGRAMMABLE_MFM=true ECP5_SEED=1 sh run_ecp5.sh
+```
+
+GHDL is required for regression and synthesis; FPGA evaluation additionally requires Yosys and nextpnr-ecp5. The FPGA workflow evaluates five placement seeds per MFM configuration and retains diagnostic artifacts. No qualified bitstream is produced.
+
+Verified baseline: [FPGA evaluation #6](https://github.com/jyeandle/OpenSWIM/actions/runs/53015966862), [regression and synthesis](https://github.com/jyeandle/OpenSWIM/actions/runs/53015966860).
+
+## Historical development notes
+
+### OpenSWIM 0.1 — preliminary primitives (historical)
 Independent VHDL-2008 behavioral reconstruction targeting SWIM1. Not a complete controller or replacement IC. No HDL simulator was available; compilation, synthesis and testbench execution are pending.
 
 Sources: Apple SWIM Chip User's Reference, Jan 1988, pp. 12, 23, 29 (https://bitsavers.org/pdf/apple/disk/sony/SWIM_Chip_Users_Ref_198801.pdf); https://github.com/MiSTer-devel/MacLC_MiSTer/blob/master/docs/swim_ism_read_reference.md
@@ -84,3 +111,7 @@ Release 0.42: CRC session regression and redundant expression cleanup; see RELEA
 Release 0.43: CRC insertion collision correction and regression; see RELEASE_0.43.md.
 
 Release 0.45: verification infrastructure; see RELEASE_0.45.md. Run `sh run_tests.sh`; logs in regression-results/.
+
+### ECP5 speed-grade qualification (iteration 0.322)
+
+The provisional target is ECP5-25K CABGA256 speed grade 8 (LFE5U-25F-8BG256C candidate). Workflow [53055211165](https://github.com/jyeandle/OpenSWIM/actions/runs/53055211165) evaluated identical RTL at 96 MHz across grades 6, 7 and 8. Programmable MFM passed 0/5, 0/5 and 5/5 seeds respectively. Grade 8 final routed frequencies (MHz), seeds 1–5: 105.52, 97.90, 109.29, 102.44, 103.78. Minimum margin is 1.98%; the preferred 10% margin is not achieved across all seeds. Both functional regressions and synthesis passed. One standard grade-8 job was still pending at this checkpoint. Use `ECP5_SPEED=8 ECP5_PROGRAMMABLE_MFM=true sh run_ecp5.sh` for evaluation. This is unconstrained fabric timing, not board-level timing or electrical qualification. Default write capability is unchanged.

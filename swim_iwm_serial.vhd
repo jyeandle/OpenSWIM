@@ -56,7 +56,7 @@ begin
      wr_pulse<=shift_tx(7); shift_tx<=shift_tx(6 downto 0)&'0'; bits_left<=bits_left-1;
     end if;
    end if;
-   if tx_write='1' and p='0' then hold_tx<=tx_data; p:='1'; end if;
+   if tx_write='1' then hold_tx<=tx_data; p:='1'; end if;
    pending<=p;
   end if;
  end if;

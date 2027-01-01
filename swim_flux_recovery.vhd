@@ -14,7 +14,7 @@ begin
  assert CELL_CYCLES >= 8 severity failure;
  process(clk)
  variable edge : boolean;
- variable p : natural range 0 to CELL_CYCLES-1;
+ variable terminal : boolean;
  begin
  if rising_edge(clk) then
  s1<=not read_pin when ACTIVE_LOW else read_pin;
@@ -24,19 +24,22 @@ begin
  if reset='1' or enable='0' then
  phase<=0; seen<='0'; channel_bit<='0';
  else
- p:=phase;
  if edge then
  if seen='1' then collision<='1'; end if;
  seen<='1';
- -- bounded one-cycle phase correction toward cell center
- if phase<CENTER then p:=phase+1;
- elsif phase>CENTER then p:=phase-1; end if;
  end if;
- if p=CELL_CYCLES-1 then
+ -- A late edge holds phase; an early edge advances by two.
+ -- CELL_CYCLES >= 8 ensures an early correction cannot wrap.
+ terminal := phase=CELL_CYCLES-1 and not edge;
+ if terminal then
  phase<=0; bit_tick<='1';
  if edge or seen='1' then channel_bit<='1'; else channel_bit<='0'; end if;
  seen<='0';
- else phase<=p+1; end if;
+ elsif edge and phase>CENTER then
+ phase<=phase;
+ elsif edge and phase<CENTER then
+ phase<=phase+2;
+ else phase<=phase+1; end if;
  end if;
  end if;
  end process;

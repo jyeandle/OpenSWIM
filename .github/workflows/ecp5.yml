@@ -1,0 +1,62 @@
+name: ECP5 fabric evaluation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: FPGA configuration (production by default; others for diagnostics)
+        type: choice
+        default: programmable_host_q3
+        options:
+          - programmable_host_q3
+          - standard
+          - programmable
+          - q3_direct
+          - q3_bridge
+          - standard_host_q3
+concurrency:
+  group: ecp5-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ecp5:
+    strategy:
+      fail-fast: false
+      matrix:
+        speed: [8]
+        seed: [1, 2, 3, 4, 5]
+        configuration: ["${{ inputs.configuration || 'programmable_host_q3' }}"]
+    env:
+      ECP5_HOST_Q3: ${{ (matrix.configuration == 'programmable_host_q3' || matrix.configuration == 'standard_host_q3') && 'true' || 'false' }}
+      ECP5_DIRECT_DELIVERY: ${{ matrix.configuration == 'q3_direct' && 'true' || 'false' }}
+      ECP5_EARLY_DELIVERY: ${{ 'false' }}
+      ECP5_GUARD_CYCLES: ${{ matrix.configuration == 'q3_direct' && '1' || '4' }}
+      ECP5_TARGET: ${{ matrix.configuration == 'q3_direct' && 'swim_q3_host_prototype' || matrix.configuration == 'q3_bridge' && 'swim_q3_decoder_bridge' || 'swim_top' }}
+      ECP5_SPEED: ${{ matrix.speed }}
+      ECP5_SEED: ${{ matrix.seed }}
+      ECP5_PROGRAMMABLE_MFM: ${{ (matrix.configuration == 'programmable' || matrix.configuration == 'programmable_host_q3') && 'true' || 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FPGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl yosys nextpnr-ecp5
+          ghdl --version
+          yosys -V
+          nextpnr-ecp5 --version
+      - name: Map and route selected controller
+        shell: bash
+        run: |
+          set -o pipefail
+          sh run_ecp5.sh 2>&1 | tee ecp5.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ecp5-evaluation-speed-${{ matrix.speed }}-config-${{ matrix.configuration }}-seed-${{ matrix.seed }}
+          path: |
+            ecp5.log
+            ecp5-results/
