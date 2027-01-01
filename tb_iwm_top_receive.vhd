@@ -29,7 +29,7 @@ begin
    variable duration, nominal, jitter : time;
    variable pattern : std_logic_vector(7 downto 0);
   begin
-   for offset in -1 to 1 loop
+   for offset in -2 to 2 loop
    for mode in 0 to 3 loop
     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
     access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8,8)));
@@ -41,7 +41,7 @@ begin
     wait until motor='1' for 1 us;
     assert motor='1' severity failure;
     for byte_index in 0 to 31 loop
-    case byte_index mod 4 is when 0=>pattern:=x"D5"; when 1=>pattern:=x"AA"; when 2=>pattern:=x"FF"; when others=>pattern:=x"96"; end case;
+    case byte_index mod 4 is when 0=>pattern:=x"D5"; when 1=>pattern:=x"AA"; when 2=>pattern:=x"80"; when others=>pattern:=x"96"; end case;
     for b in 7 downto 0 loop
      jitter:=nominal*((b mod 3)-1)/20;
      if b=7 and byte_index>0 then wait for duration/2+jitter-700 ns;
