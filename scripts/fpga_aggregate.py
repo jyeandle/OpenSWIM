@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Aggregate preserved per-job summaries; never infer success from missing artifacts."""
 import json
+import math
 from collections import Counter
 from itertools import product
 import sys
@@ -43,13 +44,34 @@ def identity_report(rows, expected):
             "unexpected_identities":sorted(counts.keys()-expected),
             "duplicate_identities":sorted(k for k,v in counts.items() if v>1)}
 
+def validate_timing(data):
+    if not isinstance(data, dict) or data.get("status") not in ("PASS","FAIL","INCOMPLETE"):
+        raise ValueError("invalid status")
+    clocks = data.get("clocks", {})
+    if not isinstance(clocks, dict):
+        raise ValueError("invalid clock inventory")
+    for name, clock in clocks.items():
+        if not isinstance(clock, dict):
+            raise ValueError("invalid clock record")
+        for key in ("mhz","target_mhz"):
+            v = clock.get(key)
+            if type(v) not in (int,float) or not math.isfinite(v) or v <= 0:
+                raise ValueError("invalid clock frequency")
+        if clock.get("status") not in ("PASS","FAIL"):
+            raise ValueError("invalid clock status")
+    if data["status"] == "PASS":
+        if data.get("route_complete") is not True or not clocks or data.get("errors") != []:
+            raise ValueError("PASS lacks completed error-free routing")
+        if any(c["status"] != "PASS" or c["target_mhz"] < 96 or c["mhz"] < c["target_mhz"] for c in clocks.values()):
+            raise ValueError("PASS contradicts mandatory timing")
+    return data
+
 def aggregate(root, expected):
     rows = []
     for path in sorted(root.rglob("timing-summary.json")):
         try:
             data = json.loads(path.read_text())
-            if data.get("status") not in ("PASS","FAIL","INCOMPLETE"):
-                raise ValueError("invalid status")
+            validate_timing(data)
             rows.append({**data, "artifact":str(path.parent.relative_to(root))})
         except Exception as exc:
             rows.append({"artifact":str(path.parent.relative_to(root)), "status":"INCOMPLETE","errors":[str(exc)]})
