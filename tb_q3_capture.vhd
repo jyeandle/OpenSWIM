@@ -51,11 +51,19 @@ begin
  txn(x"4",'1','1','1',x"A5",'1');
  txn(x"4",'0','1','0',x"69",'1');
  txn(x"F",'0','0','1',x"69",'1');
- txn(x"F",'1','0','1',x"A5",'1');
+ txn(x"F",'1','0','1',x"69",'1');
  txn(x"F",'1','0','0',x"69",'1');
  txn(x"E",'1','0','1',x"00",'0');
  reset_n<='0'; wait for 20 ns; reset_n<='1'; wait for 100 ns;
  txn(x"4",'1','1','0',x"69",'1');
+ -- IWM release while Q3 remains high must retain the latest Q3 byte.
+ a<=x"F"; ism<='0'; enable<='1'; q3<='0'; di<=x"11"; wait for 50 ns;
+ dev_n<='0'; wait for 50 ns; di<=x"A5"; q3<='1'; wait for 30 ns;
+ q3<='0'; wait for 30 ns; di<=x"3C"; q3<='1'; wait for 30 ns;
+ di<=x"69"; wait for 30 ns; dev_n<='1';
+ wait until access_s='1' for 100 ns;
+ assert access_s='1' and write_s='1' and wd=x"3C" report "IWM latest OR edge" severity failure;
+ q3<='0'; ism<='1'; wait for 100 ns;
  -- One system-clock high gap: both /DEV edges are sampled.
  burst<=true; a<=x"4"; di<=x"A5"; q3<='0'; wait for 50 ns;
  dev_n<='0'; wait for 40 ns; q3<='1'; wait for 30 ns;

@@ -18,6 +18,7 @@ architecture rtl of swim_host_bus is
  signal a : std_logic_vector(3 downto 0) := (others=>'0');
  signal a1,a2 : std_logic_vector(3 downto 0) := (others=>'0');
  signal w1,w2 : std_logic := '0';
+ signal iwm_q3 : std_logic := '0';
  signal sample1,sample2 : std_logic_vector(7 downto 0) := (others=>'0');
  signal token1, token2, token_active : std_logic_vector(32 downto 0) := (others=>'0');
  signal q3_prev,q3_valid : std_logic := '0';
@@ -38,7 +39,7 @@ begin
  held_d7<='0'; captured<='0'; q3_prev<='0'; q3_valid<='0'; q3_byte<=(others=>'0');
  q3_end_valid1<='0'; q3_end_valid2<='0'; q3_end_byte1<=(others=>'0'); q3_end_byte2<=(others=>'0');
  token1<=(others=>'0'); token2<=(others=>'0'); token_active<=(others=>'0'); completed_token<=(others=>'0');
- a1<=(others=>'0'); a2<=(others=>'0'); w1<='0'; w2<='0';
+ a1<=(others=>'0'); a2<=(others=>'0'); w1<='0'; w2<='0'; iwm_q3<='0';
  sample1<=(others=>'0'); sample2<=(others=>'0');
  sampled<=(others=>'0'); access_strobe<='0'; write_strobe<='0';
  access_address<=(others=>'0'); write_data<=(others=>'0');
@@ -48,18 +49,23 @@ begin
  -- Snapshot at sampled release, aligned with d1/d2 completion pipeline.
  if dev_n='1' and d1='0' then
  q3_end_valid1<=q3_valid; q3_end_byte1<=q3_byte;
+ -- IWM: a rising /DEV qualifies only if the previous OR level was low.
+ if iwm_q3='1' and w1='1' and q3_prev='0' then
+ q3_end_valid1<='1'; q3_end_byte1<=data_in;
+ end if;
  end if;
  q3_end_valid2<=q3_end_valid1; q3_end_byte2<=q3_end_byte1;
  -- Capture the first sampled rising edge during a qualified write.
  if dev_n='0' and d1='1' then
  q3_valid<='0';
- if q3_enable='1' and ((ism_selected='1' and address(3)='0') or (ism_selected='0' and address(0)='1')) and q3_in='1' and q3_prev='0' then
+ if q3_enable='1' and ism_selected='1' and address(3)='0' and q3_in='1' and q3_prev='0' then
  q3_byte<=data_in; q3_valid<='1'; end if;
- elsif dev_n='0' and q3_enable='1' and w1='1' and q3_valid='0' and q3_in='1' and q3_prev='0' then
+ elsif dev_n='0' and q3_enable='1' and w1='1' and (q3_valid='0' or iwm_q3='1') and q3_in='1' and q3_prev='0' then
  q3_byte<=data_in; q3_valid<='1';
  end if;
  -- Pipeline transaction metadata alongside the sampled select.
  if dev_n='0' and d1='1' then
+ iwm_q3<=not ism_selected and q3_enable;
  token1<=rx_token;
  a1<=address; w1<=(ism_selected and not address(3)) or (not ism_selected and address(0));
  end if;
