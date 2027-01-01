@@ -33,7 +33,7 @@ jobs:
 
   standalone_synthesis:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).standalone_synthesis != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).standalone_synthesis != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -74,7 +74,7 @@ jobs:
 
   ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -125,7 +125,7 @@ jobs:
 
   board_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).board_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).board_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -165,7 +165,7 @@ jobs:
 
   csls_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -198,7 +198,7 @@ jobs:
 
   csls_tagged_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_tagged_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_tagged_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -231,7 +231,7 @@ jobs:
 
   csls_lifecycle_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_lifecycle_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_lifecycle_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -264,7 +264,7 @@ jobs:
 
   csls_pair_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_pair_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_pair_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -297,7 +297,7 @@ jobs:
 
   resolver_pipe_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).resolver_pipe_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).resolver_pipe_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -330,7 +330,7 @@ jobs:
 
   csls_observer_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_observer_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_observer_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -363,7 +363,7 @@ jobs:
 
   csls_stream_observer_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_stream_observer_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_stream_observer_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -396,7 +396,7 @@ jobs:
 
   transition_observed_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).transition_observed_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).transition_observed_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -429,7 +429,7 @@ jobs:
 
   transition_observed_reg_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).transition_observed_reg_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).transition_observed_reg_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -462,7 +462,7 @@ jobs:
 
   csls_threshold_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_threshold_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_threshold_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -496,7 +496,7 @@ jobs:
 
   csls_compare_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_compare_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_compare_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -530,7 +530,7 @@ jobs:
 
   csls_compare_pipe_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_compare_pipe_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_compare_pipe_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -564,7 +564,7 @@ jobs:
 
   csls_compare_tagged_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_compare_tagged_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_compare_tagged_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -598,7 +598,7 @@ jobs:
 
   csls_bank_adapter_ecp5:
     needs: execution_plan
-    if: ${{ needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_bank_adapter_ecp5 != false }}
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_bank_adapter_ecp5 != false) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
