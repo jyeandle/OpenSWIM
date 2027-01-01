@@ -106,6 +106,22 @@ begin
  access_bus(x"F",x"FF");
  wait for 40 us;
  assert pulse_count=before_write+8 report "IWM Q3 serial byte pulse count mismatch" severity failure;
+ -- Complementary patterns distinguish captured data from the release byte.
+ before_write:=pulse_count;
+ access_bus(x"F",x"00"); wait for 40 us;
+ assert pulse_count=before_write report "IWM zero byte generated pulses" severity failure;
+ before_write:=pulse_count;
+ access_bus(x"F",x"80"); wait for 40 us;
+ assert pulse_count=before_write+1 report "IWM single-bit byte pulse count" severity failure;
+ before_write:=pulse_count;
+ access_bus(x"F",x"E0"); wait for 40 us;
+ assert pulse_count=before_write+3 report "IWM three-bit byte pulse count" severity failure;
+ -- No Q3 edge: capture release byte 01 instead of initial FE.
+ before_write:=pulse_count;
+ a<=x"F"; di<=x"FE"; wait for 50 ns; dev_n<='0';
+ wait for 80 ns; di<=x"01"; wait for 40 ns; dev_n<='1'; wait for 720 ns;
+ wait for 40 us;
+ assert pulse_count=before_write+1 report "IWM serial DEV fallback pulse count" severity failure;
  reset_n<='0'; wait for 100 ns;
  assert wr='0' and wp='0' report "IWM write reset inhibition" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
