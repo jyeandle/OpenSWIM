@@ -36,8 +36,12 @@ begin
  rst<='1'; step; rst<='0'; cfg<="010";
  host<=x"20"; access_at(x"D"); access_at(x"F"); assert mode_value=x"20" severity failure;
  access_at(x"9"); access_at(x"8"); assert motor='1' severity failure;
- host<=x"24"; access_at(x"F"); assert mode_value=x"24" and motor='1' report "test countdown mode write failed" severity failure;
+ host<=x"24"; a<=x"F"; access_s<='1'; wait for 1 ns;
+ assert tx_write='1' report "countdown write not routed to data" severity failure;
+ step; access_s<='0';
+ assert mode_value=x"20" and motor='1' report "countdown changed mode" severity failure;
  step; assert motor='0' report "minimum accelerated timer failed" severity failure;
+ access_at(x"F"); assert mode_value=x"24" report "mode write after expiry failed" severity failure;
  access_at(x"E"); access_at(x"9"); access_at(x"8"); assert motor='0' report "immediate motor shutdown failed" severity failure;
  report "REGRESSION_PASS" severity note; std.env.stop; wait;
  end process;

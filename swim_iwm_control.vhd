@@ -43,7 +43,7 @@ begin
  if not is_x(la) then v(to_integer(unsigned(la(3 downto 1)))):=la(0); end if;
  live_sw<=v;
  end process;
- mw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and next_sw(4)='0' and (motor='0' or mode_q(5)='1') else '0';
+ mw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and next_sw(4)='0' and motor='0' else '0';
  tw <= '1' when active='1' and access_strobe='1' and address(0)='1' and next_sw(7 downto 6)="11" and motor='1' and mw='0' else '0';
  start_write <= tw when strict_sync_start='0' or mode_q(1)='1' else
                 '1' when tw='1' and sw(7 downto 6)="01" and next_sw(7 downto 6)="11" else '0';

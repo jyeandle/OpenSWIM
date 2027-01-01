@@ -76,3 +76,8 @@ User confirms synchronous start 01->11, active Q7-high handshake polling 11->10-
 ### A11.106 — Mode register programming clarification
 
 User confirms Macintosh software sequence: read status, MOTOR off (DFF1FF), Q6H (DFFBFF), write desired mode byte at Q7H (DFFFFF), read status to verify and retry if necessary. This resolves A11.105 conflicting decode descriptions in favor of Q7/Q6=11 for mode writes with drive disabled, matching current controller baseline. Retain test-mode exception pending separate qualification. Status exposes low five mode bits; full byte readback is not implied. Effective motor countdown versus commanded motor-off gating remains a separate qualification item.
+
+
+### A11.107 — Effective motor gating confirmed
+
+User explicitly requires mode writes only after motor timer expiry; during countdown route eligible writes to write data. Remove test-mode bypass of effective motor gating, superseding A11.3 candidate exception. Test accelerated countdown data routing, unchanged mode, and post-expiry mode write. Immediate shutdown behavior retained. Coincident expiry uses pre-edge motor state.
