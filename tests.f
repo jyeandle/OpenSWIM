@@ -70,3 +70,4 @@ tb_correction_path
 tb_correction_params
 tb_correction_flux_mark
 tb_correction_top
+tb_programmable_rx_top
