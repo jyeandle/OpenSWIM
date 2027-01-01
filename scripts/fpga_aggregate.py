@@ -3,6 +3,8 @@
 import json
 import csv
 import math
+import os
+import re
 from collections import Counter
 from itertools import product
 import sys
@@ -96,10 +98,13 @@ def standalone_report(root):
     except Exception as exc:
         return {"pass":False,"error":str(exc),"rows":[]}
 
-def planned_jobs(root, targets):
+def planned_jobs(root, targets, head=None, baseline=None):
     from ci_execution_policy import validated_decisions
     try:
         plan = json.loads((root / "fpga-execution-plan" / "fpga-execution-plan.json").read_text())
+        if head is not None or baseline is not None:
+            if not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{40}", v) for v in (head, baseline)) or plan.get("comparison_head") != head or plan.get("comparison_base") != baseline or plan.get("qualified_baseline") is not True:
+                return set(targets)
         decisions = validated_decisions(plan, targets)
         return {job for job, enabled in decisions.items() if enabled}
     except Exception:
@@ -114,12 +119,15 @@ def main():
     targets = set(TARGETS) | {"standalone_synthesis"}
     seeds = range(1,6) if full_count == 94 else [1]
     universe = expected_artifacts(seeds)
-    selected = targets if full_count == 94 else planned_jobs(root, targets)
+    selected = targets if full_count == 94 else planned_jobs(root, targets, os.environ.get("GITHUB_SHA", ""), os.environ.get("QUALIFIED_BASELINE", ""))
     expected_ids = selected_artifacts(seeds, selected)
     expected = len(expected_ids)
     report = aggregate(root, expected)
     identities = identity_report(report["evaluations"], expected_ids)
     report.update(qualification_report(report["evaluations"], expected_ids, universe))
+    report["scope"] = "full" if selected == targets else "targeted"
+    report["qualification_head"] = os.environ.get("GITHUB_SHA")
+    report["reference_baseline"] = os.environ.get("QUALIFIED_BASELINE")
     report["selected_jobs"] = sorted(selected)
     report["skipped_jobs"] = sorted(targets-selected)
     report["identity_complete"] = not any(identities.values())
