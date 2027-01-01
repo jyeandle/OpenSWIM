@@ -102,6 +102,16 @@ begin
  assert wide='1' and valid='0' severity failure;
  gap(63); assert wide='0' severity failure;
  gap(94); check_bits(2);
+ -- Reprogram RPT while disabled, allowing the parameter pipeline to settle.
+ en<='0'; p(55 downto 48)<=x"3B";
+ for i in 1 to 5 loop step; end loop;
+ en<='1'; pulse;
+ for i in 1 to 172 loop step; assert wide='0' report "updated RPT premature timeout" severity failure; end loop;
+ step; assert wide='1' report "updated RPT timeout missing" severity failure;
+ step; assert wide='0' severity failure;
+ en<='0'; p<=x"3B571B9719192F2F1B1B18182E2E4118";
+ for i in 1 to 5 loop step; end loop;
+ en<='1';
  -- Deliberately withhold bit ticks so a second valid interval overruns.
  rst<='1'; step; rst<='0'; pulse; gap(63); gap(63);
  step; step;
