@@ -8,12 +8,13 @@ architecture test of tb_top_direct_q3 is
  signal a,p,po : std_logic_vector(3 downto 0) := x"0";
  signal di,dout : std_logic_vector(7 downto 0) := x"00";
  signal oe,d1,d2,wr,wp,ism,fault : std_logic;
+ signal hdsel,hdsel_oe : std_logic;
  signal q3 : std_logic := '0';
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5.208333 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(EXPERIMENTAL_DIRECT_Q3=>true,NATIVE_ISM_Q3_MODE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'1',q3_fault=>fault);
+ dut: entity work.swim_top generic map(EXPERIMENTAL_DIRECT_Q3=>true,NATIVE_ISM_Q3_MODE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'1',q3_fault=>fault,hdsel_out=>hdsel,hdsel_oe=>hdsel_oe);
 
  process(clk) begin
  if rising_edge(clk) and reset_n='1' then assert fault='0' report "unexpected top Q3 fault" severity failure; end if;
@@ -26,17 +27,23 @@ begin
  end;
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
- assert ism='0' and wr='0' report "reset" severity failure;
+ assert ism='0' and wr='0' and hdsel_oe='0' report "reset" severity failure;
  access_bus(x"1",x"00"); assert p(0)='1' severity failure;
  access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
  assert ism='1' report "ISM entry" severity failure;
  -- Setup write uses old synchronous mode; following write uses DEV fallback.
  access_bus(x"5",x"01");
+ assert hdsel_oe='1' and hdsel='0' report "HDSEL initial output" severity failure;
+ access_bus(x"7",x"20",release_capture=>true);
+ assert hdsel_oe='1' and hdsel='1' report "HDSEL set" severity failure;
+ access_bus(x"6",x"20",release_capture=>true);
+ assert hdsel_oe='1' and hdsel='0' report "HDSEL clear" severity failure;
  access_bus(x"4",x"35",release_capture=>true);
  a<=x"C"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"35" report "native asynchronous phase write mismatch" severity failure;
  dev_n<='1'; wait for 650 ns;
  access_bus(x"5",x"00",release_capture=>true);
+ assert hdsel_oe='0' report "Q3 input restoration" severity failure;
  access_bus(x"4",x"53");
  a<=x"C"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"53" report "native synchronous phase write mismatch" severity failure;
@@ -49,7 +56,7 @@ begin
  wait for 1 us;
  assert wr='1' report "default write gate not enabled" severity failure;
  reset_n<='0'; wait for 100 ns;
- assert wr='0' and wp='0' report "reset failed to inhibit writing" severity failure;
+ assert wr='0' and wp='0' and hdsel_oe='0' report "reset failed to inhibit writing" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
 
  end process;
