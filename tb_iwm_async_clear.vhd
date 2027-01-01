@@ -23,7 +23,7 @@ begin
  process
  procedure access_bus(ad,data: std_logic_vector) is
  begin a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
- variable cell : time;
+ variable cell, read_release, elapsed : time;
  constant pattern : std_logic_vector(7 downto 0):=x"D5";
  begin
  for timing in 0 to 3 loop
@@ -49,7 +49,7 @@ begin
  dev_n<='1'; wait for 150 ns;
  dev_n<='0'; wait for 100 ns;
  assert dout=x"D5" report "read begun before ready consumed new byte" severity failure;
- dev_n<='1'; wait for 150 ns;
+ read_release:=now; dev_n<='1'; wait for 150 ns;
  -- The qualified read just completed; the delayed clear must not
  -- be immediate. Repeated polling must not restart the same timer.
  dev_n<='0'; wait for 100 ns;
@@ -58,10 +58,19 @@ begin
  dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"D5" report "asynchronous clear before 14 FCLK interval" severity failure;
  dev_n<='1'; wait for 150 ns;
- wait for 14*hp;
- dev_n<='0'; wait for 100 ns;
- assert oe='1' and dout(7)='0' report "asynchronous delayed clear failed to expire" severity failure;
- dev_n<='1'; wait for 150 ns;
+ -- Measure first invalid fresh poll relative to qualified read release.
+ loop
+  dev_n<='0'; wait for 100 ns;
+  elapsed:=now-read_release;
+  assert oe='1' report "asynchronous poll not driven" severity failure;
+  if dout(7)='0' then
+   assert elapsed>=12*hp report "asynchronous clear too early" severity failure;
+   report "ASYNC_CLEAR_EXPIRY platform=" & integer'image(k) & " timing=" & integer'image(timing) & " mode=" & integer'image(mode) & " elapsed=" & time'image(elapsed) severity note;
+   dev_n<='1'; wait for 150 ns; exit;
+  end if;
+  assert elapsed<=16*hp+250 ns report "asynchronous clear too late or restarted by polling" severity failure;
+  dev_n<='1'; wait for 150 ns;
+ end loop;
  end loop;
  end loop;
  done(k)<='1'; wait;
