@@ -112,6 +112,15 @@ begin
  assert count=before+1 report "minimum hold transaction missing" severity failure;
  end loop;
  check_release_byte<='0';
+ -- Change live mode after decoder start; observed metadata must
+ -- retain the initial mode through completion.
+ for mode in 0 to 1 loop
+ before:=count; q3<='0'; din<=x"5A"; expected<=x"5A";
+ if mode=0 then en<='0'; else en<='1'; end if;
+ wait for 40 ns; dev<='0'; wait for 60 ns;
+ en<=not en; wait for 40 ns; dev<='1'; wait for 520 ns;
+ assert count=before+1 report "mode change transaction missing" severity failure;
+ end loop;
  assert end_count=count report "decoder end/access count mismatch" severity failure;
  assert begin_count=end_count+1 report "decoder begin count mismatch (one reset abort expected)" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
