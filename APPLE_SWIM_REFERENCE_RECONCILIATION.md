@@ -61,3 +61,8 @@ User-confirmed SWIM requirement supersedes the experimental original-IWM Q3 wind
 ### A11.98 — Eight-cell serializer acceptance window
 
 User-confirmed requirement: exact SWIM serializer acceptance windows are eight FCLK-derived bit cells after data is latched. Fast divide7/8: 224/256 FCLK periods; slow divide7/8: 448/512 FCLK periods. Q3 qualifies host capture only and must not count disk-side windows. Preserve separate holding and shift registers. Do not restart the active byte's serialization on pending host writes. Qualify the latch-to-window origin, eighth-cell boundary priority, pending-byte replacement and empty-buffer/underrun behavior with directed tests; the user's statement establishes duration, not all simultaneous-event priorities. User-supplied requirement, not independent silicon verification.
+
+
+### A11.102 — Synchronous empty-buffer behavior confirmed
+
+User-confirmed requirement: after the eight-cell window expires with no replacement byte, synchronous IWM-compatible SWIM serialization continues emitting zero bits until another byte arrives. Empty buffer alone must not assert sticky underrun or terminate WRREQ; resume at an eligible FCLK-derived cell boundary without session restart. Preserve asynchronous sticky underrun behavior. Exact coincident-event priority and latch-to-window origin remain qualification items. User-supplied requirement, not independent silicon verification.

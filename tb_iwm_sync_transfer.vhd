@@ -58,6 +58,16 @@ begin
   for b in 6 downto 0 loop bitcell(second(b)); end loop;
   assert ready='1' and under='0' severity failure;
  end loop;
+ -- Extended empty interval must not cause sticky underrun.
+ rst<='1'; en<='0'; step; rst<='0'; en<='1'; step;
+ put(first);
+ for b in 7 downto 0 loop bitcell(first(b)); end loop;
+ for gap in 1 to 128 loop
+  bitcell('0'); assert ready='1' severity failure;
+ end loop;
+ put(second);
+ for b in 7 downto 0 loop bitcell(second(b)); end loop;
+ assert ready='1' and under='0' severity failure;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
