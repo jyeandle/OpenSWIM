@@ -6,7 +6,8 @@ entity tb_csls_compare_pipe is end;
 architecture test of tb_csls_compare_pipe is
  signal clk:std_logic:='0';
  signal reset,enable,valid,rv:std_logic:='0';
- signal a,b,c,d:natural range 0 to 259:=0;
+ signal a:natural range 0 to 261:=0;
+ signal b,c,d:natural range 0 to 259:=0;
  signal p:std_logic_vector(7 downto 0):=(others=>'0');
  signal x:natural range 0 to 2047:=0;
  signal n,k,rn,rk:natural range 0 to 4;
@@ -43,10 +44,10 @@ begin
  end loop;
  end loop;
  for i in 0 to 2047 loop
- a<=259; b<=259; c<=259; d<=259; p<=x"FF"; x<=i; step;
+ a<=261; b<=259; c<=259; d<=259; p<=x"FF"; x<=i; step;
  end loop;
  for i in 0 to 4095 loop
- a<=i mod 260; b<=(i*7) mod 260; c<=(i*13) mod 260; d<=(i*19) mod 260;
+ a<=i mod 262; b<=(i*7) mod 260; c<=(i*13) mod 260; d<=(i*19) mod 260;
  p<=std_logic_vector(to_unsigned(i mod 256,8)); x<=(i*31) mod 2048;
  if i mod 5=0 then valid<='0'; else valid<='1'; end if;
  step;
