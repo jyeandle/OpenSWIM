@@ -66,7 +66,7 @@ begin
    end loop;
   end loop;
  end loop;
- assert amb_count>0 and bad_count>0 and ok_count>0 severity failure;
+ assert amb_count=3200 and bad_count=57000 and ok_count=46522 report "resolver population mismatch" severity failure;
  report "resolver counts: resolved=" & integer'image(ok_count) & " ambiguous=" & integer'image(amb_count) & " invalid=" & integer'image(bad_count);
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
