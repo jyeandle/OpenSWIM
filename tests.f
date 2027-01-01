@@ -45,3 +45,4 @@ tb_swim_board_write
 tb_iwm_cells
 tb_iwm_receive_timing
 tb_iwm_top_timing
+tb_iwm_top_receive
