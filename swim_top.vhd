@@ -54,7 +54,7 @@ begin
  q3=>q3,q3_capture_enable=>q3_mode_selected,q3_fault=>q3_fault);
  u_clk: entity work.swim_fclk_sync port map(clk,rst,fclk,ft);
  u_mode: entity work.swim_mode_switch port map(clk,rst,mw,wd(6),exit_ism,ism);
- hs<=tready & (not under) & "000000";
+ hs<=tready & (not under) & "111111";
  u_iwm: entity work.swim_iwm_control generic map(FCLK_HZ) port map(clk,rst,ft,not ism,access_s,addr_core,wd,irx,hs,sense,ir,im,itx,ip,motor,d1,d2,mw,tw,iw,iread,iwm_config,data_read_selected,address,'1');
  active<=sm(3) and ism;
  gcr<=setup(2); -- Apple reference p.22
