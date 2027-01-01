@@ -49,6 +49,15 @@ begin
  assert count=before+1 report "bridge completion count mismatch" severity failure;
  end loop;
  end loop;
+ -- Abort an active synchronous transaction with reset.
+ before:=count; en<='1'; din<=x"A5"; dev<='0'; wait for 80 ns;
+ q3<='1'; wait for 1 ns; rst<='0'; dev<='1';
+ wait for 3*T; rst<='1'; wait for 300 ns; q3<='0'; wait for 520 ns;
+ assert count=before report "reset leaked bridge completion" severity failure;
+ -- Verify clean fallback after reset.
+ expected<=x"3C"; din<=x"3C"; wait for 40 ns; dev<='0'; wait for 100 ns; dev<='1';
+ wait for 520 ns;
+ assert count=before+1 report "post-reset bridge fallback missing" severity failure;
  report "BRIDGE_MAX_LATENCY " & time'image(worst) & " DEADLINE_MISSES " & integer'image(misses) severity note;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
