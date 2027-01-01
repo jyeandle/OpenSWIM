@@ -6,6 +6,7 @@ architecture test of tb_iwm_serial is
  signal clk : std_logic := '0';
  signal reset, enable, writing, cell, flux, rd, wr : std_logic := '0';
  signal tx, rx : std_logic_vector(7 downto 0) := x"D5";
+ signal sync_tx : std_logic := '0';
  signal delayed_clear, clear_tick : std_logic := '0';
  signal freeze_tick : std_logic := '0';
  signal sync_rx : std_logic := '0';
@@ -14,7 +15,7 @@ begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns;
- dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse,synchronous_rx=>sync_rx,freeze_clk_tick=>freeze_tick,delayed_rx_clear=>delayed_clear,clear_fclk_tick=>clear_tick);
+ dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse,synchronous_rx=>sync_rx,freeze_clk_tick=>freeze_tick,delayed_rx_clear=>delayed_clear,clear_fclk_tick=>clear_tick,synchronous_tx=>sync_tx);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  constant pattern : std_logic_vector(7 downto 0) := x"D5";
@@ -86,6 +87,17 @@ begin
  for i in 7 downto 0 loop cell<='1'; flux<='1'; step; cell<='0'; flux<='0'; step; end loop;
  for n in 1 to 14 loop clear_tick<='1'; step; clear_tick<='0'; step; end loop;
  assert ready='1' and rx=x"FF" report "old delayed clear destroyed replacement" severity failure;
+ -- Synchronous candidate: FF, two empty cells, then another FF.
+ reset<='1'; step; reset<='0'; writing<='1'; sync_tx<='1';
+ tx<=x"FF"; wr<='1'; step; wr<='0';
+ for i in 1 to 10 loop
+  cell<='1'; step;
+  if i<=8 then assert pulse='1' severity failure; else assert pulse='0' severity failure; end if;
+  assert underrun='0' report "synchronous zero extension underrun" severity failure;
+  cell<='0'; step;
+ end loop;
+ wr<='1'; step; wr<='0';
+ for i in 1 to 8 loop cell<='1'; step; assert pulse='1' and underrun='0' severity failure; cell<='0'; step; end loop;
  report "IWM serial smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;

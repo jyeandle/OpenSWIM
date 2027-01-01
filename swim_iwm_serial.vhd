@@ -14,7 +14,8 @@ entity swim_iwm_serial is
       synchronous_rx : in std_logic := '0';
       freeze_clk_tick : in std_logic := '0';
       delayed_rx_clear : in std_logic := '0';
-      clear_fclk_tick : in std_logic := '0');
+      clear_fclk_tick : in std_logic := '0';
+      synchronous_tx : in std_logic := '0');
 end entity;
 architecture rtl of swim_iwm_serial is
  signal shift_rx, latch_rx, shift_tx, hold_tx : std_logic_vector(7 downto 0) := (others=>'0');
@@ -84,7 +85,7 @@ begin
      elsif tx_write='1' then
       -- A byte arriving at the consumption boundary can be consumed directly.
       wr_pulse<=tx_data(7); shift_tx<=tx_data(6 downto 0)&'0'; bits_left<=7;
-     else underrun<='1'; end if;
+     elsif synchronous_tx='0' then underrun<='1'; end if;
     else
      wr_pulse<=shift_tx(7); shift_tx<=shift_tx(6 downto 0)&'0'; bits_left<=bits_left-1;
     end if;
