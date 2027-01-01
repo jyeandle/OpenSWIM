@@ -79,6 +79,30 @@ begin
  -- Separate LL discriminator: previous long, current 100, following long.
  rst<='1'; step; rst<='0'; pulse; gap(80); gap(100); check_bits(3);
  gap(55); check_bits(2);
+ -- Restore nominal thresholds and exercise independent error pulses.
+ p<=x"3B571B9719192F2F1B1B18182E2E4118";
+ rst<='1'; step; rst<='0'; pulse; gap(29); gap(40);
+ step; step;
+ assert narrow='1' and wide='0' and overrun='0' and valid='0'
+   report "narrow error classification mismatch" severity failure;
+ step;
+ assert narrow='0' and wide='0' and overrun='0' severity failure;
+ rst<='1'; step; rst<='0'; pulse; gap(150); gap(40);
+ step; step;
+ assert narrow='0' and wide='1' and overrun='0' and valid='0'
+   report "wide error classification mismatch" severity failure;
+ step;
+ assert narrow='0' and wide='0' and overrun='0' severity failure;
+ -- Deliberately withhold bit ticks so a second valid interval overruns.
+ rst<='1'; step; rst<='0'; pulse; gap(63); gap(63);
+ step; step;
+ gap(61); step; step;
+ assert overrun='1' and narrow='0' and wide='0'
+   report "serializer overrun not distinguished from interval error" severity failure;
+ step; assert overrun='0' severity failure;
+ bt<='1'; step; assert valid='1' and value='0' severity failure;
+ step; assert valid='1' and value='1' severity failure;
+ step; assert valid='0' severity failure; bt<='0';
  report "transition stream PASS"; report "REGRESSION_PASS" severity note; std.env.finish;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
