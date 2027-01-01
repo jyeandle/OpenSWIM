@@ -66,3 +66,8 @@ User-confirmed requirement: exact SWIM serializer acceptance windows are eight F
 ### A11.102 — Synchronous empty-buffer behavior confirmed
 
 User-confirmed requirement: after the eight-cell window expires with no replacement byte, synchronous IWM-compatible SWIM serialization continues emitting zero bits until another byte arrives. Empty buffer alone must not assert sticky underrun or terminate WRREQ; resume at an eligible FCLK-derived cell boundary without session restart. Preserve asynchronous sticky underrun behavior. Exact coincident-event priority and latch-to-window origin remain qualification items. User-supplied requirement, not independent silicon verification.
+
+
+### A11.105 — Q7/Q6 transition clarification
+
+User confirms synchronous start 01->11, active Q7-high handshake polling 11->10->11, and Q7-low termination. Preserve FCLK-derived serialization and Q3-qualified host capture. User's supplied mode-write table specifies 10 while accompanying prose specifies 01; existing RTL selects 11 with motor disabled (or test-mode exception). Do not change decode without reconciling Apple primary documentation. User supplies unlock bytes 57,17,57,57 (bit6 1,0,1,1); verify existing unlock detector and register gating. The supplied reference to final-byte underrun must not override the explicit prior synchronous zero-extension requirement; distinguish asynchronous underrun from synchronous completion. ISM direct register addressing and ENABLE polarity/meaning require separate audit. User-supplied clarification, not independent source verification.
