@@ -52,3 +52,4 @@ swim_csls_stream_observer.vhd
 swim_transition_observed.vhd
 swim_transition_observed_reg.vhd
 swim_csls_threshold_candidate.vhd
+swim_csls_threshold_compare.vhd
