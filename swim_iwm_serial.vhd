@@ -19,7 +19,8 @@ entity swim_iwm_serial is
       timed_tx_window : in std_logic := '0';
       tx_window_open : in std_logic := '0';
       initial_load_enable : in std_logic := '0';
-      initial_fclk_tick : in std_logic := '0');
+      initial_fclk_tick : in std_logic := '0';
+      initial_load_now : out std_logic := '0');
 end entity;
 architecture rtl of swim_iwm_serial is
  signal shift_rx, latch_rx, shift_tx, hold_tx : std_logic_vector(7 downto 0) := (others=>'0');
@@ -35,6 +36,7 @@ architecture rtl of swim_iwm_serial is
  signal initial_remaining : natural range 0 to 8 := 0;
 begin
  accepted_write <= tx_write when synchronous_tx='0' or timed_tx_window='0' or tx_window_open='1' else '0';
+ initial_load_now <= '1' when reset='0' and enable='1' and write_mode='1' and initial_load_enable='1' and synchronous_tx='0' and initial_loaded='0' and initial_remaining=1 and initial_fclk_tick='1' else '0';
  rx_generation <= generation;
  rx_data <= latch_rx when valid_rx='1' else shift_rx;
  rx_ready <= valid_rx; rx_overrun <= overrun;
@@ -94,7 +96,7 @@ begin
     elsif initial_fclk_tick='1' then
      initial_remaining<=initial_remaining-1;
      if initial_remaining=1 then
-      shift_tx<=hold_tx; bits_left<=8; initial_loaded<='1'; p:='0';
+      wr_pulse<=hold_tx(7); shift_tx<=hold_tx(6 downto 0)&'0'; bits_left<=7; initial_loaded<='1'; p:='0';
      end if;
     end if;
     if accepted_write='1' then hold_tx<=tx_data; p:='1'; end if;

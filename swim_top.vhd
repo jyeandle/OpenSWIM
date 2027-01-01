@@ -39,6 +39,7 @@ architecture rtl of swim_top is
  signal rx_gen : unsigned(31 downto 0);
  signal token_in, token_out : std_logic_vector(32 downto 0);
  signal qualified_read : std_logic := '0';
+ signal iwm_initial_load_now : std_logic;
  signal iwm_tx_tick, iwm_rx_tick, iwm_rx_bit, iwm_serial_tick : std_logic;
  signal sync_tx_selected, sync_rx_selected, freeze_tick : std_logic;
  signal async_clear_selected : std_logic;
@@ -98,7 +99,7 @@ begin
  serial_tick<=write_tick when writing='1' else tick;
  iwm_sel<=im(4 downto 3);
  u_iwm_cells: entity work.swim_iwm_cells generic map(64,32)
- port map(clk,rst,iw and not ism,ft,im(3),iwm_tx_tick,im(4));
+ port map(clk,rst,iw and not ism,ft,im(3),iwm_tx_tick,im(4),iwm_initial_load_now);
  iwm_recovery: for k in 0 to 3 generate
   function periods(i : natural) return positive is
   begin
@@ -137,7 +138,7 @@ begin
  sync_tx_selected <= not im(1) and not ism when EXPERIMENTAL_SYNC_TX else '0';
  -- SWIM host buffering is independent of disk-side FCLK transfer timing.
 
- u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,iwm_serial_tick,iwm_rx_bit and iwm_rx_tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen,synchronous_tx=>sync_tx_selected,timed_tx_window=>'0',synchronous_rx=>sync_rx_selected,freeze_clk_tick=>freeze_tick,delayed_rx_clear=>async_clear_selected,clear_fclk_tick=>ft,initial_load_enable=>im(1),initial_fclk_tick=>ft);
+ u_iwm_serial: entity work.swim_iwm_serial port map(clk,rst,motor and not ism,iw,iwm_serial_tick,iwm_rx_bit and iwm_rx_tick,qualified_read,tw,itx,irx,iready,iover,tready,under,iout,rx_gen,synchronous_tx=>sync_tx_selected,timed_tx_window=>'0',synchronous_rx=>sync_rx_selected,freeze_clk_tick=>freeze_tick,delayed_rx_clear=>async_clear_selected,clear_fclk_tick=>ft,initial_load_enable=>im(1),initial_fclk_tick=>ft,initial_load_now=>iwm_initial_load_now);
  u_regs: entity work.swim_ism_registers generic map(EXPERIMENTAL_PHASE_READBACK,EXPERIMENTAL_SHARED_PHASE) port map(clk,rst,ism,access_s,enter_ism,addr_core,wd,sr,rpush,rmark,pop,sense,not rddata_n,crc_ok,werr,rx,errors,tx,mark,valid,cr,init,exit_ism,sm,setup,sp,params,iwm_config,address,'1',dat1byte,phase_in,ism_motor_effective,'1');
  u_mfm: entity work.swim_ism_mfm generic map(SESSION_CRC_RESET) port map(clk,rst,init,active and not gcr and not prog,sm(4),serial_tick,bit_in,tx,valid,mark,cr,mpop,mout,merr,mcrc,mpush,mmark,mr);
  u_gcr: entity work.swim_ism_gcr port map(clk,rst or init,active and gcr,sm(4),serial_tick,bit_in,tx,valid,gpop,gout,gerr,gpush,gr);

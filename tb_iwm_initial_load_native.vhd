@@ -30,7 +30,8 @@ begin
  wait until rising_edge(clk); tick_seen:=ft; wait for 1 ns;
  if tick_seen='1' then n:=n+1; end if;
  if n<8 then assert ready='0' severity failure; else assert ready='1' severity failure; end if;
- assert under='0' and pulse='0' severity failure;
+ assert under='0' severity failure;
+ if n=8 then assert pulse='1' severity failure; else assert pulse='0' severity failure; end if;
  end loop;
  assert now-start>=7*hp-25 ns and now-start<=8*hp+25 ns report "native load latency" severity failure;
  end loop;
