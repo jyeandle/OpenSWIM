@@ -4,11 +4,12 @@ use std.env.all;
 entity tb_transition_stream is end;
 architecture test of tb_transition_stream is
  signal clk : std_logic := '0';
+ signal en : std_logic := '1';
  signal rst, tr, bt, valid, value, narrow, wide, overrun : std_logic := '0';
  constant p : std_logic_vector(127 downto 0) := x"3B571B9719192F2F1B1B18182E2E4118";
 begin
  clk<=not clk after 5 ns;
- dut: entity work.swim_transition_stream port map(clk,rst,'1','1',tr,bt,p,valid,value,narrow,wide,overrun);
+ dut: entity work.swim_transition_stream port map(clk,rst,en,'1',tr,bt,p,valid,value,narrow,wide,overrun);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  procedure pulse is begin tr<='1'; step; tr<='0'; end;
@@ -22,6 +23,18 @@ begin
  -- Four output clock steps are included in the next measured interval only as elapsed time.
  gap(121); check_bits(3);
  gap(58); check_bits(4);
+ -- Reset while selection is pending; no stale output may escape.
+ rst<='1'; step; rst<='0'; pulse; gap(63); gap(94);
+ rst<='1'; step; rst<='0'; bt<='1';
+ for i in 1 to 8 loop step; assert valid='0' and narrow='0' and wide='0' and overrun='0' report "stale output after reset" severity failure; end loop;
+ bt<='0';
+ -- Disable while classification is pending.
+ pulse; gap(63); gap(94); step;
+ en<='0'; step; en<='1'; bt<='1';
+ for i in 1 to 8 loop step; assert valid='0' and narrow='0' and wide='0' and overrun='0' report "stale output after disable" severity failure; end loop;
+ bt<='0';
+ -- Reacquire cleanly after disable.
+ rst<='1'; step; rst<='0'; pulse; gap(63); gap(94); check_bits(2);
  report "transition stream PASS"; report "REGRESSION_PASS" severity note; std.env.finish;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
