@@ -29,7 +29,7 @@ begin
   begin
    for mode in 0 to 3 loop
     reset_n<='0'; wait for 200 ns; reset_n<='1'; wait for 200 ns;
-    access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8,8)));
+    access_bus(x"D",x"00"); access_bus(x"F",std_logic_vector(to_unsigned(mode*8+3,8)));
     access_bus(x"E",x"00"); access_bus(x"9",x"00");
     access_bus(x"D",x"00"); access_bus(x"F",x"FF");
     assert wr='1' and ism='0' report "IWM write session not enabled" severity failure;
@@ -40,6 +40,17 @@ begin
      if bit_index>1 then assert abs(now-previous-periods*hp)<30 ns report "incorrect integrated IWM cell duration" severity failure; end if;
      previous:=now;
     end loop;
+    wait for 2*periods*hp;
+    assert wr='0' and wp='0' report "IWM underrun did not inhibit physical outputs" severity failure;
+    access_bus(x"F",x"FF");
+    assert wr='0' report "late refill reenabled write request" severity failure;
+    wait for 2*periods*hp;
+    assert wr='0' and wp='0' report "late refill escaped underrun inhibition" severity failure;
+    access_bus(x"E",x"00");
+    access_bus(x"D",x"00"); access_bus(x"F",x"FF");
+    assert wr='1' report "new write session did not recover" severity failure;
+    wait until rising_edge(wp) for 10 us;
+    assert wp='1' report "new write session missing pulse" severity failure;
     access_bus(x"E",x"00");
     assert wr='0' report "IWM write session did not terminate" severity failure;
    end loop;
