@@ -11,13 +11,14 @@ architecture test of tb_top_direct_q3 is
  signal hdsel,hdsel_oe : std_logic;
  signal q3 : std_logic := '0';
  signal pulse_count : natural := 0;
+ signal last_pulse, pulse_gap : time := 0 ns;
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5.208333 ns; fclk<=not fclk after 32 ns;
  dut: entity work.swim_top generic map(PROGRAMMABLE_MFM=>true,EXPERIMENTAL_DIRECT_Q3=>true,NATIVE_ISM_Q3_MODE=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,q3=>q3,q3_sync_enable=>'0',q3_fault=>fault,hdsel_out=>hdsel,hdsel_oe=>hdsel_oe);
 
- process(wp) begin if rising_edge(wp) then pulse_count<=pulse_count+1; end if; end process;
+ process(wp) begin if rising_edge(wp) then pulse_count<=pulse_count+1; pulse_gap<=now-last_pulse; last_pulse<=now; end if; end process;
  process(clk) begin
  if rising_edge(clk) and reset_n='1' then assert fault='0' report "unexpected top Q3 fault" severity failure; end if;
  end process;
@@ -28,6 +29,7 @@ begin
  a<=ad; if release_capture then di<=not data; else di<=data; end if; q3<='0'; wait for 50 ns; dev_n<='0'; wait for 80 ns; q3<='1'; wait for 40 ns; if release_capture then di<=data; elsif not fallback then di<=not data; end if; wait for 40 ns; dev_n<='1'; wait for 200 ns; q3<='0'; wait for 520 ns;
  end;
  variable before_write : natural;
+ variable cell_period : time;
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
  assert ism='0' and wr='0' and hdsel_oe='0' report "reset" severity failure;
@@ -106,6 +108,8 @@ begin
  access_bus(x"F",x"FF");
  wait for 40 us;
  assert pulse_count=before_write+8 report "IWM Q3 serial byte pulse count mismatch" severity failure;
+ cell_period:=pulse_gap;
+ assert cell_period>0 ns severity failure;
  -- Complementary patterns distinguish captured data from the release byte.
  before_write:=pulse_count;
  access_bus(x"F",x"00"); wait for 40 us;
@@ -116,6 +120,16 @@ begin
  before_write:=pulse_count;
  access_bus(x"F",x"E0"); wait for 40 us;
  assert pulse_count=before_write+3 report "IWM three-bit byte pulse count" severity failure;
+ -- Asymmetric byte: MSB-first C1 has final gap of six cells.
+ before_write:=pulse_count;
+ access_bus(x"F",x"C1"); wait for 40 us;
+ assert pulse_count=before_write+3 report "IWM C1 pulse count" severity failure;
+ assert abs(pulse_gap-6*cell_period)<100 ns report "IWM C1 MSB-first final pulse gap" severity failure;
+ -- Reversed pattern 83 has final gap of one cell.
+ before_write:=pulse_count;
+ access_bus(x"F",x"83"); wait for 40 us;
+ assert pulse_count=before_write+3 report "IWM 83 pulse count" severity failure;
+ assert abs(pulse_gap-cell_period)<100 ns report "IWM 83 MSB-first final pulse gap" severity failure;
  -- No Q3 edge: capture release byte 01 instead of initial FE.
  before_write:=pulse_count;
  a<=x"F"; di<=x"FE"; wait for 50 ns; dev_n<='0';
