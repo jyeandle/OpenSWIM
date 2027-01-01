@@ -109,7 +109,7 @@ begin
  wait for 40 us;
  assert pulse_count=before_write+8 report "IWM Q3 serial byte pulse count mismatch" severity failure;
  cell_period:=pulse_gap;
- assert cell_period>0 ns severity failure;
+ assert abs(cell_period-4 us)<11 ns report "IWM slow absolute cell period" severity failure;
  -- Complementary patterns distinguish captured data from the release byte.
  before_write:=pulse_count;
  access_bus(x"F",x"00"); wait for 40 us;
@@ -154,6 +154,15 @@ begin
  assert pulse_count=before_write+1 report "IWM serial DEV fallback pulse count" severity failure;
  reset_n<='0'; wait for 100 ns;
  assert wr='0' and wp='0' report "IWM write reset inhibition" severity failure;
+ -- Fast IWM mode: bit 3 selects the 2 us RTL cell period.
+ reset_n<='1'; wait for 100 ns;
+ access_bus(x"D",x"00"); access_bus(x"F",x"0C"); access_bus(x"9",x"00");
+ before_write:=pulse_count;
+ access_bus(x"F",x"FF"); wait for 40 us;
+ assert pulse_count=before_write+8 report "IWM fast pulse count" severity failure;
+ assert abs(pulse_gap-2 us)<11 ns report "IWM fast absolute cell period" severity failure;
+ reset_n<='0'; wait for 100 ns;
+ assert wr='0' and wp='0' report "IWM fast reset inhibition" severity failure;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
 
  end process;
