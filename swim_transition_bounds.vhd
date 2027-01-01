@@ -11,24 +11,22 @@ entity swim_transition_bounds is
       too_narrow, too_wide : out std_logic);
 end;
 architecture rtl of swim_transition_bounds is
- function byte_at(p : std_logic_vector(127 downto 0); i : natural) return natural is
- begin return to_integer(unsigned(p(8*i+7 downto 8*i))); end;
 begin
  process(all)
  variable a,b,c,d : natural;
- variable s,l : natural;
+ variable s,l : natural range 0 to 255;
  begin
  if previous_long='1' then
-   if next_long='1' then s:=8; l:=10; else s:=9; l:=11; end if;
+   if next_long='1' then s:=to_integer(unsigned(params(71 downto 64))); l:=to_integer(unsigned(params(87 downto 80))); else s:=to_integer(unsigned(params(79 downto 72))); l:=to_integer(unsigned(params(95 downto 88))); end if;
  else
-   if next_long='1' then s:=2; l:=4; else s:=3; l:=5; end if;
+   if next_long='1' then s:=to_integer(unsigned(params(23 downto 16))); l:=to_integer(unsigned(params(39 downto 32))); else s:=to_integer(unsigned(params(31 downto 24))); l:=to_integer(unsigned(params(47 downto 40))); end if;
  end if;
  -- Restore documented internal delay offsets in half-clock units.
- a:=byte_at(params,0)+6;
- b:=a+byte_at(params,s)+4;
- c:=b+byte_at(params,l)+4;
+ a:=to_integer(unsigned(params(7 downto 0)))+6;
+ b:=a+s+4;
+ c:=b+l+4;
  -- Provisional cumulative RPT upper limit; exact state timing unverified.
- d:=c+byte_at(params,6)+4;
+ d:=c+to_integer(unsigned(params(55 downto 48)))+4;
  minimum<=a; boundary23<=b; boundary34<=c; maximum<=d;
  cells<=0; too_narrow<='0'; too_wide<='0';
  if interval_halfclocks<a then too_narrow<='1';
