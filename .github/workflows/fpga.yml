@@ -1,5 +1,10 @@
 name: FPGA evaluation
 on: [push, pull_request, workflow_dispatch]
+# Only superseded development-branch pushes share a cancellation group.
+# Manual, PR and other branch qualifications retain independent run groups.
+concurrency:
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release-0.61-fpga-mapping' && format('fpga-development-{0}', github.ref) || format('fpga-independent-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/release-0.61-fpga-mapping' }}
 jobs:
   ecp5:
     runs-on: ubuntu-24.04
