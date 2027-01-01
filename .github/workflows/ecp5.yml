@@ -9,7 +9,7 @@ jobs:
       matrix:
         speed: [8]
         seed: [1, 2, 3, 4, 5]
-        configuration: [standard, programmable, q3]
+        configuration: [standard, programmable, q3, q3_early]
         include:
           - configuration: standard
             target: swim_top
@@ -20,7 +20,14 @@ jobs:
           - configuration: q3
             target: swim_q3_host_prototype
             programmable: 'false'
+          - configuration: q3_early
+            target: swim_q3_host_prototype
+            programmable: 'false'
+            early: 'true'
+            guard: '1'
     env:
+      ECP5_EARLY_DELIVERY: ${{ matrix.early || 'false' }}
+      ECP5_GUARD_CYCLES: ${{ matrix.guard || '4' }}
       ECP5_TARGET: ${{ matrix.target }}
       ECP5_SPEED: ${{ matrix.speed }}
       ECP5_SEED: ${{ matrix.seed }}
