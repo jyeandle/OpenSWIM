@@ -17,10 +17,17 @@ begin
   signal a : std_logic_vector(3 downto 0) := x"0";
   signal di, dout : std_logic_vector(7 downto 0) := x"00";
   signal oe, wr, wp, ism : std_logic;
+  signal inhibit_monitor : std_logic := '0';
  begin
   fclk<=not fclk after hp/2;
   dut: entity work.swim_top generic map(FCLK_HZ=>host,ALLOW_WRITE=>true,EXPERIMENTAL_Q3_CAPTURE=>true,PROGRAMMABLE_MFM=>true)
    port map(clk=>clk,reset_n=>reset_n,fclk=>fclk,dev_n=>dev_n,address=>a,host_data_in=>di,host_data_out=>dout,host_data_oe=>oe,rddata_n=>'1',sense=>'0',phases=>open,phases_oe=>open,drive1=>open,drive2=>open,wrreq=>wr,wrdata=>wp,ism_mode=>ism,q3_in=>'0');
+  process(clk)
+  begin
+   if rising_edge(clk) and inhibit_monitor='1' then
+    assert wr='0' and wp='0' report "transient write output during underrun" severity failure;
+   end if;
+  end process;
   process
    procedure access_bus(ad : std_logic_vector(3 downto 0); data : std_logic_vector(7 downto 0)) is
    begin a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
@@ -42,11 +49,13 @@ begin
     end loop;
     wait for 2*periods*hp;
     assert wr='0' and wp='0' report "IWM underrun did not inhibit physical outputs" severity failure;
+    inhibit_monitor<='1';
     access_bus(x"F",x"FF");
     assert wr='0' report "late refill reenabled write request" severity failure;
     wait for 2*periods*hp;
     assert wr='0' and wp='0' report "late refill escaped underrun inhibition" severity failure;
     access_bus(x"E",x"00");
+    inhibit_monitor<='0';
     access_bus(x"D",x"00"); access_bus(x"F",x"FF");
     assert wr='1' report "new write session did not recover" severity failure;
     wait until rising_edge(wp) for 10 us;
