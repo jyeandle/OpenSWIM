@@ -8,14 +8,20 @@ architecture test of tb_q3_capture is
  signal a,aa : std_logic_vector(3 downto 0) := x"4";
  signal di,wd : std_logic_vector(7 downto 0) := x"00";
  signal oe,access_s,write_s : std_logic;
+ signal skew_case : natural range 0 to 2 := 0;
+ signal q3_d,dev_d : std_logic;
+ signal di_d : std_logic_vector(7 downto 0);
  signal burst : boolean := false;
  signal burst_count : natural := 0;
 begin
  process begin wait for half_clk; clk<=not clk; end process;
- dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>reset_n,dev_n=>dev_n,
- ism_selected=>ism,address=>a,data_in=>di,read_data=>x"00",data_out=>open,
+ q3_d <= transport q3 after 450 ps when skew_case=1 else q3;
+ dev_d <= transport dev_n after 350 ps when skew_case=2 else dev_n;
+ di_d <= transport di;
+ dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>reset_n,dev_n=>dev_d,
+ ism_selected=>ism,address=>a,data_in=>di_d,read_data=>x"00",data_out=>open,
  write_data=>wd,data_oe=>oe,access_strobe=>access_s,write_strobe=>write_s,
- access_address=>aa,q3_in=>q3,q3_enable=>enable);
+ access_address=>aa,q3_in=>q3_d,q3_enable=>enable);
  process(access_s)
  begin
  if rising_edge(access_s) and burst then
@@ -145,6 +151,34 @@ begin
     report "SHORT_HOLD_PASS platform=" & integer'image(platform) & " edge=" & integer'image(edge_kind) & " phase=" & integer'image(phase);
    end loop;
   end loop;
+ end loop;
+ -- Adverse relative control delays rounded outward from routed observations.
+ for skew in 1 to 2 loop
+  skew_case<=skew; wait for 100 ns;
+ for platform in 0 to 1 loop
+  for edge_kind in skew-1 to skew-1 loop
+   for phase in 0 to 20 loop
+    a<=x"F"; ism<='0'; enable<='1'; q3<='0'; di<=x"11";
+    wait until rising_edge(clk); wait for phase*500 ps;
+    dev_n<='0'; wait for 50 ns;
+    di<=x"A5"; wait for 20 ns; q3<='1';
+    if platform=0 then wait for 255428 ps; else wait for 180 ns; end if;
+    q3<='0';
+    if platform=0 then wait for 235428 ps; else wait for 300 ns; end if;
+    di<=x"3C"; wait for 20 ns;
+    if edge_kind=0 then q3<='1'; else dev_n<='1'; end if;
+    wait for 10 ns; di<=x"69";
+    if edge_kind=0 then wait for 40 ns; dev_n<='1'; end if;
+    wait until access_s='1' for 100 ns;
+    assert access_s='1' and write_s='1' and aa=x"F" and wd=x"3C"
+     report "SKEW_HOLD platform=" & integer'image(platform) & " edge=" & integer'image(edge_kind) & " phase=" & integer'image(phase) severity failure;
+    q3<='0'; wait for 100 ns;
+    assert access_s='0' and write_s='0' severity failure;
+    report "SKEW_HOLD_PASS platform=" & integer'image(platform) & " edge=" & integer'image(edge_kind) & " phase=" & integer'image(phase);
+   end loop;
+  end loop;
+ end loop;
+
  end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
