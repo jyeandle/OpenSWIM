@@ -13,7 +13,8 @@ entity swim_write_engine is
       idle : out std_logic := '0';
       first : in std_logic := '0';
       elapsed_ticks : out natural range 0 to 807 := 0;
-      scheduler_ready : out std_logic := '0');
+      scheduler_ready : out std_logic := '0';
+      previous_offset : out natural range 0 to 30 := 0);
 end;
 architecture rtl of swim_write_engine is
  signal unused_spacing,nominal,nominal_raw : natural range 0 to 777;
@@ -102,6 +103,8 @@ begin
  end generate;
  scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,accept,spacing,width_ticks,sched_ready,pulse,missed,idle,elapsed_ticks);
  scheduler_ready <= sched_ready;
+ -- Registered path retains the compensation of the last accepted pair.
+ previous_offset <= history when REGISTER_INTERVAL else 0;
  fault <= failed or missed;
  process(clk) begin
  if rising_edge(clk) then
