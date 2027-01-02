@@ -1,2 +1,6 @@
+# Historical — superseded
+
+Manual write-arm authorization is retired as a production requirement. See `hardware/WRITE_DEFAULT_POLICY.md` at the repository root. The following proposal is retained for historical reference only.
+
 # Release 0.186 — concurrent request containment
 The 0.185 state equations do not establish safe asynchronous arming. A synchronized request can lag the physical request. Replace immediate write permission on entering ARMED with an independent post-arm qualification stage. Require raw request inactive throughout a guard interval after arm acceptance; any raw request assertion during guard asynchronously cancels authorization and requires release/repress. Only a subsequent request after guard completion may be passed. At the guard boundary asynchronous arbitration remains a physical timing problem: require a characterized exclusion aperture or host quiescence handshake; neither is established. Keep physical write output disabled until that problem and original polarity are verified. Candidate logic allocation for existing state equations: one quad AND, one quad OR, one hex inverter, one XNOR gate, two D flip-flops; additional guard, synchronizers, reset and final gates excluded. Candidate LVC family only, no orderable parts qualified.

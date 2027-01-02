@@ -1,3 +1,7 @@
+# Historical — superseded
+
+Manual write-arm authorization is retired as a production requirement. See `hardware/WRITE_DEFAULT_POLICY.md` at the repository root. The following proposal is retained for historical reference only.
+
 # Release 0.184 — discrete state equations
 Encoding Q1 Q0: 00 DISARMED, 01 WAIT_RELEASE, 10 READY_TO_ARM, 11 ARMED.
 K = RUN_OK AND NOT DISARM. A = debounced synchronized arm level. W = synchronized request.

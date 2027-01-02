@@ -1,3 +1,7 @@
+# Historical — superseded
+
+Manual write-arm authorization is retired as a production requirement. See `hardware/WRITE_DEFAULT_POLICY.md` at the repository root. The following proposal is retained for historical reference only.
+
 # Release 0.185 — minimized write arm logic
 D0 = K AND (A OR XNOR(Q1,Q0)).
 D1 = K AND ((Q0 AND (Q1 OR NOT A)) OR (Q1 AND (NOT A OR NOT W))).
