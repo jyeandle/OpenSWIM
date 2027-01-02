@@ -32,6 +32,11 @@ begin
   end loop;
  end loop;
  rst<='0'; en<='1'; ev<='1'; a<='1'; r<='0';
+ -- Candidate Macintosh reference vectors; source interpretation remains provisional.
+ p(63 downto 56)<=x"17"; step;
+ assert valid='1' and duration=27 report "Theoretical CSLS vector" severity failure;
+ p(63 downto 56)<=x"1B"; step;
+ assert valid='1' and duration=31 report "Practical CSLS vector" severity failure;
  p(63 downto 56)<=x"00"; step;
  assert valid='1' and duration=4 severity failure;
  p(63 downto 56)<=x"FF"; wait for 2 ns;
