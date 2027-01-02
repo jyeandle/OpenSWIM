@@ -92,3 +92,4 @@ tb_csls_bank_adapter
 tb_csls_observed_compare
 tb_csls_following_compare
 tb_csls_dual_compare
+tb_transition_dual_observed
