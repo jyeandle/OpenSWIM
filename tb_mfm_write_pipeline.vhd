@@ -121,7 +121,7 @@ begin
   if pulse='1' and old='0' then
    if count>0 then
     assert count<=mixed_expected'length report "MIXED extra transition" severity failure;
-    assert cycles-last=mixed_expected(count-1) report "MIXED spacing index=" & integer'image(count) severity failure;
+    assert cycles-last=mixed_expected(count-1) report "MIXED spacing index=" & integer'image(count) & " expected=" & integer'image(mixed_expected(count-1)) & " observed=" & integer'image(cycles-last) severity failure;
    end if;
    count:=count+1; last:=cycles;
   elsif pulse='0' and old='1' then
@@ -147,7 +147,7 @@ begin
   if pulse='1' and old='0' then
    if count>0 then
     assert count<=mixed4_expected'length report "MIXED4 extra transition" severity failure;
-    assert cycles-last=mixed4_expected(count-1) report "MIXED4 spacing index=" & integer'image(count) severity failure;
+    assert cycles-last=mixed4_expected(count-1) report "MIXED4 spacing index=" & integer'image(count) & " expected=" & integer'image(mixed4_expected(count-1)) & " observed=" & integer'image(cycles-last) severity failure;
    end if;
    count:=count+1; last:=cycles;
   elsif pulse='0' and old='1' then
