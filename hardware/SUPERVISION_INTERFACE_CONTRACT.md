@@ -36,3 +36,9 @@ Idealized UV screening, excluding divider errors, hysteresis, ripple, line/load 
 | 3.3 | 3.2670 | 3.2 | 3.17760 | 3.22240 | 42.60 | 44.60 |
 
 These are target thresholds, not verified available TPS3703 options. Positive static margins justify further screening only. Verify actual adjustable threshold accuracy and hysteresis, feedback divider tolerances, dynamic response and supply-loss isolation. No schematic or RTL changes.
+
+## A13.00.20 — buck circuit dimensioning
+TI SLVSEF9I and https://www.ti.com/product/TPS62825A/part-details/TPS62825ADMQR independently retrieved product information confirms adjustable forced PWM 2 A DMQ six-pin candidate, 0.6 V reference, 2.2 MHz nominal, 470 nH, 4.7 uF input and two 10 uF or one 22 uF output recommended nominal network. Use 0.1% feedback resistors; preliminary calculations:
+- 1.1 V: upper 100k, lower 120k; reference and resistor limits 1.088011–1.112011 V; nominal ripple at 5.5 V 0.851 A pp, peak at assumed load 0.926 A, peak at 2 A 2.426 A.
+- 3.3 V: upper 450k, lower 100k; reference and resistor limits 3.261659–3.338459 V; nominal ripple at 5.5 V 1.277 A pp, peak at assumed load 1.038 A, peak at 2 A 2.638 A.
+Inductor screening: shielded 470 nH, provisional >=3 A RMS and >=4 A saturation, verify against maximum switch current limit and minimum inductance/frequency. Use 10 V X7R input and output MLCC candidates, check effective capacitance with DC bias, temperature and tolerance; include distributed FPGA decoupling in stability/startup assessment. Keep 3.3 V first as existing candidate sequence, then core and auxiliary, but do not use all-rail RX_OK to enable regulators (circular dependency). PG is sequencing aid only. Pin map and thermal/loop layout still require full datasheet verification; no schematic or RTL changes. 
