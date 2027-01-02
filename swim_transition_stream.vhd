@@ -24,6 +24,8 @@ architecture rtl of swim_transition_stream is
  signal timed_out : std_logic := '0';
  signal deadline, deadline01, deadline23 : natural range 0 to 2047 := 0;
  function max2(x,y:natural) return natural is begin if x>y then return x; else return y; end if; end;
+ signal deadline_minus_one : natural range 0 to 2047 := 0;
+ signal deadline_reached : std_logic;
  signal seed_boundary : natural range 0 to 2047;
  type thresholds is array(0 to 3) of natural range 0 to 2047;
  signal a,b,c,d,aq,bq,cq,dq : thresholds := (others=>0);
@@ -35,11 +37,14 @@ begin
  -- Explicit 11-bit saturating increment; no integer-width carry chain.
  measured_u <= elapsed+to_unsigned(1,11) when half_tick='1' and elapsed/=to_unsigned(2047,11) else elapsed;
  measured <= to_integer(measured_u);
+ -- Compare the registered counter directly, avoiding increment-then-compare.
+ deadline_reached <= '1' when to_integer(elapsed)>=deadline or
+   (half_tick='1' and to_integer(elapsed)>=deadline_minus_one) else '0';
  -- Passive tap: use the exact existing capture predicate and deadline.
  -- Assumption is provisional SS-seeded CURRENT interval, not following_long_q.
  tap: if DIAGNOSTIC_TAP generate
-  diag_timeout <= '1' when reset='0' and enable='1' and seen='1' and timed_out='0' and measured>=deadline and deadline>0 else '0';
-  diag_pair_valid <= '1' when reset='0' and enable='1' and transition='1' and seen='1' and timed_out='0' and measured<deadline and have_pending='1' else '0';
+  diag_timeout <= '1' when reset='0' and enable='1' and seen='1' and timed_out='0' and deadline_reached='1' and deadline>0 else '0';
+  diag_pair_valid <= '1' when reset='0' and enable='1' and transition='1' and seen='1' and timed_out='0' and deadline_reached='0' and have_pending='1' else '0';
   diag_current<=pending; diag_following<=measured;
   diag_assumed_long<='1' when pending>=seed_boundary else '0';
   diag_previous_long<=previous_long;
@@ -65,6 +70,9 @@ begin
    deadline01<=max2(dq(0),dq(1));
    deadline23<=max2(dq(2),dq(3));
    deadline<=max2(deadline01,deadline23);
+   if max2(deadline01,deadline23)>0 then
+    deadline_minus_one<=max2(deadline01,deadline23)-1;
+   else deadline_minus_one<=0; end if;
   end if;
  end process;
  seed_boundary<=bq(0);
@@ -102,12 +110,12 @@ begin
  end if;
  if half_tick='1' then elapsed<=measured_u; end if;
  -- Timeout takes priority at the inclusive upper bound.
- if seen='1' and timed_out='0' and measured>=deadline and deadline>0 then
+ if seen='1' and timed_out='0' and deadline_reached='1' and deadline>0 then
   wide_error<='1'; timed_out<='1'; have_pending<='0'; previous_long<='0';
  end if;
  if transition='1' then
  elapsed<=(others=>'0'); timed_out<='0';
- if seen='1' and timed_out='0' and measured<deadline then
+ if seen='1' and timed_out='0' and deadline_reached='0' then
  if have_pending='1' then captured_current_q<=pending; following_q<=measured; select_pending<='1'; end if;
  pending<=measured; have_pending<='1';
  end if;
