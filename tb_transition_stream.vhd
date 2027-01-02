@@ -8,6 +8,22 @@ architecture test of tb_transition_stream is
  signal rst, tr, bt, valid, value, narrow, wide, overrun : std_logic := '0';
  signal p : std_logic_vector(127 downto 0) := x"3B571B9719192F2F1B1B18182E2E4118";
 begin
+ timeout_equivalence: process
+ variable measured, preceding_deadline : natural;
+ begin
+ for d in 0 to 1038 loop
+ for e in 0 to 2047 loop
+ for h in 0 to 1 loop
+ measured := e+h;
+ if measured>2047 then measured:=2047; end if;
+ if d=0 then preceding_deadline:=0; else preceding_deadline:=d-1; end if;
+ assert (measured>=d) = ((e>=d) or (h=1 and e>=preceding_deadline)) report "Timeout predicate mismatch" severity failure;
+ end loop;
+ end loop;
+ end loop;
+ report "Timeout arithmetic: 4255744 comparisons passed" severity note;
+ wait;
+ end process;
  clk<=not clk after 5 ns;
  dut: entity work.swim_transition_stream port map(clk,rst,en,'1',tr,bt,p,valid,value,narrow,wide,overrun);
  process
