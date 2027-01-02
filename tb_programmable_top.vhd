@@ -12,6 +12,7 @@ architecture test of tb_programmable_top is
  signal a,p,po : std_logic_vector(3 downto 0) := x"0";
  signal di,dout : std_logic_vector(7 downto 0) := x"00";
  signal oe,d1,d2,wrreq,wrdata,ism : std_logic;
+ signal hdsel_out,hdsel_oe : std_logic;
  signal wr_rises : natural := 0;
  signal recovery_window : boolean := false;
 begin
@@ -22,7 +23,7 @@ begin
  dut: entity work.swim_top generic map(CLK_HZ=>100000000, PROGRAMMABLE_MFM=>true, EXPERIMENTAL_Q3_CAPTURE=>true) port map(clk=>clk, reset_n=>reset_n, fclk=>fclk, dev_n=>dev_n,
  address=>a, host_data_in=>di, host_data_out=>dout, host_data_oe=>oe,
  rddata_n=>'1', sense=>'0', phases=>p, phases_oe=>po,
- drive1=>d1, drive2=>d2, wrreq=>wrreq, wrdata=>wrdata, ism_mode=>ism, q3_in=>q3);
+ drive1=>d1, drive2=>d2, wrreq=>wrreq, wrdata=>wrdata, ism_mode=>ism, q3_in=>q3, q3_hdsel_out=>hdsel_out, q3_hdsel_oe=>hdsel_oe);
  process(wrdata, recovery_window)
   variable last_rise, min_width, max_width, min_gap, max_gap, delta : time := 0 ns;
   variable rises, widths, gaps : natural := 0;
@@ -180,6 +181,28 @@ begin
    report "PLATFORM_TOP_PASS platform=" & integer'image(platform) & " divide=" & integer'image(div);
   end loop;
  end loop;
+ -- Logical Q3/HDSEL ownership and output polarity; not board-level electrical qualification.
+ reset_n<='0'; wait for 100 ns;
+ assert hdsel_oe='0' and hdsel_out='0' report "HDSEL reset ownership" severity failure;
+ reset_n<='1'; wait for 100 ns;
+ assert hdsel_oe='0' and hdsel_out='0' report "IWM Q3 input ownership" severity failure;
+ access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ assert ism='1' severity failure;
+ for attempt in 1 to 2 loop
+  access_bus(x"5",x"00"); access_bus(x"7",x"20");
+  assert hdsel_oe='0' and hdsel_out='0' report "ISM Q3 input ownership" severity failure;
+  access_bus(x"5",x"01");
+  assert hdsel_oe='1' and hdsel_out='1' report "HDSEL high output" severity failure;
+  access_bus(x"6",x"20");
+  assert hdsel_oe='1' and hdsel_out='0' report "HDSEL low output" severity failure;
+  access_bus(x"7",x"20");
+  assert hdsel_oe='1' and hdsel_out='1' severity failure;
+  access_bus(x"5",x"00");
+  assert hdsel_oe='0' and hdsel_out='0' report "HDSEL release" severity failure;
+  report "HDSEL_PASS attempt=" & integer'image(attempt);
+ end loop;
+ access_bus(x"5",x"01"); access_bus(x"6",x"40");
+ assert ism='0' and hdsel_oe='0' and hdsel_out='0' report "HDSEL release on IWM entry" severity failure;
  report "top smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
