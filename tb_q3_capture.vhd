@@ -618,6 +618,41 @@ begin
    wait for 450 ns;
    report "IWM_SPEC_BOUNDARY_PASS phase=" & integer'image(phase);
   end loop;
+  -- Address retention around DEV release; negative offsets are exploratory
+  -- with respect to the original electrical specification, not metadata.
+  for direction in 0 to 1 loop
+   for offset_index in 0 to 5 loop
+    case offset_index is
+     when 0 => idle_gap:=-2 ns;
+     when 1 => idle_gap:=-1 ns;
+     when 2 => idle_gap:=0 ns;
+     when 3 => idle_gap:=1 ns;
+     when 4 => idle_gap:=5 ns;
+     when others => idle_gap:=10 ns;
+    end case;
+    for phase in 0 to 20 loop
+     reset_n<='0'; dev_n<='1'; q3<='0'; wait for 500 ns; reset_n<='1';
+     if direction=0 then a<=x"E"; else a<=x"F"; end if;
+     di<=x"A5"; wait for 450 ns;
+     wait until rising_edge(clk); wait for phase*500 ps;
+     dev_n<='0';
+     if idle_gap<0 ns then
+      wait for 200 ns+idle_gap; a<=x"1"; wait for -idle_gap; dev_n<='1';
+     else
+      wait for 200 ns; dev_n<='1'; wait for idle_gap; a<=x"1";
+     end if;
+     wait until access_s='1' for 100 ns;
+     assert access_s='1' report "ADDR_RETENTION missing completion" severity failure;
+     if direction=0 then
+      assert aa=x"E" and write_s='0' report "ADDR_RETENTION read metadata" severity failure;
+     else
+      assert aa=x"F" and write_s='1' and wd=x"A5" report "ADDR_RETENTION write metadata" severity failure;
+     end if;
+     wait for 450 ns;
+     report "ADDR_RETENTION_PASS direction=" & integer'image(direction) & " offset=" & time'image(idle_gap) & " phase=" & integer'image(phase);
+    end loop;
+   end loop;
+  end loop;
   report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
