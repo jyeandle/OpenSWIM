@@ -14,6 +14,7 @@ begin
  type interval_array is array(natural range <>) of natural;
  constant mixed_expected : interval_array := (63,59,98,94,94,94,94,94,94,94,94,98,59,63,63,63,63,63);
  constant mixed4_expected : interval_array := (63,59,98,94,94,98,59,59,102,55,133,55,102,59,63,63,63,63,63);
+ constant mixed_lfr_expected : interval_array := (63,63,63,63,59,102,59,125,94,94,94,94);
  variable count,cycles,last : natural := 0;
  variable old : std_logic := '0';
  begin
@@ -162,6 +163,37 @@ begin
  end loop;
  assert done='1' and count=mixed4_expected'length+1 and pulse='0' report "MIXED4 incomplete" severity failure;
  report "MIXED4_PASS transitions=" & integer'image(count);
+ action<='0'; step;
+ -- Force normal fallback at the final transition of 03 before supplying 49.
+ finish<='0'; action<='1'; data_in<=x"03"; v<='0'; step;
+ assert br='1' severity failure;
+ v<='1'; step; v<='0';
+ count:=0; cycles:=0; last:=0; old:='0';
+ for i in 1 to 4000 loop
+  step; cycles:=cycles+1;
+  assert fault='0' report "MIXED_LFR fault" severity failure;
+  if pulse='1' and old='0' then
+   if count>0 then
+    assert count<=mixed_lfr_expected'length report "MIXED_LFR extra transition" severity failure;
+    assert cycles-last=mixed_lfr_expected(count-1)
+     report "MIXED_LFR spacing index=" & integer'image(count) &
+      " expected=" & integer'image(mixed_lfr_expected(count-1)) &
+      " observed=" & integer'image(cycles-last) severity failure;
+   end if;
+   count:=count+1; last:=cycles;
+   if count=8 then
+    assert br='1' report "MIXED_LFR not ready" severity failure;
+    data_in<=x"49"; v<='1';
+   end if;
+  elsif pulse='0' and old='1' then
+   assert cycles-last=2 report "MIXED_LFR width" severity failure;
+  end if;
+  if v='1' and br='0' then v<='0'; finish<='1'; end if;
+  old:=pulse;
+  exit when done='1';
+ end loop;
+ assert done='1' and count=13 and pulse='0' report "MIXED_LFR incomplete" severity failure;
+ report "MIXED_LFR_PASS transitions=" & integer'image(count);
  action<='0'; step;
  report "pipeline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
