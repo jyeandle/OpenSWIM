@@ -26,6 +26,7 @@ architecture rtl of swim_iwm_serial is
  signal shift_rx, latch_rx, shift_tx, hold_tx : std_logic_vector(7 downto 0) := (others=>'0');
  signal seen, valid_rx, pending, overrun, underrun : std_logic := '0';
  signal generation : unsigned(31 downto 0) := (others=>'0');
+ signal publish_remaining : natural range 0 to 6 := 0;
  signal freeze_cells : natural range 0 to 2 := 0;
  signal freeze_tail : natural range 0 to 4 := 0;
  signal clear_remaining : natural range 0 to 14 := 0;
@@ -39,7 +40,8 @@ begin
  accepted_write <= tx_write when synchronous_tx='0' or timed_tx_window='0' or tx_window_open='1' else '0';
  initial_load_now <= '1' when reset='0' and enable='1' and write_mode='1' and initial_load_enable='1' and synchronous_tx='0' and first_bit_pending='1' and initial_fclk_tick='1' else '0';
  rx_generation <= generation;
- rx_data <= latch_rx when valid_rx='1' else shift_rx;
+ rx_data <= '0' & latch_rx(6 downto 0) when publish_remaining>0 else
+            latch_rx when valid_rx='1' else shift_rx;
  rx_ready <= valid_rx; rx_overrun <= overrun;
  tx_ready <= not pending; tx_underrun <= underrun;
  process(clk)
@@ -52,7 +54,7 @@ begin
    initial_loaded<='0'; initial_remaining<=0; first_bit_pending<='0';
    shift_rx <= (others=>'0'); latch_rx <= (others=>'0');
    shift_tx <= (others=>'0'); hold_tx <= (others=>'0');
-   seen<='0'; valid_rx<='0'; pending<='0'; overrun<='0'; underrun<='0'; bits_left<=0; freeze_cells<=0; freeze_tail<=0; clear_remaining<=0;
+   publish_remaining<=0; seen<='0'; valid_rx<='0'; pending<='0'; overrun<='0'; underrun<='0'; bits_left<=0; freeze_cells<=0; freeze_tail<=0; clear_remaining<=0;
   elsif write_mode='0' then
    initial_loaded<='0'; initial_remaining<=0; first_bit_pending<='0';
    pending<='0'; bits_left<=0; underrun<='0';
@@ -72,6 +74,13 @@ begin
     if freeze_tail=1 then valid_rx<='0'; end if;
    end if;
    if synchronous_rx='1' then clear_remaining<=0; end if;
+   if publish_remaining>0 then
+    publish_remaining<=publish_remaining-1;
+    if publish_remaining=1 then
+     generation<=generation+1; valid_rx<='1';
+     if synchronous_rx='1' then freeze_cells<=2; freeze_tail<=0; end if;
+    end if;
+   end if;
    if flux_event='1' then seen<='1'; end if;
    if cell_tick='1' then
     -- IWM rev 19: two cell intervals followed by four internal CLK periods.
@@ -83,13 +92,12 @@ begin
     seen<='0';
     if r(7)='1' then
      if valid_rx='1' and rx_read='0' then overrun<='1'; end if;
-     if synchronous_rx='1' then freeze_cells<=2; freeze_tail<=0; end if;
-     generation<=generation+1; latch_rx<=r; valid_rx<='1'; shift_rx<=(others=>'0');
+     latch_rx<=r; valid_rx<='0'; publish_remaining<=6; shift_rx<=(others=>'0');
     else shift_rx<=r; end if;
    end if;
   else
    freeze_cells<=0; freeze_tail<=0; clear_remaining<=0;
-   seen<='0'; valid_rx<='0'; shift_rx<=(others=>'0'); overrun<='0';
+   publish_remaining<=0; seen<='0'; valid_rx<='0'; shift_rx<=(others=>'0'); overrun<='0';
    p := pending;
    if initial_load_enable='1' and synchronous_tx='0' and initial_loaded='0' then
     if initial_remaining=0 then
