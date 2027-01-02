@@ -52,6 +52,30 @@ begin
  step('0','0','1','0');
  for n in 1 to 13 loop step('0','0','0','1'); assert ready='1' severity failure; end loop;
  step('0','0','0','1'); assert ready='0' severity failure;
+ -- Acknowledge or reset at each pending-publication clock.
+ for action in 0 to 1 loop
+  for offset in 0 to 5 loop
+   rst<='1'; step('0','0','0','0'); rst<='0';
+   for b in 7 downto 0 loop
+    if b mod 2=1 or b=0 then step('1','1','0','0');
+    else step('1','0','0','0'); end if;
+   end loop;
+   for n in 1 to offset loop step('0','0','0','0'); end loop;
+   assert ready='0' and data(7)='0' severity failure;
+   if action=0 then
+    step('0','0','1','0');
+    for n in offset+2 to 6 loop step('0','0','0','0'); end loop;
+    assert ready='1' and data=x"AB" report "pending acknowledgment lost byte" severity failure;
+   else
+    rst<='1'; step('0','0','0','0'); rst<='0';
+    for n in 1 to 8 loop
+     step('0','0','0','0');
+     assert ready='0' and data=x"00" report "reset leaked pending byte" severity failure;
+    end loop;
+   end if;
+   report "PUBLICATION_RACE_PASS action=" & integer'image(action) & " offset=" & integer'image(offset);
+  end loop;
+ end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
