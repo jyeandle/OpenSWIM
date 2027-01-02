@@ -58,3 +58,4 @@ swim_csls_compare_tagged.vhd
 swim_csls_bank_adapter.vhd
 swim_csls_observed_compare.vhd
 swim_csls_following_compare.vhd
+swim_csls_dual_compare.vhd
