@@ -602,6 +602,22 @@ begin
     end loop;
    end loop;
   end loop;
+  -- IWM specification boundary: address setup, data setup/hold, DEV and reset.
+  half_clk<=5208333 fs; enable<='1'; ism<='0'; capture_d7<='0';
+  stress_delay<=0 ns; skew_case<=0; data_skew<=0; q3<='0';
+  for phase in 0 to 20 loop
+   dev_n<='1'; reset_n<='0'; a<=x"E"; di<=x"00";
+   wait for 500 ns; reset_n<='1'; wait for 450 ns;
+   wait until rising_edge(clk); wait for phase*500 ps;
+   a<=x"F"; wait for 40 ns; dev_n<='0';
+   wait for 150 ns; di<=x"A5"; wait for 50 ns; dev_n<='1';
+   wait for 10 ns; di<=x"5A";
+   wait until access_s='1' for 100 ns;
+   assert access_s='1' and write_s='1' and aa=x"F" and wd=x"A5"
+    report "IWM_SPEC_BOUNDARY phase=" & integer'image(phase) severity failure;
+   wait for 450 ns;
+   report "IWM_SPEC_BOUNDARY_PASS phase=" & integer'image(phase);
+  end loop;
   report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
