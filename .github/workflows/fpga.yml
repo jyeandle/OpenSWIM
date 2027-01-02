@@ -153,6 +153,24 @@ jobs:
           ghdl --synth --std=08 --workdir="$work" --out=verilog -gFCLK_HZ=${{ matrix.fclk_hz }} -gEXPERIMENTAL_SYNC_TX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_SYNC_RX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_ASYNC_CLEAR="${{ matrix.sync_tx }}" -gEXPERIMENTAL_D7_CAPTURE="${{ matrix.msb_capture }}" -gPROGRAMMABLE_MFM=true -gEXPERIMENTAL_PHASE_READBACK=true -gEXPERIMENTAL_SHARED_PHASE=true -gEXPERIMENTAL_ISM_MOTOR_TIMER=true -gEXPERIMENTAL_Q3_CAPTURE=true swim_board > board-results/board.v
           yosys -p 'read_verilog board-results/board.v; synth_ecp5 -top swim_board -json board-results/board.json; stat' 2>&1 | tee board-results/mapping.log
           nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json board-results/board.json --freq 96 --seed ${{ matrix.seed }} --lpf adapter_candidate.lpf --report board-results/timing-report.json --detailed-timing-report --textcfg board-results/evaluation.config 2>&1 | tee board-results/timing.log
+      - name: Inspect detailed board timing report
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("board-results/timing-report.json")
+          if not p.is_file():
+              print("BOARD_TIMING_REPORT missing")
+              raise SystemExit(0)
+          report = json.loads(p.read_text())
+          print("BOARD_TIMING_SCHEMA", json.dumps({k: {"type": type(v).__name__, "length": len(v) if isinstance(v, (list, dict)) else None} for k,v in report.items()}))
+          for key, value in report.items():
+              if isinstance(value, list) and value:
+                  print("BOARD_TIMING_SAMPLE", key, json.dumps(value[0])[:2500])
+              elif isinstance(value, dict):
+                  print("BOARD_TIMING_KEYS", key, list(value)[:20])
+          PY
       - name: Summarize FPGA diagnostics
         if: always()
         run: python3 scripts/fpga_summary.py board-results
