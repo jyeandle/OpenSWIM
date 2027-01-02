@@ -78,6 +78,22 @@ begin
  a<=x"A"; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"00" report "Starvation error did not clear on read" severity failure;
  dev_n<='1'; wait for 150 ns;
+ -- Restart in ISM after starvation, without reset or mode transition.
+ for attempt in 1 to 2 loop
+  access_bus(x"0",x"00"); access_bus(x"0",x"00");
+  access_bus(x"7",x"08");
+  wait for 1 us;
+  a<=x"F"; dev_n<='0'; wait for 100 ns;
+  assert oe='1' and dout(7)='1' report "Recovery FIFO did not drain" severity failure;
+  dev_n<='1'; wait for 150 ns;
+  wait for 200 us;
+  a<=x"E"; dev_n<='0'; wait for 100 ns;
+  assert oe='1' and dout(3)='0' and dout(4)='1' and wr='0' and wp='0' report "Recovery did not terminate on renewed starvation" severity failure;
+  dev_n<='1'; wait for 150 ns;
+  a<=x"A"; dev_n<='0'; wait for 100 ns;
+  assert oe='1' and dout=x"01" report "Recovery starvation error missing" severity failure;
+  dev_n<='1'; wait for 150 ns;
+ end loop;
  report "top smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
