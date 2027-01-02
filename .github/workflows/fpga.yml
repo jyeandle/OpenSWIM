@@ -170,6 +170,30 @@ jobs:
                   print("BOARD_TIMING_SAMPLE", key, json.dumps(value[0])[:2500])
               elif isinstance(value, dict):
                   print("BOARD_TIMING_KEYS", key, list(value)[:20])
+          inputs = ["host_rx[%d]" % i for i in range(8)] + ["q3_rx", "dev_n"]
+          groups = {}
+          for name in inputs:
+              rows = []
+              for net in report.get("detailed_net_timings", []):
+                  if net.get("net") != name + "$TRELLIS_IO_IN":
+                      continue
+                  for ep in net.get("endpoints", []):
+                      if "u.u_bus." in ep.get("cell", ""):
+                          rows.append({k: ep.get(k) for k in ("cell", "port", "event", "delay", "budget")})
+              print("HOST_CAPTURE_NET", name, json.dumps(rows))
+              for ep in rows:
+                  edge = str(ep.get("event", "")).split(" ")[0]
+                  if edge in ("posedge", "negedge") and isinstance(ep.get("delay"), (int, float)):
+                      groups.setdefault(edge, {}).setdefault(name, []).append(ep["delay"])
+          for edge, nets in sorted(groups.items()):
+              data = [d for name, delays in nets.items() if name.startswith("host_rx[") for d in delays]
+              summary = {"coverage": sorted(nets), "missing": sorted(set(inputs)-set(nets))}
+              if data:
+                  summary.update(data_min=min(data), data_max=max(data), data_spread=max(data)-min(data))
+                  for control in ("q3_rx", "dev_n"):
+                      if control in nets:
+                          summary[control+"_data_minus_control_range"] = [min(data)-max(nets[control]), max(data)-min(nets[control])]
+              print("HOST_CAPTURE_SKEW", edge, json.dumps(summary))
           PY
       - name: Summarize FPGA diagnostics
         if: always()
