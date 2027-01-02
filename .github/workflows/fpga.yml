@@ -152,7 +152,7 @@ jobs:
           done < rtl.f
           ghdl --synth --std=08 --workdir="$work" --out=verilog -gFCLK_HZ=${{ matrix.fclk_hz }} -gEXPERIMENTAL_SYNC_TX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_SYNC_RX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_ASYNC_CLEAR="${{ matrix.sync_tx }}" -gEXPERIMENTAL_D7_CAPTURE="${{ matrix.msb_capture }}" -gPROGRAMMABLE_MFM=true -gEXPERIMENTAL_PHASE_READBACK=true -gEXPERIMENTAL_SHARED_PHASE=true -gEXPERIMENTAL_ISM_MOTOR_TIMER=true -gEXPERIMENTAL_Q3_CAPTURE=true swim_board > board-results/board.v
           yosys -p 'read_verilog board-results/board.v; synth_ecp5 -top swim_board -json board-results/board.json; stat' 2>&1 | tee board-results/mapping.log
-          nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json board-results/board.json --freq 96 --seed ${{ matrix.seed }} --lpf adapter_candidate.lpf --textcfg board-results/evaluation.config 2>&1 | tee board-results/timing.log
+          nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json board-results/board.json --freq 96 --seed ${{ matrix.seed }} --lpf adapter_candidate.lpf --report board-results/timing-report.json --detailed-timing-report --textcfg board-results/evaluation.config 2>&1 | tee board-results/timing.log
       - name: Summarize FPGA diagnostics
         if: always()
         run: python3 scripts/fpga_summary.py board-results
