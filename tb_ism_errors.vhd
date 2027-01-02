@@ -1,0 +1,43 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use std.env.all;
+entity tb_ism_errors is end;
+architecture test of tb_ism_errors is
+ signal clk,rst,st:std_logic:='0';
+ signal a:std_logic_vector(3 downto 0):=x"A";
+ signal dout,errors:std_logic_vector(7 downto 0):=x"00";
+begin
+ clk<=not clk after 5 ns;
+ dut:entity work.swim_ism_registers port map(clk=>clk,reset=>rst,selected=>'1',access_strobe=>st,enter_ism=>'0',address=>a,data_in=>x"00",data_out=>dout,rx_push=>'0',rx_mark=>'0',tx_pop=>'0',sense=>'0',rddata=>'0',crc_ok=>'1',write_error=>'0',rx_data=>x"00",external_errors=>errors,tx_data=>open,tx_mark=>open,tx_valid=>open,crc_request=>open,fifo_init=>open,exit_ism=>open,mode=>open,setup=>open,phases=>open,params=>open,iwm_config=>open);
+ process
+ procedure tick is begin wait until rising_edge(clk); wait for 1 ns; end;
+ procedure clear is begin errors<=x"00"; a<=x"A"; st<='1'; tick; st<='0'; tick; assert dout=x"00" severity failure; end;
+ variable expected:std_logic_vector(7 downto 0);
+ begin
+ rst<='1'; tick; rst<='0'; tick;
+ -- Characterize current provisional external priority, including reserved bit.
+ for mask in 0 to 255 loop
+  clear;
+  errors<=std_logic_vector(to_unsigned(mask,8)); tick;
+  expected:=x"00";
+  for i in 0 to 6 loop
+   if (mask/(2**i)) mod 2=1 then expected(i):='1'; exit; end if;
+  end loop;
+  assert dout=expected report "External error priority" severity failure;
+  a<=x"F"; wait for 1 ns;
+  assert (dout(5)='1')=(expected/=x"00") severity failure;
+ end loop;
+ for i in 0 to 6 loop
+  for j in 0 to 6 loop
+   clear; errors<=std_logic_vector(to_unsigned(2**i,8)); tick;
+   errors<=std_logic_vector(to_unsigned(2**j,8)); tick;
+   assert dout=std_logic_vector(to_unsigned(2**i,8)) report "First error retention" severity failure;
+  end loop;
+  clear; errors<=std_logic_vector(to_unsigned(2**i,8)); st<='1'; tick;
+  assert dout=x"00" report "Read-clear priority" severity failure;
+  st<='0'; errors<=x"00"; tick; assert dout=x"00" severity failure;
+ end loop;
+ report "REGRESSION_PASS" severity note; finish;
+ end process;
+end;
