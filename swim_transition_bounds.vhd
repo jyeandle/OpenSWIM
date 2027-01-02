@@ -14,26 +14,25 @@ architecture rtl of swim_transition_bounds is
 begin
  process(all)
  variable a,b,c,d : natural range 0 to 1038;
- variable ss, rpt : natural range 0 to 255;
- variable sl, lr : natural range 0 to 510;
- variable s,l : natural range 0 to 255;
+ variable ss,rpt,s,l : unsigned(7 downto 0);
+ variable sl,lr : unsigned(8 downto 0);
  begin
  if previous_long='1' then
-   if next_long='1' then s:=to_integer(unsigned(params(71 downto 64))); l:=to_integer(unsigned(params(87 downto 80))); else s:=to_integer(unsigned(params(79 downto 72))); l:=to_integer(unsigned(params(95 downto 88))); end if;
+   if next_long='1' then s:=unsigned(params(71 downto 64)); l:=unsigned(params(87 downto 80)); else s:=unsigned(params(79 downto 72)); l:=unsigned(params(95 downto 88)); end if;
  else
-   if next_long='1' then s:=to_integer(unsigned(params(23 downto 16))); l:=to_integer(unsigned(params(39 downto 32))); else s:=to_integer(unsigned(params(31 downto 24))); l:=to_integer(unsigned(params(47 downto 40))); end if;
+   if next_long='1' then s:=unsigned(params(23 downto 16)); l:=unsigned(params(39 downto 32)); else s:=unsigned(params(31 downto 24)); l:=unsigned(params(47 downto 40)); end if;
  end if;
  -- Restore documented internal delay offsets in half-clock units.
- ss:=to_integer(unsigned(params(7 downto 0)));
- rpt:=to_integer(unsigned(params(55 downto 48)));
+ ss:=unsigned(params(7 downto 0));
+ rpt:=unsigned(params(55 downto 48));
  -- Balanced sums preserve every boundary without adding a clock stage.
- sl:=ss+s;
- lr:=l+rpt;
- a:=ss+6;
- b:=sl+10;
- c:=sl+l+14;
+ sl:=resize(ss,9)+resize(s,9);
+ lr:=resize(l,9)+resize(rpt,9);
+ a:=to_integer(resize(ss,9)+6);
+ b:=to_integer(resize(sl,10)+10);
+ c:=to_integer(resize(sl,10)+resize(l,10)+14);
  -- Provisional cumulative RPT upper limit; exact state timing unverified.
- d:=sl+lr+18;
+ d:=to_integer(resize(sl,11)+resize(lr,11)+18);
  minimum<=a; boundary23<=b; boundary34<=c; maximum<=d;
  cells<=0; too_narrow<='0'; too_wide<='0';
  if interval_halfclocks<a then too_narrow<='1';
