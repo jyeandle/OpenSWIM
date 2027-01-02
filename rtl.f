@@ -56,3 +56,4 @@ swim_csls_threshold_compare.vhd
 swim_csls_compare_pipe.vhd
 swim_csls_compare_tagged.vhd
 swim_csls_bank_adapter.vhd
+swim_csls_observed_compare.vhd
