@@ -13,6 +13,7 @@ begin
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  type interval_array is array(natural range <>) of natural;
  constant mixed_expected : interval_array := (63,59,98,94,94,94,94,94,94,94,94,98,59,63,63,63,63,63);
+ constant mixed4_expected : interval_array := (63,59,98,94,94,98,59,59,102,55,133,55,102,59,63,63,63,63,63);
  variable count,cycles,last : natural := 0;
  variable old : std_logic := '0';
  begin
@@ -131,6 +132,32 @@ begin
  end loop;
  assert done='1' and count=mixed_expected'length+1 and pulse='0' report "MIXED incomplete" severity failure;
  report "MIXED_PASS transitions=" & integer'image(count);
+ action<='0'; step;
+ -- Continuous mixed MFM stream including four-cell intervals: independent fixed interval oracle.
+ finish<='0'; action<='1'; data_in<=x"12"; v<='1';
+ count:=0; cycles:=0; last:=0; old:='0';
+ for i in 1 to 4000 loop
+  if v='1' and br='1' then
+   step; cycles:=cycles+1;
+   if data_in=x"12" then data_in<=x"1B";
+   elsif data_in=x"1B" then data_in<=x"00";
+   else v<='0'; finish<='1'; end if;
+  else step; cycles:=cycles+1; end if;
+  assert fault='0' report "MIXED4 unexpected fault" severity failure;
+  if pulse='1' and old='0' then
+   if count>0 then
+    assert count<=mixed4_expected'length report "MIXED4 extra transition" severity failure;
+    assert cycles-last=mixed4_expected(count-1) report "MIXED4 spacing index=" & integer'image(count) severity failure;
+   end if;
+   count:=count+1; last:=cycles;
+  elsif pulse='0' and old='1' then
+   assert cycles-last=2 report "MIXED4 pulse width" severity failure;
+  end if;
+  old:=pulse;
+  exit when done='1';
+ end loop;
+ assert done='1' and count=mixed4_expected'length+1 and pulse='0' report "MIXED4 incomplete" severity failure;
+ report "MIXED4_PASS transitions=" & integer'image(count);
  action<='0'; step;
  report "pipeline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
