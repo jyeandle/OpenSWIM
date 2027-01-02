@@ -36,6 +36,26 @@ begin
  tick; assert rv='1' and nc=2 and cc=2 and sn=3 and sr=4 and ln=3 and lr=4 severity failure;
  assert sch='1' and lch='1' and se='0' and le='0' severity failure;
  tick; assert rv='0' severity failure;
+ -- Distinct following banks; live parameters change after snapshot.
+ p(63 downto 56)<=x"0A";
+ rst<='1'; tick; rst<='0'; for i in 1 to 5 loop tick; end loop;
+ origin; interval(80,'0'); interval(94,'1');
+ p(63 downto 56)<=x"FF";
+ for i in 1 to 7 loop tick; assert rv='0' severity failure; end loop;
+ tick; assert rv='1' and nc=2 and cc=2 and sn=3 and sr=4 and ln=3 and lr=3 severity failure;
+ assert sch='1' and lch='0' and se='0' and le='0' severity failure;
+ tick; assert rv='0' severity failure;
+ -- Coincident timeout must not enter the registered tap.
+ p(63 downto 56)<=x"00"; p(23 downto 16)<=x"2E";
+ rst<='1'; tick; rst<='0'; for i in 1 to 5 loop tick; end loop;
+ origin; interval(63,'0'); interval(141,'0');
+ for i in 1 to 9 loop tick; assert rv='0' severity failure; end loop;
+ p(23 downto 16)<=x"2F";
+ for i in 1 to 5 loop tick; end loop;
+ interval(80,'0'); interval(94,'1');
+ for i in 1 to 7 loop tick; assert rv='0' severity failure; end loop;
+ tick; assert rv='1' and nc=2 and cc=2 and sn=3 and sr=4 and ln=3 and lr=4 severity failure;
+ tick; assert rv='0' severity failure;
  -- Cancel at every stage, including the new snapshot stage.
  for mode in 0 to 1 loop
  for stage in 0 to 7 loop
