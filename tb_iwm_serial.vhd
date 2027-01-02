@@ -19,23 +19,36 @@ begin
  dut: entity work.swim_iwm_serial port map(clk,reset,enable,writing,cell,flux,rd,wr,tx,rx,ready,overrun,space,underrun,pulse,synchronous_rx=>sync_rx,freeze_clk_tick=>freeze_tick,delayed_rx_clear=>delayed_clear,clear_fclk_tick=>clear_tick,synchronous_tx=>sync_tx,timed_tx_window=>timed_window,tx_window_open=>window_open);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
+ procedure publication(v : std_logic_vector(7 downto 0)) is
+ begin
+  -- One idle clock has already elapsed after the final cell.
+  for n in 1 to 5 loop
+   assert ready='0' and rx=('0' & v(6 downto 0)) report "premature publication" severity failure;
+   step;
+  end loop;
+  assert ready='1' and rx=v report "publication deadline" severity failure;
+ end;
  constant pattern : std_logic_vector(7 downto 0) := x"D5";
  begin
  reset<='1'; step; reset<='0'; enable<='1';
  for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;
+ publication(pattern);
  assert ready='1' and rx=pattern report "RX framing failed" severity failure;
  rd<='1'; step; rd<='0'; assert ready='0' severity failure;
  -- Receive a byte, then acknowledge it on the exact edge completing another.
  for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;
+ publication(pattern);
  assert ready='1' and rx=pattern severity failure;
  for i in 7 downto 0 loop
   cell<='1'; flux<='1';
   if i=0 then rd<='1'; end if;
   step; cell<='0'; flux<='0'; rd<='0'; step;
  end loop;
+ publication(x"FF");
  assert ready='1' and rx=x"FF" and overrun='0' report "Simultaneous RX and acknowledgment lost byte" severity failure;
  -- Without acknowledgment, the next completed byte replaces the latch and flags overrun.
  for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;
+ publication(pattern);
  assert ready='1' and rx=pattern and overrun='1' report "RX overrun policy mismatch" severity failure;
  rd<='1'; step; rd<='0';
  assert ready='0' and overrun='1' report "Read acknowledgment unexpectedly cleared sticky overrun" severity failure;
@@ -60,6 +73,7 @@ begin
   reset<='1'; writing<='0'; cell<='0'; flux<='0'; rd<='0'; step;
   reset<='0'; if mode=1 then sync_rx<='1'; else sync_rx<='0'; end if;
   for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;
+ publication(pattern);
   assert ready='1' and rx=pattern severity failure;
   for i in 1 to 10 loop step; assert ready='1' severity failure; end loop;
   cell<='1'; step; cell<='0';
@@ -76,6 +90,7 @@ begin
  end loop;
  reset<='1'; step; reset<='0'; sync_rx<='0'; delayed_clear<='1';
  for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;
+ publication(pattern);
  rd<='1'; step; rd<='0';
  for n in 1 to 14 loop
   clear_tick<='1'; step; clear_tick<='0';
@@ -84,8 +99,10 @@ begin
  end loop;
  -- A replacement generation must survive the older delayed clear.
  for i in 7 downto 0 loop cell<='1'; flux<=pattern(i); step; cell<='0'; flux<='0'; step; end loop;
+ publication(pattern);
  rd<='1'; step; rd<='0';
  for i in 7 downto 0 loop cell<='1'; flux<='1'; step; cell<='0'; flux<='0'; step; end loop;
+ publication(x"FF");
  for n in 1 to 14 loop clear_tick<='1'; step; clear_tick<='0'; step; end loop;
  assert ready='1' and rx=x"FF" report "old delayed clear destroyed replacement" severity failure;
  -- Synchronous candidate: FF, two empty cells, then another FF.
