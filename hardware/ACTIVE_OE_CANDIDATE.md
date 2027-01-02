@@ -12,3 +12,17 @@ U15B,PHASE3_REQUEST,RUN_OK,SAFE_PHASE_TX_OE_N3
 U15C,Q3_REQUEST,RUN_OK,SAFE_Q3_TX_OE_N
 U15D,GND,GND,NC
 ```
+
+## A13.00.09 — active circuit reuse and direct host release candidate
+Retain existing U14/U15 NAND schematic and active-low FPGA request pin assignments. For host data only, evaluate a host-powered TTL-input OR gate after U14A: HOST_TX_OE_FINAL_N = HOST_TX_OE_SAFE_N OR HOST_DEV_N (raw host /DEV, not sampled FPGA signal). Other six groups unchanged. This permits direct asynchronous deselection without traversing FPGA capture or request inverter. Candidate SN74AHCT1G32 subject to exact datasheet, power-off leakage, host loading and propagation qualification. Do not substitute this gate into the schematic until verified. The extra gate also delays assertion and FPGA-request release; account for both paths. Truth table (RUN_OK, FPGA_REQUEST_N, HOST_DEV_N, existing OE_N, proposed OE_N):
+```csv
+0,0,0,1,1
+0,0,1,1,1
+0,1,0,1,1
+0,1,1,1,1
+1,0,0,0,0
+1,0,1,0,1
+1,1,0,1,1
+1,1,1,1,1
+```
+Only 1,0,0 enables host data. No manual write arm or read-only restriction is introduced. Existing NAND and inverter chain still requires partial-power and startup qualification; Boolean verification is not electrical validation. No RTL or LPF change.
