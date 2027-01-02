@@ -11,7 +11,9 @@ entity swim_mfm_lookahead is
       pair_valid : out std_logic;
       previous_cells,next_cells : out natural range 2 to 4;
       done,fault : out std_logic;
-      first : out std_logic := '0');
+      first : out std_logic := '0';
+      fallback_due : in std_logic := '0';
+      fallback_cells : out natural range 2 to 4 := 2);
 end;
 architecture rtl of swim_mfm_lookahead is
  signal encoded,word_reg : std_logic_vector(15 downto 0);
@@ -25,6 +27,7 @@ begin
  enc: entity work.swim_mfm_encoder port map(data_in,prev_data,mark,encoded,last_data);
  byte_ready <= '1' when action='1' and rst='0' and bits=0 and ending='0' and failed='0' and finish='0' else '0';
  pair_valid <= pending and action and not rst and not failed;
+ fallback_cells<=prior;
  first<=initial_pair; previous_cells<=a; next_cells<=b; done<=finished; fault<=failed;
  process(clk) variable n : natural range 0 to 6;
  begin
@@ -51,6 +54,9 @@ begin
  elsif anchored='1' then
  if n>4 then failed<='1'; else gap<=n; end if;
  end if;
+ elsif fallback_due='1' and bits=0 and pending='0' and have_gap='1' and ending='0' and finish='0' then
+ -- Release the unresolved transition without closing the byte stream.
+ initial_pair<='0'; a<=prior; b<=prior; pending<='1'; have_gap<='0';
  elsif ending='1' and bits=0 and pending='0' and finished='0' then
  if have_gap='1' then initial_pair<='0'; a<=prior; b<=prior; pending<='1'; have_gap<='0';
  else finished<='1'; end if;
