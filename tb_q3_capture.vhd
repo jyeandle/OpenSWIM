@@ -46,6 +46,8 @@ begin
  end if;
  end process;
  process
+ variable first_read, second_read : boolean;
+ variable idle_gap : time;
  variable pattern : std_logic_vector(7 downto 0);
  procedure txn(ad:std_logic_vector(3 downto 0); en,mode,edge_present:std_logic;
  expected:std_logic_vector(7 downto 0); expected_write:std_logic) is begin
@@ -351,6 +353,52 @@ begin
      assert oe='0' and dout=rd report "D7 reset" severity failure;
      dev_n<='1'; wait for 50 ns;
      report "D7_PASS mode=" & integer'image(mode) & " latch=" & integer'image(latch_mode) & " polarity=" & integer'image(polarity) & " phase=" & integer'image(phase);
+    end loop;
+   end loop;
+  end loop;
+ end loop;
+ -- Logical bus ownership during consecutive transactions.
+ capture_d7<='0'; enable<='0'; q3<='0';
+ for mode in 0 to 1 loop
+  if mode=0 then ism<='0'; else ism<='1'; end if;
+  for seq in 0 to 3 loop
+   first_read:=seq<2; second_read:=seq mod 2=0;
+   for gap_index in 0 to 5 loop
+    case gap_index is
+     when 0 => idle_gap:=5 ns;
+     when 1 => idle_gap:=10 ns;
+     when 2 => idle_gap:=15 ns;
+     when 3 => idle_gap:=20 ns;
+     when 4 => idle_gap:=40 ns;
+     when others => idle_gap:=80 ns;
+    end case;
+    for phase in 0 to 20 loop
+     dev_n<='1'; reset_n<='0'; wait for 50 ns; reset_n<='1';
+     if first_read then
+      if mode=0 then a<=x"E"; else a<=x"C"; end if;
+     else
+      if mode=0 then a<=x"F"; else a<=x"4"; end if;
+     end if;
+     rd<=x"A5"; di<=x"36"; wait for 50 ns;
+     wait until rising_edge(clk); wait for phase*500 ps;
+     dev_n<='0'; wait for 1 ns;
+     assert (oe='1')=first_read report "TURN first ownership" severity failure;
+     if first_read then assert dout=x"A5" report "TURN first read" severity failure; end if;
+     wait for 99 ns; dev_n<='1'; wait for 1 ns;
+     assert oe='0' report "TURN idle ownership" severity failure;
+     if second_read then
+      if mode=0 then a<=x"E"; else a<=x"C"; end if;
+     else
+      if mode=0 then a<=x"F"; else a<=x"4"; end if;
+     end if;
+     rd<=x"5A"; di<=x"C9"; wait for idle_gap-1 ns;
+     dev_n<='0'; wait for 1 ns;
+     assert (oe='1')=second_read report "TURN second ownership" severity failure;
+     if second_read then assert dout=x"5A" report "TURN second read" severity failure; end if;
+     wait for 99 ns; dev_n<='1'; wait for 1 ns;
+     assert oe='0' report "TURN final release" severity failure;
+     wait for 100 ns;
+     report "TURN_OE_PASS mode=" & integer'image(mode) & " seq=" & integer'image(seq) & " gap=" & time'image(idle_gap) & " phase=" & integer'image(phase);
     end loop;
    end loop;
   end loop;
