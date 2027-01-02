@@ -22,7 +22,7 @@ begin
  fault<=failed or af or ef;
  done<=drained and empty and active and not rst;
  adapter: entity work.swim_mfm_lookahead generic map(EMIT_ANCHOR=>true)
- port map(clk,rst,active,byte_valid,mark,finish,data_in,br,pr,pv,a,b,drained,af,first);
+ port map(clk,rst,active,byte_valid,mark,finish,data_in,br,pr,pv,a,b,drained,af,first,fallback_due,fallback_cells);
  engine: entity work.swim_write_engine generic map(REGISTER_INTERVAL=>true)
  port map(clk,rst,active,tick,pv,late_normal,time0,early_normal,time1,a,b,width_ticks,pr,pulse,ef,empty,first,elapsed_ticks,scheduler_ready,previous_offset);
  -- Earliest possible compensated deadline; reserve four effective ticks.
