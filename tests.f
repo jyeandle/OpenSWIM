@@ -90,3 +90,4 @@ tb_csls_compare_pipe
 tb_csls_compare_tagged
 tb_csls_bank_adapter
 tb_csls_observed_compare
+tb_csls_following_compare
