@@ -10,3 +10,14 @@ Use four independent optocoupler channels as a screening alternative to direct o
 Threshold screening: existing 0.1% divider ranges are core 1.036238–1.059790 V, auxiliary 2.368092–2.423996 V, IO 3.087372–3.160748 V, host UV 4.703776–4.816416 V, host OV 5.178026–5.302187 V. These are historical calculated ranges, not accepted rail limits. For each undervoltage channel require minimum trip >= device minimum operating voltage plus fault-response droop allowance, and maximum release threshold below minimum normal regulated voltage including ripple. For OV require maximum trip <= device maximum operating voltage minus overshoot allowance, and minimum trip above maximum normal rail. Include hysteresis, input leakage and temperature. If no overlap, tighten regulator tolerance or redesign supervision rather than accept an unsafe threshold. Host window topology and polarity remain to verify.
 
 Use FPGA_HOST_RESET_N consistently for translated reset; older HOST_RESET_N shorthand in SUPERVISION_LOGIC.md is not a separate net. Historical write-arm statement is superseded by WRITE_DEFAULT_POLICY.md; electrical output qualification remains. No schematic, RTL or physical qualification performed in this checkpoint.
+
+## A13.00.17 — operating-limit screening
+Lattice DS1044 (2015), recommended operating conditions, https://www.mouser.com/datasheet/2/225/lattice_ECP5-1174597.pdf, and FPGA-DS-02012-3.3 (2024), table 3.11 (mirror https://www.scribd.com/document/878498458/Fpga-Ds-02012-3-3-Ecp5-Ecp5g-Family-Data-Sheet-1), support screening limits 1.045–1.155 V core, 2.375–2.625 V aux, 3.135–3.465 V LVCMOS33. Existing 0.1% divider minima fall below these by 8.762, 6.908 and 47.628 mV respectively. Reject existing dividers for final qualification. Screening alternatives with 10k lower resistor, 0.1% independent tolerance and 396–404 mV reference:
+
+| Rail | Upper kOhm | Min trip V | Max trip V | Margin above minimum V |
+|---|---:|---:|---:|---:|
+| core | 16.9 | 1.063903 | 1.088127 | 0.018903 |
+| aux | 50.5 | 2.391804 | 2.448284 | 0.016804 |
+| io | 69.8 | 3.154557 | 3.229565 | 0.019557 |
+
+Not approved values: check actual available resistor series, supervisor input leakage, hysteresis, response delay, regulator minimum output and ripple before schematic changes. Negative or insufficient dynamic margin is a failure. No physical or RTL change. Current manufacturer revision and exact part still require signoff.
