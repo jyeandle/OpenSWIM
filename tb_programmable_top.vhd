@@ -8,14 +8,19 @@ architecture test of tb_programmable_top is
  signal a,p,po : std_logic_vector(3 downto 0) := x"0";
  signal di,dout : std_logic_vector(7 downto 0) := x"00";
  signal oe,d1,d2,wr,wp,ism : std_logic;
+ signal wr_rises : natural := 0;
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
  dut: entity work.swim_top generic map(CLK_HZ=>100000000, PROGRAMMABLE_MFM=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism);
+ process(wr) begin
+  if rising_edge(wr) then wr_rises <= wr_rises + 1; end if;
+ end process;
  process
  type bytes is array(0 to 15) of std_logic_vector(7 downto 0);
  constant fixture: bytes := (x"18",x"41",x"2E",x"2E",x"18",x"18",x"1B",x"1B",x"2F",x"2F",x"19",x"19",x"97",x"1B",x"57",x"3B");
+ variable recovery_start : natural;
  procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
  a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;
  end;
@@ -80,6 +85,7 @@ begin
  dev_n<='1'; wait for 150 ns;
  -- Restart in ISM after starvation, without reset or mode transition.
  for attempt in 1 to 2 loop
+  recovery_start := wr_rises;
   access_bus(x"0",x"00"); access_bus(x"0",x"00");
   access_bus(x"7",x"08");
   wait for 1 us;
@@ -89,6 +95,7 @@ begin
   wait for 200 us;
   a<=x"E"; dev_n<='0'; wait for 100 ns;
   assert oe='1' and dout(3)='0' and dout(4)='1' and wr='0' and wp='0' report "Recovery did not terminate on renewed starvation" severity failure;
+  assert wr_rises > recovery_start report "Recovery generated no WRDATA rising edges" severity failure;
   dev_n<='1'; wait for 150 ns;
   a<=x"A"; dev_n<='0'; wait for 100 ns;
   assert oe='1' and dout=x"01" report "Recovery starvation error missing" severity failure;
