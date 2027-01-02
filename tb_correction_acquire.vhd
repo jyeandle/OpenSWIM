@@ -96,6 +96,20 @@ begin
    end case;
   end loop;
  end loop;
+ -- Named platform candidates, not hardware-verified correction semantics.
+ for platform in 0 to 1 loop
+  en<='0'; tick;
+  if platform=0 then mult<=to_unsigned(65,8); else mult<=to_unsigned(71,8); end if;
+  en<='1'; tick;
+  for i in 0 to 31 loop
+   if platform=0 then sample(62,'1'); sample(63,'1');
+   else sample(57,'1'); sample(58,'1'); end if;
+  end loop;
+  mv<='1'; mm<='1'; sample(96,'0'); mv<='0';
+  assert ready='1' severity failure;
+  if platform=0 then assert e=x"FB" and o=x"FF" report "Mac MULT candidate" severity failure;
+  else assert e=x"FC" and o=x"01" report "Apple II MULT candidate" severity failure; end if;
+ end loop;
  report "REGRESSION_PASS" severity note; finish; wait;
  end process;
 end;
