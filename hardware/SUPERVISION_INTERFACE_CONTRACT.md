@@ -24,3 +24,15 @@ Not approved values: check actual available resistor series, supervisor input le
 
 ## A13.00.18 — combined regulator screening
 TI SLVSAM2E section 7.5, https://www.ti.com/lit/ds/symlink/tps62162.pdf, specifies initial PWM accuracy +/-3%, power-save -3.5/+4%, excluding line/load effects and external adjustable divider. At nominal 1.1 V and 3.3 V, PWM minima are 1.067 and 3.201 V; power-save minima 1.0615 and 3.1845 V. Against A13.00.17 maximum trip values 1.088127 and 3.229565 V, PWM clearance is -21.127 and -28.565 mV, power-save clearance -26.627 and -45.065 mV. Reject these regulator/supervisor pairings as currently dimensioned. PG falling threshold 87–93% cannot substitute for FPGA 95% minimum. Even optimizing the divider, core minimum trip 1.045 V implies max trip at least 1.06611 V from reference tolerance alone, leaving under 1 mV PWM clearance and negative power-save clearance before resistor tolerance. For IO, 3.135 V implies max trip at least 3.19833 V, leaving 2.67 mV PWM clearance and negative power-save clearance. Screen tighter regulators and/or more accurate supervisors; do not merely raise nominal voltage without checking upper operating limits. Auxiliary LDO accuracy not independently checked in this iteration. No schematic or RTL change.
+
+## A13.00.19 — replacement component screening
+Manufacturer product pages retrieved: https://www.ti.com/product/TPS62825A (2 A forced PWM, 2.4–5.5 V input, adjustable 0.6–4 V, 1% feedback accuracy, 470 nH nominal inductor); https://www.ti.com/product/TPS7A20 (300 mA, 1.5% maximum output tolerance); https://www.ti.com/product/TPS3703 (0.7% maximum threshold accuracy, adjustable/window options, open-drain reset). Select TPS62825A as preferred buck candidate for both core and IO, retain TPS7A20 auxiliary candidate, screen TPS3703 as replacement monitor. Exact ordering suffixes and threshold realization not selected.
+
+Idealized UV screening, excluding divider errors, hysteresis, ripple, line/load effects not included in quoted accuracy, and response delay:
+| Rail V | Reg min V | Target trip V | Trip min V | Trip max V | Fault margin mV | Normal margin mV |
+|---|---|---|---|---|---|---|
+| 1.1 | 1.0890 | 1.067 | 1.05953 | 1.07447 | 14.53 | 14.53 |
+| 2.5 | 2.4625 | 2.43 | 2.41299 | 2.44701 | 37.99 | 15.49 |
+| 3.3 | 3.2670 | 3.2 | 3.17760 | 3.22240 | 42.60 | 44.60 |
+
+These are target thresholds, not verified available TPS3703 options. Positive static margins justify further screening only. Verify actual adjustable threshold accuracy and hysteresis, feedback divider tolerances, dynamic response and supply-loss isolation. No schematic or RTL changes.
