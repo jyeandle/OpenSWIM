@@ -39,6 +39,27 @@ begin
  access_bus(x"5",x"12"); a<=x"D"; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"12" report "setup read" severity failure;
  dev_n<='1'; wait for 150 ns; access_bus(x"6",x"40"); assert ism='0' report "ISM exit" severity failure;
+ -- Fresh reset isolates the invalid-parameter mode-transition fixture.
+ reset_n<='0'; wait for 100 ns; reset_n<='1'; wait for 100 ns;
+ access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ assert ism='1' severity failure;
+ for i in fixture'range loop
+  if i=12 then access_bus(x"3",x"96"); else access_bus(x"3",fixture(i)); end if;
+ end loop;
+ access_bus(x"7",x"10"); access_bus(x"0",x"00"); access_bus(x"7",x"08");
+ wait for 10 us;
+ a<=x"E"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(3)='0' and dout(4)='1' report "Fault did not clear ACTION" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ access_bus(x"6",x"40"); assert ism='0' severity failure;
+ access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ assert ism='1' severity failure;
+ a<=x"E"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(3)='0' and dout(4)='1' report "Faulted ACTION restarted on reentry" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ a<=x"A"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"08" report "Fault not retained across mode switch" severity failure;
+ dev_n<='1'; wait for 150 ns;
  report "top smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
