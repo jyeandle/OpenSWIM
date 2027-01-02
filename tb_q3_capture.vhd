@@ -508,6 +508,75 @@ begin
    end loop;
   end loop;
  end loop;
+ -- Consecutive transactions with active Q3 edges and qualified DEV release.
+ capture_d7<='0'; enable<='1'; q3<='0';
+ for mode in 0 to 1 loop
+  if mode=0 then ism<='0'; else ism<='1'; end if;
+  for seq in 0 to 3 loop
+   first_read:=seq<2; second_read:=seq mod 2=0;
+   for gap_index in 2 to 5 loop
+    case gap_index is
+     when 0 => idle_gap:=5 ns;
+     when 1 => idle_gap:=10 ns;
+     when 2 => idle_gap:=15 ns;
+     when 3 => idle_gap:=20 ns;
+     when 4 => idle_gap:=40 ns;
+     when others => idle_gap:=80 ns;
+    end case;
+    for phase in 0 to 20 loop
+     dev_n<='1'; reset_n<='0'; wait for 50 ns; reset_n<='1';
+     if first_read then
+      if mode=0 then a<=x"E"; else a<=x"C"; end if;
+     else
+      if mode=0 then a<=x"F"; else a<=x"4"; end if;
+     end if;
+     if mode=0 then
+      if first_read then turn_first<=x"E"; else turn_first<=x"F"; end if;
+      if second_read then turn_second<=x"C"; else turn_second<=x"D"; end if;
+     else
+      if first_read then turn_first<=x"C"; else turn_first<=x"4"; end if;
+      if second_read then turn_second<=x"A"; else turn_second<=x"2"; end if;
+     end if;
+     if first_read then turn_first_write<='0'; else turn_first_write<='1'; end if;
+     if second_read then turn_second_write<='0'; else turn_second_write<='1'; end if;
+     turn_monitor<=true;
+     rd<=x"A5"; di<=x"36"; wait for 50 ns;
+     wait until rising_edge(clk); wait for phase*500 ps;
+     dev_n<='0'; wait for 1 ns;
+     assert (oe='1')=first_read report "TURN first ownership" severity failure;
+     if first_read then assert dout=x"A5" report "TURN first read" severity failure; end if;
+     wait for 29 ns; q3<='1'; wait for 40 ns; q3<='0'; wait for 30 ns; dev_n<='1'; wait for 1 ns;
+     assert oe='0' report "TURN idle ownership" severity failure;
+     if second_read then
+      if mode=0 then a<=x"C"; else a<=x"A"; end if;
+     else
+      if mode=0 then a<=x"D"; else a<=x"2"; end if;
+     end if;
+     rd<=x"5A";
+     -- Preserve the specified 10 ns write-data hold after qualifying /DEV release.
+     if idle_gap>=15 ns then
+      wait for 9 ns; di<=x"C9"; wait for idle_gap-10 ns;
+     else
+      di<=x"C9"; wait for idle_gap-1 ns;
+     end if;
+     dev_n<='0'; wait for 1 ns;
+     assert (oe='1')=second_read report "TURN second ownership" severity failure;
+     if second_read then assert dout=x"5A" report "TURN second read" severity failure; end if;
+     wait for 29 ns; q3<='1'; wait for 40 ns; q3<='0'; wait for 30 ns; dev_n<='1'; wait for 1 ns;
+     assert oe='0' report "TURN final release" severity failure;
+     wait for 100 ns;
+     if turn_count=2 and not turn_bad then
+      report "ACTIVE_Q3_TURN_CAPTURE_PASS mode=" & integer'image(mode) & " seq=" & integer'image(seq) & " gap=" & time'image(idle_gap) & " phase=" & integer'image(phase);
+     else
+      report "ACTIVE_Q3_TURN_CAPTURE_FAIL mode=" & integer'image(mode) & " seq=" & integer'image(seq) & " gap=" & time'image(idle_gap) & " phase=" & integer'image(phase) & " count=" & integer'image(turn_count) & " bad=" & boolean'image(turn_bad);
+      assert idle_gap<15 ns report "TURN mandatory transaction capture" severity failure;
+     end if;
+     turn_monitor<=false;
+     report "ACTIVE_Q3_TURN_OE_PASS mode=" & integer'image(mode) & " seq=" & integer'image(seq) & " gap=" & time'image(idle_gap) & " phase=" & integer'image(phase);
+    end loop;
+   end loop;
+  end loop;
+ end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
