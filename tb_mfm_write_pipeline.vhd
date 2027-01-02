@@ -1,5 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 use std.env.all;
 entity tb_mfm_write_pipeline is end;
 architecture test of tb_mfm_write_pipeline is
@@ -364,6 +365,37 @@ begin
  assert done='1' and count=max_expected'length+1 and pulse='0' report "MAX_TIMING incomplete" severity failure;
  report "MAX_TIMING_PASS transitions=" & integer'image(count);
  action<='0'; step;
+ -- Characterize throughput without treating unsupported stress settings as qualified.
+ late_normal<=x"00"; early_normal<=x"00";
+ for reg_value in 0 to 28 loop
+  time0_reg<=std_logic_vector(to_unsigned(reg_value,8));
+  time1_reg<=std_logic_vector(to_unsigned(reg_value,8));
+  finish<='0'; action<='0'; v<='0'; step; step; step; step;
+  action<='1'; data_in<=x"00"; step;
+  assert br='1' severity failure;
+  v<='1'; step; v<='0'; finish<='1';
+  count:=0; cycles:=0; last:=0; old:='0';
+  for i in 1 to 1000 loop
+   step; cycles:=cycles+1;
+   exit when fault='1';
+   if pulse='1' and old='0' then
+    if count>0 then assert cycles-last=reg_value+4 report "MIN_TIMING spacing" severity failure; end if;
+    count:=count+1; last:=cycles;
+   elsif pulse='0' and old='1' then
+    assert cycles-last=2 report "MIN_TIMING width" severity failure;
+   end if;
+   old:=pulse;
+   exit when done='1';
+  end loop;
+  if fault='1' then
+   report "MIN_TIMING_FAULT reg=" & integer'image(reg_value) & " transitions=" & integer'image(count);
+  else
+   assert done='1' and count=8 and pulse='0' report "MIN_TIMING incomplete" severity failure;
+   report "MIN_TIMING_PASS reg=" & integer'image(reg_value);
+  end if;
+  if reg_value>=12 then assert fault='0' report "MIN_TIMING baseline throughput" severity failure; end if;
+  action<='0'; step;
+ end loop;
  report "pipeline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
