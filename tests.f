@@ -93,3 +93,4 @@ tb_csls_observed_compare
 tb_csls_following_compare
 tb_csls_dual_compare
 tb_transition_dual_observed
+tb_transition_dual_observed_reg
