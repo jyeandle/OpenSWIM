@@ -16,14 +16,27 @@ begin
  signal a : std_logic_vector(3 downto 0) := x"0";
  signal di,dout : std_logic_vector(7 downto 0) := x"00";
  signal oe,motor : std_logic;
+ signal last_low_change : time := 0 ns;
+ signal last_d7_lead : time := 0 ns;
+ signal d7_edges : natural := 0;
 begin
  fclk<=not fclk after hp/2;
  dut: entity work.swim_top generic map(FCLK_HZ=>host,EXPERIMENTAL_D7_CAPTURE=>true,EXPERIMENTAL_Q3_CAPTURE=>true,PROGRAMMABLE_MFM=>true)
  port map(clk=>clk,reset_n=>reset_n,fclk=>fclk,dev_n=>dev_n,address=>a,host_data_in=>di,host_data_out=>dout,host_data_oe=>oe,rddata_n=>pin,sense=>'0',phases=>open,phases_oe=>open,drive1=>open,drive2=>open,wrreq=>open,wrdata=>open,ism_mode=>open,motor_state=>motor,q3_in=>'0');
+ process(dout)
+ begin
+  if dout(6 downto 0)'event then last_low_change<=now; end if;
+  if dout(7)'event and dout(7)='1' and oe='1' and a=x"0" then
+   if dout(6 downto 0)'event then last_d7_lead<=0 ns;
+   else last_d7_lead<=now-last_low_change; end if;
+   d7_edges<=d7_edges+1;
+  end if;
+ end process;
  process
  procedure access_bus(ad,data: std_logic_vector) is
  begin a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns; end;
  variable cell : time;
+ variable edges_before : natural;
  constant pattern : std_logic_vector(7 downto 0):=x"D5";
  begin
  for timing in 0 to 3 loop
@@ -36,6 +49,7 @@ begin
  wait until motor='1' for 1 us; assert motor='1' severity failure;
  a<=x"0"; wait for 50 ns; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout(7)='0' report "initial MSB not clear" severity failure;
+ edges_before:=d7_edges;
  for b in 7 downto 0 loop
  wait for cell/2; if pattern(b)='1' then pin<='0'; end if;
  wait for 100 ns; pin<='1'; wait for cell/2-100 ns;
@@ -45,6 +59,8 @@ begin
  assert dout=x"55" report "MSB latch mode did not hold zero" severity failure;
  else
  assert dout=x"D5" report "MSB changed incorrectly with latch disabled" severity failure;
+ assert d7_edges>edges_before report "missing transparent D7 transition" severity failure;
+ report "D7_PRECEDENCE platform=" & integer'image(k) & " timing=" & integer'image(timing) & " mode=" & integer'image(mode) & " lead=" & time'image(last_d7_lead);
  end if;
  dev_n<='1'; wait for 150 ns;
  dev_n<='0'; wait for 100 ns;
