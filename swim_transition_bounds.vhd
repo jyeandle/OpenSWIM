@@ -13,7 +13,9 @@ end;
 architecture rtl of swim_transition_bounds is
 begin
  process(all)
- variable a,b,c,d : natural;
+ variable a,b,c,d : natural range 0 to 1038;
+ variable ss, rpt : natural range 0 to 255;
+ variable sl, lr : natural range 0 to 510;
  variable s,l : natural range 0 to 255;
  begin
  if previous_long='1' then
@@ -22,11 +24,16 @@ begin
    if next_long='1' then s:=to_integer(unsigned(params(23 downto 16))); l:=to_integer(unsigned(params(39 downto 32))); else s:=to_integer(unsigned(params(31 downto 24))); l:=to_integer(unsigned(params(47 downto 40))); end if;
  end if;
  -- Restore documented internal delay offsets in half-clock units.
- a:=to_integer(unsigned(params(7 downto 0)))+6;
- b:=a+s+4;
- c:=b+l+4;
+ ss:=to_integer(unsigned(params(7 downto 0)));
+ rpt:=to_integer(unsigned(params(55 downto 48)));
+ -- Balanced sums preserve every boundary without adding a clock stage.
+ sl:=ss+s;
+ lr:=l+rpt;
+ a:=ss+6;
+ b:=sl+10;
+ c:=sl+l+14;
  -- Provisional cumulative RPT upper limit; exact state timing unverified.
- d:=c+to_integer(unsigned(params(55 downto 48)))+4;
+ d:=sl+lr+18;
  minimum<=a; boundary23<=b; boundary34<=c; maximum<=d;
  cells<=0; too_narrow<='0'; too_wide<='0';
  if interval_halfclocks<a then too_narrow<='1';
