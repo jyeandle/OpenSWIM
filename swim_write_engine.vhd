@@ -11,7 +11,9 @@ entity swim_write_engine is
       width_ticks : in natural range 1 to 255;
       ready,pulse,fault : out std_logic;
       idle : out std_logic := '0';
-      first : in std_logic := '0');
+      first : in std_logic := '0';
+      elapsed_ticks : out natural range 0 to 807 := 0;
+      scheduler_ready : out std_logic := '0');
 end;
 architecture rtl of swim_write_engine is
  signal unused_spacing,nominal,nominal_raw : natural range 0 to 777;
@@ -98,7 +100,8 @@ begin
  end if;
  end process;
  end generate;
- scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,accept,spacing,width_ticks,sched_ready,pulse,missed,idle);
+ scheduler: entity work.swim_write_deadline port map(clk,rst,active,tick,accept,spacing,width_ticks,sched_ready,pulse,missed,idle,elapsed_ticks);
+ scheduler_ready <= sched_ready;
  fault <= failed or missed;
  process(clk) begin
  if rising_edge(clk) then
