@@ -47,6 +47,21 @@ begin
  assert sch='1' and lch='0' and se='0' and le='0' severity failure;
  tick; assert rv='0' severity failure;
  p(63 downto 56)<=x"00";
+ -- Timeout coincident with a transition: discard the old pair.
+ p(23 downto 16)<=x"2E";
+ rst<='1'; tick; rst<='0'; for i in 1 to 5 loop tick; end loop;
+ origin; interval(63,'0');
+ ht<='1'; for i in 1 to 140 loop tick; end loop;
+ tr<='1'; wait for 1 ns; assert acc='0' severity failure;
+ tick; tr<='0'; ht<='0';
+ for i in 1 to 8 loop tick; assert rv='0' severity failure; end loop;
+ -- Coincident transition becomes the new origin.
+ p(23 downto 16)<=x"2F";
+ for i in 1 to 5 loop tick; end loop;
+ interval(80,'0'); interval(94,'1');
+ for i in 1 to 6 loop tick; assert rv='0' severity failure; end loop;
+ tick; assert rv='1' and nc=2 and cc=2 and sn=3 and sr=4 and ln=3 and lr=4 severity failure;
+ tick; assert rv='0' severity failure;
  -- Disable while a diagnostic result is pending.
  rst<='1'; tick; rst<='0'; for i in 1 to 5 loop tick; end loop;
  origin; interval(80,'0'); interval(94,'1');
