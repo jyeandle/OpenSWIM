@@ -483,7 +483,13 @@ begin
      else
       if mode=0 then a<=x"D"; else a<=x"2"; end if;
      end if;
-     rd<=x"5A"; di<=x"C9"; wait for idle_gap-1 ns;
+     rd<=x"5A";
+     -- Preserve the specified 10 ns write-data hold after qualifying /DEV release.
+     if idle_gap>=15 ns then
+      wait for 9 ns; di<=x"C9"; wait for idle_gap-10 ns;
+     else
+      di<=x"C9"; wait for idle_gap-1 ns;
+     end if;
      dev_n<='0'; wait for 1 ns;
      assert (oe='1')=second_read report "TURN second ownership" severity failure;
      if second_read then assert dout=x"5A" report "TURN second read" severity failure; end if;
