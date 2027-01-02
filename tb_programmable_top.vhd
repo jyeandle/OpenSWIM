@@ -129,6 +129,13 @@ begin
   a<=x"E"; dev_n<='0'; wait for 100 ns;
   assert oe='1' and dout(3)='0' and dout(4)='1' and wr='0' and wp='0' report "Recovery did not terminate on renewed starvation" severity failure;
   assert wr_rises > recovery_start report "Recovery generated no WRDATA rising edges" severity failure;
+  -- Two unmarked zero bytes encode to sixteen clock transitions.
+  -- Report the exact count before enforcing a termination policy.
+  report "REC_FINAL_TRANSITION expected=16 observed=" &
+   natural'image(wr_rises - recovery_start);
+  assert wr_rises - recovery_start = 16
+   report "REC_FINAL_TRANSITION count differs from complete MFM sequence"
+   severity warning;
   recovery_window <= false;
   dev_n<='1'; wait for 150 ns;
   a<=x"A"; dev_n<='0'; wait for 100 ns;
