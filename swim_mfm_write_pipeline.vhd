@@ -10,6 +10,8 @@ end;
 architecture rtl of swim_mfm_write_pipeline is
  signal active,br,pv,pr,first,drained,empty,af,ef,failed : std_logic := '0';
  signal a,b : natural range 2 to 4;
+ signal elapsed_ticks : natural range 0 to 807;
+ signal scheduler_ready : std_logic;
 begin
  active<=action and not failed and not af and not ef;
  byte_ready<=br and active;
@@ -18,7 +20,7 @@ begin
  adapter: entity work.swim_mfm_lookahead generic map(EMIT_ANCHOR=>true)
  port map(clk,rst,active,byte_valid,mark,finish,data_in,br,pr,pv,a,b,drained,af,first);
  engine: entity work.swim_write_engine generic map(REGISTER_INTERVAL=>true)
- port map(clk,rst,active,tick,pv,late_normal,time0,early_normal,time1,a,b,width_ticks,pr,pulse,ef,empty,first);
+ port map(clk,rst,active,tick,pv,late_normal,time0,early_normal,time1,a,b,width_ticks,pr,pulse,ef,empty,first,elapsed_ticks,scheduler_ready);
  process(clk) begin
  if rising_edge(clk) then
  if rst='1' or action='0' then failed<='0';
