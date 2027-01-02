@@ -7,15 +7,18 @@ architecture test of tb_programmable_top is
  signal dev_n : std_logic := '1';
  signal a,p,po : std_logic_vector(3 downto 0) := x"0";
  signal di,dout : std_logic_vector(7 downto 0) := x"00";
- signal oe,d1,d2,wr,wp,ism : std_logic;
+ signal oe,d1,d2,wrreq,wrdata,ism : std_logic;
  signal wr_rises : natural := 0;
  signal recovery_window : boolean := false;
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(CLK_HZ=>100000000, PROGRAMMABLE_MFM=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism);
- process(wr, recovery_window)
+ dut: entity work.swim_top generic map(CLK_HZ=>100000000, PROGRAMMABLE_MFM=>true) port map(clk=>clk, reset_n=>reset_n, fclk=>fclk, dev_n=>dev_n,
+ address=>a, host_data_in=>di, host_data_out=>dout, host_data_oe=>oe,
+ rddata_n=>'1', sense=>'0', phases=>p, phases_oe=>po,
+ drive1=>d1, drive2=>d2, wrreq=>wrreq, wrdata=>wrdata, ism_mode=>ism);
+ process(wrdata, recovery_window)
   variable last_rise, min_width, max_width, min_gap, max_gap, delta : time := 0 ns;
   variable rises, widths, gaps : natural := 0;
  begin
@@ -31,7 +34,7 @@ begin
      " min_gap=" & time'image(min_gap) & " max_gap=" & time'image(max_gap);
    end if;
   end if;
-  if rising_edge(wr) then
+  if rising_edge(wrdata) then
    wr_rises <= wr_rises + 1;
    if recovery_window then
     if rises > 0 then
@@ -42,7 +45,7 @@ begin
     end if;
     rises := rises + 1; last_rise := now;
    end if;
-  elsif falling_edge(wr) and recovery_window and rises > widths then
+  elsif falling_edge(wrdata) and recovery_window and rises > widths then
    delta := now - last_rise;
    if widths = 0 or delta < min_width then min_width := delta; end if;
    if delta > max_width then max_width := delta; end if;
@@ -58,7 +61,7 @@ begin
  end;
  begin
  wait for 100 ns; reset_n<='1'; wait for 100 ns;
- assert ism='0' and wr='0' report "reset" severity failure;
+ assert ism='0' and wrreq='0' report "reset" severity failure;
  access_bus(x"1",x"00"); assert p(0)='1' severity failure;
  access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
  assert ism='1' report "ISM entry" severity failure;
@@ -104,7 +107,7 @@ begin
  access_bus(x"7",x"92"); access_bus(x"7",x"08");
  wait for 200 us;
  a<=x"E"; dev_n<='0'; wait for 100 ns;
- assert oe='1' and dout(3)='0' and dout(4)='1' and wr='0' and wp='0' report "Starvation did not terminate write ACTION" severity failure;
+ assert oe='1' and dout(3)='0' and dout(4)='1' and wrreq='0' and wrdata='0' report "Starvation did not terminate write ACTION" severity failure;
  dev_n<='1'; wait for 150 ns;
  access_bus(x"6",x"40"); assert ism='0' severity failure;
  access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
@@ -127,7 +130,7 @@ begin
   dev_n<='1'; wait for 150 ns;
   wait for 200 us;
   a<=x"E"; dev_n<='0'; wait for 100 ns;
-  assert oe='1' and dout(3)='0' and dout(4)='1' and wr='0' and wp='0' report "Recovery did not terminate on renewed starvation" severity failure;
+  assert oe='1' and dout(3)='0' and dout(4)='1' and wrreq='0' and wrdata='0' report "Recovery did not terminate on renewed starvation" severity failure;
   assert wr_rises > recovery_start report "Recovery generated no WRDATA rising edges" severity failure;
   -- Two unmarked zero bytes encode to sixteen clock transitions.
   -- Report the exact count before enforcing a termination policy.
