@@ -9,7 +9,8 @@ entity swim_write_deadline is
       spacing : in natural range 0 to 807;
       width_ticks : in natural range 1 to 255;
       ready,pulse,missed : out std_logic;
-      idle : out std_logic := '0');
+      idle : out std_logic := '0';
+      elapsed_ticks : out natural range 0 to 807 := 0);
 end;
 architecture rtl of swim_write_deadline is
  -- Relative scheduler: age saturates rather than aliasing after a long pause.
@@ -21,6 +22,9 @@ architecture rtl of swim_write_deadline is
  signal queued_width : natural range 1 to 255 := 1;
 begin
  assert COUNTER_BITS>=11 report "Counter must accommodate spacing within half range" severity failure;
+ -- Feedback is the registered age since the preceding emitted transition.
+ -- Consumers must account for tick and request preparation latency.
+ elapsed_ticks <= age;
  ready <= not pending when action='1' and rst='0' else '0';
  idle <= '1' when pending='0' and remaining=0 else '0';
  pulse <= '1' when remaining>0 and action='1' and rst='0' else '0';
