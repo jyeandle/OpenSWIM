@@ -53,6 +53,56 @@ begin
  end loop;
  assert done='1' and count=8 and pulse='0' report "Fault recovery failed" severity failure;
  action<='0'; step;
+ -- Sweep second-byte arrival relative to the seventh emitted transition.
+ for delay_ticks in 41 to 65 loop
+  finish<='0'; v<='0'; action<='0'; step; step;
+  action<='1'; v<='1'; step; v<='0';
+  count:=0; cycles:=0; last:=0; old:='0';
+  for i in 1 to 2000 loop
+   step; cycles:=cycles+1;
+   assert fault='0' report "LFR fault delay=" & integer'image(delay_ticks) severity failure;
+   if pulse='1' and old='0' then
+    if count>0 then
+     assert cycles-last=63 report "LFR spacing delay=" & integer'image(delay_ticks) severity failure;
+    end if;
+    count:=count+1; last:=cycles;
+   elsif pulse='0' and old='1' then
+    assert cycles-last=2 report "LFR width delay=" & integer'image(delay_ticks) severity failure;
+   end if;
+   old:=pulse;
+   exit when count=7;
+  end loop;
+  assert count=7 report "LFR missing initial transitions" severity failure;
+  for i in 1 to delay_ticks loop
+   step; cycles:=cycles+1;
+   assert fault='0' severity failure;
+   if pulse='1' and old='0' then
+    assert cycles-last=63 severity failure;
+    count:=count+1; last:=cycles;
+   elsif pulse='0' and old='1' then
+    assert cycles-last=2 severity failure;
+   end if;
+   old:=pulse;
+  end loop;
+  assert br='1' report "LFR byte not ready" severity failure;
+  v<='1';
+  for i in 1 to 2000 loop
+   step; cycles:=cycles+1;
+   if i=1 then v<='0'; finish<='1'; end if;
+   assert fault='0' report "LFR fault after refill delay=" & integer'image(delay_ticks) severity failure;
+   if pulse='1' and old='0' then
+    assert cycles-last=63 report "LFR spacing after refill delay=" & integer'image(delay_ticks) severity failure;
+    count:=count+1; last:=cycles;
+   elsif pulse='0' and old='1' then
+    assert cycles-last=2 report "LFR width after refill" severity failure;
+   end if;
+   old:=pulse;
+   exit when done='1';
+  end loop;
+  assert done='1' and count=16 and pulse='0' report "LFR incomplete sequence delay=" & integer'image(delay_ticks) severity failure;
+  report "LFR_PASS delay=" & integer'image(delay_ticks);
+ end loop;
+ action<='0'; step;
  report "pipeline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
