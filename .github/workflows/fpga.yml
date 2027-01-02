@@ -664,9 +664,43 @@ jobs:
           name: csls-observed-compare-ecp5-speed8-seed1
           path: csls-observed-compare-results/
 
+  csls_following_compare_ecp5:
+    needs: execution_plan
+    if: ${{ !cancelled() && (needs.execution_plan.result != 'success' || needs.execution_plan.outputs.decisions == '' || fromJSON(needs.execution_plan.outputs.decisions).csls_following_compare_ecp5 != false) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install evaluation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghdl yosys nextpnr-ecp5
+      - name: Map and route experimental CSLS observer
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p csls-following-compare-results
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          while IFS= read -r f; do
+            ghdl -a --std=08 --workdir="$work" "$f"
+          done < rtl.f
+          ghdl -a --std=08 --workdir="$work" swim_csls_following_compare_eval.vhd
+          ghdl --synth --std=08 --workdir="$work" --out=verilog swim_csls_following_compare_eval > csls-following-compare-results/csls.v
+          yosys -p 'read_verilog csls-following-compare-results/csls.v; synth_ecp5 -top swim_csls_following_compare_eval -json csls-following-compare-results/csls.json; stat' 2>&1 | tee csls-following-compare-results/mapping.log
+          nextpnr-ecp5 --25k --package CABGA256 --speed 8 --json csls-following-compare-results/csls.json --freq 96 --seed 1 --lpf-allow-unconstrained --textcfg csls-following-compare-results/evaluation.config 2>&1 | tee csls-following-compare-results/timing.log
+      - name: Summarize FPGA diagnostics
+        if: always()
+        run: python3 scripts/fpga_summary.py csls-following-compare-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: csls-following-compare-ecp5-speed8-seed1
+          path: csls-following-compare-results/
+
   diagnostic_summary:
     if: always()
-    needs: [execution_plan, standalone_synthesis, ecp5, board_ecp5, csls_ecp5, csls_tagged_ecp5, csls_lifecycle_ecp5, csls_pair_ecp5, resolver_pipe_ecp5, csls_observer_ecp5, csls_stream_observer_ecp5, transition_observed_ecp5, transition_observed_reg_ecp5, csls_threshold_ecp5, csls_compare_ecp5, csls_compare_pipe_ecp5, csls_compare_tagged_ecp5, csls_bank_adapter_ecp5, csls_observed_compare_ecp5]
+    needs: [execution_plan, standalone_synthesis, ecp5, board_ecp5, csls_ecp5, csls_tagged_ecp5, csls_lifecycle_ecp5, csls_pair_ecp5, resolver_pipe_ecp5, csls_observer_ecp5, csls_stream_observer_ecp5, transition_observed_ecp5, transition_observed_reg_ecp5, csls_threshold_ecp5, csls_compare_ecp5, csls_compare_pipe_ecp5, csls_compare_tagged_ecp5, csls_bank_adapter_ecp5, csls_observed_compare_ecp5, csls_following_compare_ecp5]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -678,7 +712,7 @@ jobs:
         env:
           QUALIFIED_BASELINE: ${{ vars.OPENSWIM_QUALIFIED_BASELINE || '5b943ba07122508cc1c7d7c13a78f35ec48ceb00' }}
         run: |
-          python3 scripts/fpga_aggregate.py collected-results ${{ github.event_name == 'workflow_dispatch' && 95 || 31 }}
+          python3 scripts/fpga_aggregate.py collected-results ${{ github.event_name == 'workflow_dispatch' && 96 || 32 }}
           cat fpga-matrix-summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Enforce complete FPGA timing qualification
         if: always()

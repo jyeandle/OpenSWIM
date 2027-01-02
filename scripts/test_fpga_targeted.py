@@ -7,6 +7,7 @@ class TargetedAccountingTests(unittest.TestCase):
         self.assertEqual(selected_artifacts([1],["csls_bank_adapter_ecp5"]),{"csls-bank-adapter-ecp5-speed8-seed1"})
         self.assertEqual(selected_artifacts([1],["standalone_synthesis"]),set())
         self.assertEqual(selected_artifacts([1],["csls_observed_compare_ecp5"]),{"csls-observed-compare-ecp5-speed8-seed1"})
+        self.assertEqual(selected_artifacts([1],["csls_following_compare_ecp5"]),{"csls-following-compare-ecp5-speed8-seed1"})
     def test_targeted(self):
         universe=expected_artifacts([1])
         expected=selected_artifacts([1],["csls_bank_adapter_ecp5"])
@@ -14,7 +15,7 @@ class TargetedAccountingTests(unittest.TestCase):
         r=qualification_report(rows,expected,universe)
         self.assertTrue(r["qualification_pass"])
         self.assertEqual(r["scope"],"targeted")
-        self.assertEqual(len(r["intentionally_skipped"]),30)
+        self.assertEqual(len(r["intentionally_skipped"]),31)
         self.assertFalse(qualification_report([],expected,universe)["qualification_pass"])
         rows[0]["status"]="FAIL"
         self.assertFalse(qualification_report(rows,expected,universe)["qualification_pass"])

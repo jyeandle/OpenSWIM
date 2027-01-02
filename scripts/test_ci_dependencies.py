@@ -90,7 +90,7 @@ class RepositoryDependencyTests(unittest.TestCase):
 
     def test_compare_pipeline(self):
         self.assertEqual(set(self.report(["swim_csls_compare_pipe.vhd"])["candidate_selected"]),
-                         {"csls_compare_pipe_ecp5", "csls_compare_tagged_ecp5", "csls_observed_compare_ecp5"})
+                         {"csls_compare_pipe_ecp5", "csls_compare_tagged_ecp5", "csls_observed_compare_ecp5", "csls_following_compare_ecp5"})
 
     def test_stream(self):
         r = self.report(["swim_transition_stream.vhd"])
