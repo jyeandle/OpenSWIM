@@ -259,6 +259,44 @@ begin
 
   end loop;
  end loop;
+ -- Combined conservative relative control stress and independent data delays.
+ for distribution in 1 to 3 loop
+  data_skew<=distribution;
+  for p in 0 to 3 loop
+   case p is
+    when 0 => pattern:=x"00";
+    when 1 => pattern:=x"FF";
+    when 2 => pattern:=x"55";
+    when others => pattern:=x"AA";
+   end case;
+ for platform in 0 to 1 loop
+  for edge_kind in 0 to 1 loop
+   skew_case<=edge_kind+1; stress_delay<=4 ns; wait for 100 ns;
+   for phase in 0 to 20 loop
+    reset_n<='0'; q3<='0'; dev_n<='1'; wait for 100 ns; reset_n<='1'; wait for 100 ns;
+    a<=x"F"; ism<='0'; enable<='1'; q3<='0'; di<=x"11";
+    wait until rising_edge(clk); wait for phase*500 ps;
+    dev_n<='0'; wait for 50 ns;
+    di<=x"A5"; wait for 20 ns; q3<='1';
+    if platform=0 then wait for 255428 ps; else wait for 180 ns; end if;
+    q3<='0';
+    if platform=0 then wait for 235428 ps; else wait for 300 ns; end if;
+    di<=pattern; wait for 20 ns;
+    if edge_kind=0 then q3<='1'; else dev_n<='1'; end if;
+    wait for 10 ns; di<=not pattern;
+    if edge_kind=0 then wait for 40 ns; dev_n<='1'; end if;
+    wait until access_s='1' for 100 ns;
+    assert access_s='1' and write_s='1' and aa=x"F" and wd=pattern
+     report "COMBINED_MARGIN capture mismatch" severity failure;
+    report "COMBINED_MARGIN_PASS distribution=" & integer'image(distribution) & " pattern=" & integer'image(p) & " platform=" & integer'image(platform) & " edge=" & integer'image(edge_kind) & " phase=" & integer'image(phase);
+    q3<='0'; wait for 100 ns;
+    assert access_s='0' and write_s='0' report "Unexpected persistent strobe in margin sweep" severity failure;
+   end loop;
+  end loop;
+ end loop;
+
+  end loop;
+ end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
