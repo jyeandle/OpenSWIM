@@ -20,6 +20,11 @@ begin
  procedure send_byte(v: std_logic_vector(7 downto 0)) is
  begin
   for b in 7 downto 0 loop step('1',v(b),'0','0'); end loop;
+  for n in 1 to 6 loop
+   assert ready='0' and data=('0' & v(6 downto 0)) report "premature publication" severity failure;
+   step('0','0','0','0');
+  end loop;
+  assert ready='1' and data=v report "publication deadline" severity failure;
  end;
  begin
  for offset in 0 to 13 loop
