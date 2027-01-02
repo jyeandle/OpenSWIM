@@ -108,7 +108,9 @@ begin
  end loop;
  action<='0'; step;
  -- Continuous mixed MFM stream: independent fixed interval oracle.
- finish<='0'; action<='1'; data_in<=x"12"; v<='1';
+ finish<='0'; action<='1'; data_in<=x"12"; v<='0';
+ step; assert br='1' report "MIXED initial byte not ready" severity failure;
+ v<='1'; wait for 1 ns;
  count:=0; cycles:=0; last:=0; old:='0';
  for i in 1 to 4000 loop
   if v='1' and br='1' then
@@ -134,7 +136,9 @@ begin
  report "MIXED_PASS transitions=" & integer'image(count);
  action<='0'; step;
  -- Continuous mixed MFM stream including four-cell intervals: independent fixed interval oracle.
- finish<='0'; action<='1'; data_in<=x"12"; v<='1';
+ finish<='0'; action<='1'; data_in<=x"12"; v<='0';
+ step; assert br='1' report "MIXED initial byte not ready" severity failure;
+ v<='1'; wait for 1 ns;
  count:=0; cycles:=0; last:=0; old:='0';
  for i in 1 to 4000 loop
   if v='1' and br='1' then
