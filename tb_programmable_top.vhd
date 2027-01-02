@@ -28,6 +28,9 @@ begin
     last_rise := 0 ns; min_width := 0 ns; max_width := 0 ns;
     min_gap := 0 ns; max_gap := 0 ns;
    else
+    assert rises=16 and widths=16 and gaps=15 report "Recovery pulse or interval count mismatch" severity failure;
+    assert min_width>=60 ns and max_width<=70 ns report "Recovery pulse width outside fixture bounds" severity failure;
+    assert min_gap>=2010 ns and max_gap<=2020 ns report "Recovery pulse spacing outside fixture bounds" severity failure;
     report "REC_WRDATA rises=" & natural'image(rises) &
      " widths=" & natural'image(widths) & " min_width=" & time'image(min_width) &
      " max_width=" & time'image(max_width) & " gaps=" & natural'image(gaps) &
@@ -133,12 +136,12 @@ begin
   assert oe='1' and dout(3)='0' and dout(4)='1' and wrreq='0' and wrdata='0' report "Recovery did not terminate on renewed starvation" severity failure;
   assert wr_rises > recovery_start report "Recovery generated no WRDATA rising edges" severity failure;
   -- Two unmarked zero bytes encode to sixteen clock transitions.
-  -- Report the exact count before enforcing a termination policy.
+  -- Enforce complete transition count for this fixture.
   report "REC_FINAL_TRANSITION expected=16 observed=" &
    natural'image(wr_rises - recovery_start);
   assert wr_rises - recovery_start = 16
    report "REC_FINAL_TRANSITION count differs from complete MFM sequence"
-   severity warning;
+   severity failure;
   recovery_window <= false;
   dev_n<='1'; wait for 150 ns;
   a<=x"A"; dev_n<='0'; wait for 100 ns;
