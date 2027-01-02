@@ -196,6 +196,7 @@ jobs:
               print("HOST_CAPTURE_SKEW", edge, json.dumps(summary))
           # Report routed output and enable paths separately from input capture.
           outputs = ["q3_tx", "q3_tx_oe_n", "hdsel", "host_tx_oe_n"] + ["host_tx[%d]" % i for i in range(8)]
+          output_delays = {}
           for name in outputs:
               rows = []
               for net in report.get("detailed_net_timings", []):
@@ -206,6 +207,16 @@ jobs:
               print("BOARD_OUTPUT_ROUTE", name, json.dumps(rows))
               if not rows:
                   print("BOARD_OUTPUT_ROUTE_MISSING", name)
+              else:
+                  output_delays[name] = [row["endpoint"]["delay"] for row in rows]
+          host_bits = ["host_tx[%d]" % i for i in range(8)]
+          if all(bit in output_delays for bit in host_bits):
+              low = max(max(output_delays[bit]) for bit in host_bits[:7])
+              d7 = min(output_delays[host_bits[7]])
+              adverse = low - d7
+              print("D7_ROUTE_ESTIMATE", json.dumps({"lower_max_ns": low, "d7_reported_min_ns": d7, "adverse_relative_ns": adverse, "estimated_precedence_ns": 62.5-adverse, "estimated_allowance_ns": 12.5-adverse, "qualification": "diagnostic_only_not_physical_minmax"}))
+          else:
+              print("D7_ROUTE_ESTIMATE_MISSING", json.dumps([bit for bit in host_bits if bit not in output_delays]))
 
           PY
       - name: Summarize FPGA diagnostics
