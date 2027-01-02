@@ -14,7 +14,6 @@ begin
 
  clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
  dut: entity work.swim_top generic map(CLK_HZ=>100000000,FCLK_HZ=>32,IWM_MOTOR_TICKS=>32,EXPERIMENTAL_Q3_CAPTURE=>true,EXPERIMENTAL_SHARED_PHASE=>true,EXPERIMENTAL_PHASE_READBACK=>true,PROGRAMMABLE_MFM=>true,EXPERIMENTAL_ISM_MOTOR_TIMER=>true,EXPERIMENTAL_CORRECTION=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism,motor_state,open,"0000",head_select,drive35,q3_out,q3_oe,drive35_n,q3_in);
- assert reset_n/='1' or (wr='0' and wp='0') report "default write protection violated" severity failure;
  process
  procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
  a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;

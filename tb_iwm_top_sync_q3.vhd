@@ -24,7 +24,7 @@ begin
  begin
   fclk<=not fclk after hp/2;
   q3<=not q3 after qhalf;
-  dut: entity work.swim_top generic map(FCLK_HZ=>host,ALLOW_WRITE=>true,EXPERIMENTAL_Q3_CAPTURE=>true,PROGRAMMABLE_MFM=>true,EXPERIMENTAL_SYNC_TX=>true)
+  dut: entity work.swim_top generic map(FCLK_HZ=>host,EXPERIMENTAL_Q3_CAPTURE=>true,PROGRAMMABLE_MFM=>true,EXPERIMENTAL_SYNC_TX=>true)
    port map(clk=>clk,reset_n=>reset_n,fclk=>fclk,dev_n=>dev_n,address=>a,host_data_in=>di,host_data_out=>dout,host_data_oe=>oe,rddata_n=>'1',sense=>'0',phases=>open,phases_oe=>open,drive1=>open,drive2=>open,wrreq=>wr,wrdata=>wp,ism_mode=>ism,q3_in=>q3);
   process(wp)
   begin

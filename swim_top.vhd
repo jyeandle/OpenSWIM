@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 -- Experimental logical interface, NOT a verified physical pinout.
 entity swim_top is
- generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; ALLOW_WRITE : boolean := false; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false; IWM_MOTOR_TICKS : positive := 8388608; EXPERIMENTAL_SYNC_TX : boolean := false; EXPERIMENTAL_SYNC_RX : boolean := false; EXPERIMENTAL_ASYNC_CLEAR : boolean := false; EXPERIMENTAL_CORRECTION : boolean := false; EXPERIMENTAL_PROGRAMMABLE_RX : boolean := false);
+ generic(CLK_HZ : positive := 96000000; FCLK_HZ : positive := 15667200; PROGRAMMABLE_MFM : boolean := false; EXPERIMENTAL_D7_CAPTURE : boolean := false; SESSION_CRC_RESET : boolean := false; EXPERIMENTAL_PHASE_READBACK : boolean := false; EXPERIMENTAL_SHARED_PHASE : boolean := false; EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := false; ISM_MOTOR_TICKS : positive := 8000000; EXPERIMENTAL_Q3_CAPTURE : boolean := false; IWM_MOTOR_TICKS : positive := 8388608; EXPERIMENTAL_SYNC_TX : boolean := false; EXPERIMENTAL_SYNC_RX : boolean := false; EXPERIMENTAL_ASYNC_CLEAR : boolean := false; EXPERIMENTAL_CORRECTION : boolean := false; EXPERIMENTAL_PROGRAMMABLE_RX : boolean := false);
  port(clk, reset_n, fclk, dev_n : in std_logic;
  address : in std_logic_vector(3 downto 0);
  host_data_in : in std_logic_vector(7 downto 0);
@@ -214,7 +214,7 @@ begin
  drive2<=ism_motor_effective and sm(2) when ism='1' else d2;
  prog<=active and sm(4) and not gcr when PROGRAMMABLE_MFM else '0';
  u_programmable: entity work.swim_programmable_tx generic map(SESSION_CRC_RESET) port map(clk,rst or init,prog,fclk,setup(3),tx,valid,mark,cr,params,ppop,pp,pf,pu,pc);
- legacy_wrreq<=writing and ((active and sm(7) and ism) or (motor and not ism and not under)) and reset_n when ALLOW_WRITE else '0';
+ legacy_wrreq<=writing and ((active and sm(7) and ism) or (motor and not ism and not under)) and reset_n;
  pulse_req<=iout when ism='0' else gout when gcr='1' else mout;
  wrreq<=legacy_wrreq and not pf and not pu when prog='1' else legacy_wrreq;
  wrdata<=pp and wrreq when prog='1' else legacy_wrdata;

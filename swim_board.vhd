@@ -2,8 +2,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 -- Logical adapter interface only; no physical pinout or electrical qualification.
 entity swim_board is
- generic(ALLOW_WRITE : boolean := true;
- EXPERIMENTAL_PHASE_READBACK : boolean := true;
+ generic(EXPERIMENTAL_PHASE_READBACK : boolean := true;
  EXPERIMENTAL_SHARED_PHASE : boolean := true;
  EXPERIMENTAL_ISM_MOTOR_TIMER : boolean := true;
  EXPERIMENTAL_Q3_CAPTURE : boolean := true;
@@ -52,7 +51,7 @@ begin
  core_wrreq<=wr and permit; core_wrdata<=wd and permit;
  -- External hardware must independently enforce safe write and OE states.
  u: entity work.swim_top
- generic map(ALLOW_WRITE=>ALLOW_WRITE, FCLK_HZ=>FCLK_HZ,
+ generic map(FCLK_HZ=>FCLK_HZ,
  PROGRAMMABLE_MFM=>PROGRAMMABLE_MFM,
  EXPERIMENTAL_D7_CAPTURE=>EXPERIMENTAL_D7_CAPTURE,
  EXPERIMENTAL_PHASE_READBACK=>EXPERIMENTAL_PHASE_READBACK,

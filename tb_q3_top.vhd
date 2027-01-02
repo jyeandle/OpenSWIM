@@ -14,7 +14,6 @@ begin
  host_data_in=>di,host_data_out=>dout,host_data_oe=>oe,rddata_n=>'1',sense=>'0',
  phases=>p,phases_oe=>po,drive1=>open,drive2=>open,wrreq=>wr,wrdata=>wp,ism_mode=>ism,
  q3_hdsel_oe=>qo,q3_hdsel_out=>qt,ism_head_select=>hd,q3_in=>q3);
- assert reset_n/='1' or (wr='0' and wp='0') report "write protection" severity failure;
  process
  procedure bus_access(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
  a<=ad; di<=data; q3<='0'; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;

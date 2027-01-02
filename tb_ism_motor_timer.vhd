@@ -47,7 +47,6 @@ begin
  boundary_done<=true;
  wait;
  end process;
- assert reset_n/='1' or (wr='0' and wp='0') report "write protection" severity failure;
  process
  procedure bus_access(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
  a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;
