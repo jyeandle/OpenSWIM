@@ -182,8 +182,10 @@ begin
 
  end loop;
  -- Exploratory margin sweep; capture failures are characterized, not hidden.
- for level in 0 to 5 loop
-  if level=0 then stress_delay<=500 ps; else stress_delay<=level*1 ns; end if;
+ for level in 0 to 14 loop
+  if level=0 then stress_delay<=500 ps;
+  elsif level<=5 then stress_delay<=level*1 ns;
+  else stress_delay<=4 ns+(level-5)*100 ps; end if;
   wait for 100 ns;
  for platform in 0 to 1 loop
   for edge_kind in 0 to 1 loop
