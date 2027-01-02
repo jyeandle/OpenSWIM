@@ -11,3 +11,6 @@ SAFE_PHASE_TX_OE_N2,PHASE_TX_OE_N2,RUN_OK,5V_HOST,4700,INV5,Q9,Q10,10000
 SAFE_PHASE_TX_OE_N3,PHASE_TX_OE_N3,RUN_OK,5V_HOST,4700,INV6,Q11,Q12,10000
 SAFE_Q3_TX_OE_N,Q3_TX_OE_N,RUN_OK,5V_HOST,4700,INV7,Q13,Q14,10000
 ```
+
+## A13.00.08 — timing review
+The 4.7 kOhm passive OE pullup is not accepted as the final host turnaround circuit. For illustrative total capacitance 10/20/50 pF, time to 2 V from 0 V with a 5 V pullup is approximately 24/48/120 ns (ideal RC, excludes translator disable delay). Actual thresholds and capacitance require verification. Investigate actively driven OE with independent startup isolation and direct DEV release for host data; preserve normal write capability without manual arm. Do not connect 5 V pullups directly to FPGA pins. Existing circuit remains historical candidate pending replacement and electrical qualification.
