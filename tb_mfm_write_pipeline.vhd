@@ -16,6 +16,7 @@ begin
  constant mixed4_expected : interval_array := (63,59,98,94,94,98,59,59,102,55,133,55,102,59,63,63,63,63,63);
  constant mixed_lfr_expected : interval_array := (63,63,63,63,59,102,59,125,94,94,94,94);
  variable count,cycles,last : natural := 0;
+ variable refill_at,boundary_interval : natural := 0;
  variable old : std_logic := '0';
  begin
  rst<='1'; step; rst<='0'; action<='1'; v<='1'; step; v<='0'; finish<='1';
@@ -195,6 +196,44 @@ begin
  assert done='1' and count=13 and pulse='0' report "MIXED_LFR incomplete" severity failure;
  report "MIXED_LFR_PASS transitions=" & integer'image(count);
  action<='0'; step;
+ -- Sweep mixed refill deadline, allowing only the two coherent compensation outcomes.
+ for delay_ticks in 35 to 65 loop
+  finish<='0'; action<='1'; data_in<=x"03"; v<='0'; step;
+  assert br='1' severity failure;
+  v<='1'; step; v<='0';
+  count:=0; cycles:=0; last:=0; old:='0'; refill_at:=0; boundary_interval:=0;
+  for i in 1 to 4000 loop
+   step; cycles:=cycles+1;
+   assert fault='0' report "MIXED_SWEEP fault delay=" & integer'image(delay_ticks) severity failure;
+   if pulse='1' and old='0' then
+    if count>0 then
+     assert count<=mixed_lfr_expected'length severity failure;
+     if count=7 then
+      boundary_interval:=cycles-last;
+      assert boundary_interval=55 or boundary_interval=59 report "MIXED_SWEEP boundary compensation" severity failure;
+     elsif count=8 then
+      assert boundary_interval+cycles-last=184 report "MIXED_SWEEP accumulated timing" severity failure;
+     else
+      assert cycles-last=mixed_lfr_expected(count-1) report "MIXED_SWEEP spacing" severity failure;
+     end if;
+    end if;
+    count:=count+1; last:=cycles;
+    if count=7 then refill_at:=cycles+delay_ticks; end if;
+   elsif pulse='0' and old='1' then
+    assert cycles-last=2 report "MIXED_SWEEP width" severity failure;
+   end if;
+   if cycles=refill_at then
+    assert br='1' report "MIXED_SWEEP not ready" severity failure;
+    data_in<=x"49"; v<='1';
+   end if;
+   if v='1' and br='0' then v<='0'; finish<='1'; end if;
+   old:=pulse;
+   exit when done='1';
+  end loop;
+  assert done='1' and count=13 and pulse='0' report "MIXED_SWEEP incomplete" severity failure;
+  report "MIXED_SWEEP_PASS delay=" & integer'image(delay_ticks) & " boundary=" & integer'image(boundary_interval);
+  action<='0'; step;
+ end loop;
  report "pipeline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
  process begin wait for 1 ms; assert false report "watchdog" severity failure; end process;
