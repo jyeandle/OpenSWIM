@@ -16,6 +16,11 @@ architecture test of tb_q3_capture is
  signal skew_case : natural range 0 to 2 := 0;
  signal q3_d,dev_d : std_logic;
  signal di_d : std_logic_vector(7 downto 0);
+ signal turn_monitor : boolean := false;
+ signal turn_count : natural := 0;
+ signal turn_bad : boolean := false;
+ signal turn_first,turn_second : std_logic_vector(3 downto 0) := x"0";
+ signal turn_first_write,turn_second_write : std_logic := '0';
  signal burst : boolean := false;
  signal burst_count : natural := 0;
 begin
@@ -31,6 +36,20 @@ begin
  ism_selected=>ism,address=>a,data_in=>di_d,read_data=>rd,data_out=>dout,
  write_data=>wd,data_oe=>oe,access_strobe=>access_s,write_strobe=>write_s,
  access_address=>aa,capture_d7=>capture_d7,q3_in=>q3_d,q3_enable=>enable);
+ process(clk)
+ begin
+  if rising_edge(clk) then
+   if not turn_monitor then turn_count<=0; turn_bad<=false;
+   elsif access_s='1' then
+    if turn_count=0 then
+     if aa/=turn_first or write_s/=turn_first_write or (write_s='1' and wd/=x"36") then turn_bad<=true; end if;
+    elsif turn_count=1 then
+     if aa/=turn_second or write_s/=turn_second_write or (write_s='1' and wd/=x"C9") then turn_bad<=true; end if;
+    else turn_bad<=true; end if;
+    turn_count<=turn_count+1;
+   end if;
+  end if;
+ end process;
  process(access_s)
  begin
  if rising_edge(access_s) and burst then
@@ -379,6 +398,16 @@ begin
      else
       if mode=0 then a<=x"F"; else a<=x"4"; end if;
      end if;
+     if mode=0 then
+      if first_read then turn_first<=x"E"; else turn_first<=x"F"; end if;
+      if second_read then turn_second<=x"C"; else turn_second<=x"D"; end if;
+     else
+      if first_read then turn_first<=x"C"; else turn_first<=x"4"; end if;
+      if second_read then turn_second<=x"A"; else turn_second<=x"2"; end if;
+     end if;
+     if first_read then turn_first_write<='0'; else turn_first_write<='1'; end if;
+     if second_read then turn_second_write<='0'; else turn_second_write<='1'; end if;
+     turn_monitor<=true;
      rd<=x"A5"; di<=x"36"; wait for 50 ns;
      wait until rising_edge(clk); wait for phase*500 ps;
      dev_n<='0'; wait for 1 ns;
@@ -387,9 +416,9 @@ begin
      wait for 99 ns; dev_n<='1'; wait for 1 ns;
      assert oe='0' report "TURN idle ownership" severity failure;
      if second_read then
-      if mode=0 then a<=x"E"; else a<=x"C"; end if;
+      if mode=0 then a<=x"C"; else a<=x"A"; end if;
      else
-      if mode=0 then a<=x"F"; else a<=x"4"; end if;
+      if mode=0 then a<=x"D"; else a<=x"2"; end if;
      end if;
      rd<=x"5A"; di<=x"C9"; wait for idle_gap-1 ns;
      dev_n<='0'; wait for 1 ns;
@@ -398,6 +427,13 @@ begin
      wait for 99 ns; dev_n<='1'; wait for 1 ns;
      assert oe='0' report "TURN final release" severity failure;
      wait for 100 ns;
+     if turn_count=2 and not turn_bad then
+      report "TURN_CAPTURE_PASS mode=" & integer'image(mode) & " seq=" & integer'image(seq) & " gap=" & time'image(idle_gap) & " phase=" & integer'image(phase);
+     else
+      report "TURN_CAPTURE_FAIL mode=" & integer'image(mode) & " seq=" & integer'image(seq) & " gap=" & time'image(idle_gap) & " phase=" & integer'image(phase) & " count=" & integer'image(turn_count) & " bad=" & boolean'image(turn_bad);
+      assert idle_gap<15 ns report "TURN mandatory transaction capture" severity failure;
+     end if;
+     turn_monitor<=false;
      report "TURN_OE_PASS mode=" & integer'image(mode) & " seq=" & integer'image(seq) & " gap=" & time'image(idle_gap) & " phase=" & integer'image(phase);
     end loop;
    end loop;
