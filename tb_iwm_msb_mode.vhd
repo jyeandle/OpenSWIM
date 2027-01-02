@@ -60,6 +60,7 @@ begin
  else
  assert dout=x"D5" report "MSB changed incorrectly with latch disabled" severity failure;
  assert d7_edges>edges_before report "missing transparent D7 transition" severity failure;
+ assert last_d7_lead>=50 ns report "D7 lower-bit precedence below 50 ns" severity failure;
  report "D7_PRECEDENCE platform=" & integer'image(k) & " timing=" & integer'image(timing) & " mode=" & integer'image(mode) & " lead=" & time'image(last_d7_lead);
  end if;
  dev_n<='1'; wait for 150 ns;
