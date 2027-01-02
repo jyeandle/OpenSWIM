@@ -26,6 +26,7 @@ TARGETS = {
     "csls_compare_pipe_ecp5": "swim_csls_compare_pipe",
     "csls_compare_tagged_ecp5": "swim_csls_compare_tagged",
     "csls_bank_adapter_ecp5": "swim_csls_bank_eval",
+    "csls_observed_compare_ecp5": "swim_csls_observed_compare_eval",
 }
 DIAGNOSTICS = set("swim_flux_interval swim_transition_bounds swim_correction_params swim_correction_acquire swim_correction_path".split())
 
