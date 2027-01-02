@@ -2,6 +2,10 @@ library ieee;
 use ieee.std_logic_1164.all;
 entity tb_programmable_top is end;
 architecture test of tb_programmable_top is
+ signal q3 : std_logic := '0';
+ signal fhalf : time := 32 ns;
+ signal qhalf : time := 255428 ps;
+ signal expected_tick : time := 32 ns;
  signal clk,fclk : std_logic := '0';
  signal reset_n : std_logic := '0';
  signal dev_n : std_logic := '1';
@@ -13,11 +17,12 @@ architecture test of tb_programmable_top is
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
- clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
- dut: entity work.swim_top generic map(CLK_HZ=>100000000, PROGRAMMABLE_MFM=>true) port map(clk=>clk, reset_n=>reset_n, fclk=>fclk, dev_n=>dev_n,
+ clk<=not clk after 5 ns; process begin wait for fhalf; fclk<=not fclk; end process;
+ process begin wait for qhalf; q3<=not q3; end process;
+ dut: entity work.swim_top generic map(CLK_HZ=>100000000, PROGRAMMABLE_MFM=>true, EXPERIMENTAL_Q3_CAPTURE=>true) port map(clk=>clk, reset_n=>reset_n, fclk=>fclk, dev_n=>dev_n,
  address=>a, host_data_in=>di, host_data_out=>dout, host_data_oe=>oe,
  rddata_n=>'1', sense=>'0', phases=>p, phases_oe=>po,
- drive1=>d1, drive2=>d2, wrreq=>wrreq, wrdata=>wrdata, ism_mode=>ism);
+ drive1=>d1, drive2=>d2, wrreq=>wrreq, wrdata=>wrdata, ism_mode=>ism, q3_in=>q3);
  process(wrdata, recovery_window)
   variable last_rise, min_width, max_width, min_gap, max_gap, delta : time := 0 ns;
   variable rises, widths, gaps : natural := 0;
@@ -29,8 +34,8 @@ begin
     min_gap := 0 ns; max_gap := 0 ns;
    else
     assert rises=16 and widths=16 and gaps=15 report "Recovery pulse or interval count mismatch" severity failure;
-    assert min_width>=60 ns and max_width<=70 ns report "Recovery pulse width outside fixture bounds" severity failure;
-    assert min_gap>=2010 ns and max_gap<=2020 ns report "Recovery pulse spacing outside fixture bounds" severity failure;
+    assert min_width>=2*expected_tick-10 ns and max_width<=2*expected_tick+10 ns report "Recovery pulse width outside fixture bounds" severity failure;
+    assert min_gap>=63*expected_tick-10 ns and max_gap<=63*expected_tick+10 ns report "Recovery pulse spacing outside fixture bounds" severity failure;
     report "REC_WRDATA rises=" & natural'image(rises) &
      " widths=" & natural'image(widths) & " min_width=" & time'image(min_width) &
      " max_width=" & time'image(max_width) & " gaps=" & natural'image(gaps) &
@@ -147,6 +152,31 @@ begin
   a<=x"A"; dev_n<='0'; wait for 100 ns;
   assert oe='1' and dout=x"01" report "Recovery starvation error missing" severity failure;
   dev_n<='1'; wait for 150 ns;
+ end loop;
+ -- Exercise actual FCLK/Q3 ratios and both ISM setup divider settings.
+ for platform in 0 to 1 loop
+  if platform=0 then fhalf<=31914 ps; qhalf<=255428 ps;
+  else fhalf<=34921 ps; qhalf<=250 ns; end if;
+  for div in 0 to 1 loop
+   reset_n<='0'; wait for 1 us; reset_n<='1'; wait for 1 us;
+   expected_tick<=fhalf*(div+1);
+   access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+   assert ism='1' report "PLATFORM_TOP ISM entry" severity failure;
+   for i in fixture'range loop access_bus(x"3",fixture(i)); end loop;
+   if div=0 then access_bus(x"5",x"00"); else access_bus(x"5",x"08"); end if;
+   access_bus(x"7",x"92");
+   recovery_window<=true;
+   access_bus(x"0",x"00"); access_bus(x"0",x"00"); access_bus(x"7",x"08");
+   wait for 400 us;
+   recovery_window<=false;
+   a<=x"E"; dev_n<='0'; wait for 100 ns;
+   assert oe='1' and dout(3)='0' and wrreq='0' and wrdata='0' report "PLATFORM_TOP termination" severity failure;
+   dev_n<='1'; wait for 150 ns;
+   a<=x"A"; dev_n<='0'; wait for 100 ns;
+   assert oe='1' and dout=x"01" report "PLATFORM_TOP starvation" severity failure;
+   dev_n<='1'; wait for 150 ns;
+   report "PLATFORM_TOP_PASS platform=" & integer'image(platform) & " divide=" & integer'image(div);
+  end loop;
  end loop;
  report "top smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
