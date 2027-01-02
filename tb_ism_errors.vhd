@@ -97,6 +97,34 @@ begin
    assert dout=std_logic_vector(to_unsigned(2**i,8)) report "Deselected read cleared error" severity failure;
   end if;
  end loop;
+ -- Read-clear wins over a registered FIFO error in either direction.
+ for direction in 0 to 1 loop
+  for fault in 0 to 1 loop
+   sel<='1'; errors<=x"00"; we<='0'; st<='0'; push<='0'; pop<='0'; rst<='1'; tick;
+   rst<='0'; enter<='1'; tick; enter<='0';
+   a<=x"7"; di<=std_logic_vector(to_unsigned(8+16*direction,8)); st<='1'; tick; st<='0'; tick;
+   if fault=0 then
+    if direction=0 then a<=x"9"; st<='1'; else pop<='1'; end if;
+    tick; pop<='0';
+   else
+    if direction=0 then push<='1'; else a<=x"0"; st<='1'; end if;
+    tick; tick; tick; push<='0';
+   end if;
+   a<=x"A"; st<='1'; tick; assert dout=x"00" report "FIFO read-clear collision" severity failure;
+   st<='0'; tick; assert dout=x"00" severity failure;
+  end loop;
+ end loop;
+ -- Characterize ungated ACTION error path while ISM is deselected.
+ for source in 0 to 8 loop
+  sel<='1'; errors<=x"00"; we<='0'; st<='0'; rst<='1'; tick;
+  rst<='0'; enter<='1'; tick; enter<='0';
+  a<=x"7"; di<=x"18"; st<='1'; tick; st<='0'; tick;
+  sel<='0'; a<=x"A";
+  if source=8 then we<='1'; else errors<=std_logic_vector(to_unsigned(2**source,8)); end if;
+  tick; assert dout=x"00" severity failure;
+  if (source>=3 and source<=6) or source=8 then assert mode(3)='0' severity failure;
+  else assert mode(3)='1' severity failure; end if;
+ end loop;
  report "REGRESSION_PASS" severity note; finish;
  end process;
 end;
