@@ -2,6 +2,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 entity tb_q3_capture is end;
 architecture test of tb_q3_capture is
+ signal half_clk : time := 5 ns;
  signal clk,reset_n,q3,enable : std_logic := '0';
  signal dev_n,ism : std_logic := '1';
  signal a,aa : std_logic_vector(3 downto 0) := x"4";
@@ -10,7 +11,7 @@ architecture test of tb_q3_capture is
  signal burst : boolean := false;
  signal burst_count : natural := 0;
 begin
- clk<=not clk after 5 ns;
+ process begin wait for half_clk; clk<=not clk; end process;
  dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>reset_n,dev_n=>dev_n,
  ism_selected=>ism,address=>a,data_in=>di,read_data=>x"00",data_out=>open,
  write_data=>wd,data_oe=>oe,access_strobe=>access_s,write_strobe=>write_s,
@@ -109,15 +110,40 @@ begin
    wait until rising_edge(clk); wait for phase*1 ns;
    dev_n<='0'; wait for 50 ns;
    di<=x"A5"; wait for 20 ns; q3<='1';
-   if platform=0 then wait for 180 ns; else wait for 64 ns; end if;
+   if platform=0 then wait for 255428 ps; else wait for 180 ns; end if;
    q3<='0';
-   if platform=0 then wait for 320 ns; else wait for 64 ns; end if;
+   if platform=0 then wait for 235428 ps; else wait for 300 ns; end if;
    di<=x"3C"; wait for 20 ns; q3<='1';
    wait for 30 ns; di<=x"69"; wait for 20 ns; dev_n<='1';
    wait until access_s='1' for 100 ns;
    assert access_s='1' and write_s='1' and wd=x"3C"
     report "platform Q3 phase sweep failed" severity failure;
    q3<='0'; wait for 100 ns;
+  end loop;
+ end loop;
+ -- Preserve legacy burst timing above; switch to the board clock for short-hold tests.
+ half_clk<=5208 ps; wait for 100 ns;
+ for platform in 0 to 1 loop
+  for edge_kind in 0 to 1 loop
+   for phase in 0 to 20 loop
+    a<=x"F"; ism<='0'; enable<='1'; q3<='0'; di<=x"11";
+    wait until rising_edge(clk); wait for phase*500 ps;
+    dev_n<='0'; wait for 50 ns;
+    di<=x"A5"; wait for 20 ns; q3<='1';
+    if platform=0 then wait for 255428 ps; else wait for 180 ns; end if;
+    q3<='0';
+    if platform=0 then wait for 235428 ps; else wait for 300 ns; end if;
+    di<=x"3C"; wait for 20 ns;
+    if edge_kind=0 then q3<='1'; else dev_n<='1'; end if;
+    wait for 10 ns; di<=x"69";
+    if edge_kind=0 then wait for 40 ns; dev_n<='1'; end if;
+    wait until access_s='1' for 100 ns;
+    assert access_s='1' and write_s='1' and aa=x"F" and wd=x"3C"
+     report "SHORT_HOLD platform=" & integer'image(platform) & " edge=" & integer'image(edge_kind) & " phase=" & integer'image(phase) severity failure;
+    q3<='0'; wait for 100 ns;
+    assert access_s='0' and write_s='0' severity failure;
+    report "SHORT_HOLD_PASS platform=" & integer'image(platform) & " edge=" & integer'image(edge_kind) & " phase=" & integer'image(phase);
+   end loop;
   end loop;
  end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
