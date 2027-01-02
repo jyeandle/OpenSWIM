@@ -9,13 +9,45 @@ architecture test of tb_programmable_top is
  signal di,dout : std_logic_vector(7 downto 0) := x"00";
  signal oe,d1,d2,wr,wp,ism : std_logic;
  signal wr_rises : natural := 0;
+ signal recovery_window : boolean := false;
 begin
  watchdog: process begin wait for 9 ms; assert false report "testbench timeout" severity failure; wait; end process;
 
  clk<=not clk after 5 ns; fclk<=not fclk after 32 ns;
  dut: entity work.swim_top generic map(CLK_HZ=>100000000, PROGRAMMABLE_MFM=>true) port map(clk,reset_n,fclk,dev_n,a,di,dout,oe,'1','0',p,po,d1,d2,wr,wp,ism);
- process(wr) begin
-  if rising_edge(wr) then wr_rises <= wr_rises + 1; end if;
+ process(wr, recovery_window)
+  variable last_rise, min_width, max_width, min_gap, max_gap, delta : time := 0 ns;
+  variable rises, widths, gaps : natural := 0;
+ begin
+  if recovery_window'event then
+   if recovery_window then
+    rises := 0; widths := 0; gaps := 0;
+    last_rise := 0 ns; min_width := 0 ns; max_width := 0 ns;
+    min_gap := 0 ns; max_gap := 0 ns;
+   else
+    report "REC_WRDATA rises=" & natural'image(rises) &
+     " widths=" & natural'image(widths) & " min_width=" & time'image(min_width) &
+     " max_width=" & time'image(max_width) & " gaps=" & natural'image(gaps) &
+     " min_gap=" & time'image(min_gap) & " max_gap=" & time'image(max_gap);
+   end if;
+  end if;
+  if rising_edge(wr) then
+   wr_rises <= wr_rises + 1;
+   if recovery_window then
+    if rises > 0 then
+     delta := now - last_rise;
+     if gaps = 0 or delta < min_gap then min_gap := delta; end if;
+     if delta > max_gap then max_gap := delta; end if;
+     gaps := gaps + 1;
+    end if;
+    rises := rises + 1; last_rise := now;
+   end if;
+  elsif falling_edge(wr) and recovery_window and rises > widths then
+   delta := now - last_rise;
+   if widths = 0 or delta < min_width then min_width := delta; end if;
+   if delta > max_width then max_width := delta; end if;
+   widths := widths + 1;
+  end if;
  end process;
  process
  type bytes is array(0 to 15) of std_logic_vector(7 downto 0);
@@ -86,6 +118,7 @@ begin
  -- Restart in ISM after starvation, without reset or mode transition.
  for attempt in 1 to 2 loop
   recovery_start := wr_rises;
+  recovery_window <= true;
   access_bus(x"0",x"00"); access_bus(x"0",x"00");
   access_bus(x"7",x"08");
   wait for 1 us;
@@ -96,6 +129,7 @@ begin
   a<=x"E"; dev_n<='0'; wait for 100 ns;
   assert oe='1' and dout(3)='0' and dout(4)='1' and wr='0' and wp='0' report "Recovery did not terminate on renewed starvation" severity failure;
   assert wr_rises > recovery_start report "Recovery generated no WRDATA rising edges" severity failure;
+  recovery_window <= false;
   dev_n<='1'; wait for 150 ns;
   a<=x"A"; dev_n<='0'; wait for 100 ns;
   assert oe='1' and dout=x"01" report "Recovery starvation error missing" severity failure;
