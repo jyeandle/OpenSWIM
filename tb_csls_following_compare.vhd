@@ -59,6 +59,22 @@ begin
  for j in 1 to 4 loop tick; assert v='0' severity failure; end loop;
  end loop;
  end loop;
+ -- Maximum restored thresholds: 261, 520, 779, 1038.
+ p<=(others=>'1');
+ for boundary in 1 to 4 loop
+  for offset in -1 to 1 loop
+   x<=261+(boundary-1)*259+offset;
+   id<=std_logic_vector(to_unsigned(boundary*3+offset,8));
+   sub<='1'; tick; sub<='0'; tick; tick;
+   assert v='1' and oid=id severity failure;
+   assert sn=classify(x,261,259,259,259) and sr=sn and ln=sn and lr=sn severity failure;
+   assert sc='0' and lc='0' and se='0' and le='0' severity failure;
+   tick; assert v='0' severity failure;
+  end loop;
+ end loop;
+ x<=2047; id<=x"FF"; sub<='1'; tick; sub<='0'; tick; tick;
+ assert v='1' and oid=x"FF" and sn=0 and sr=0 and ln=0 and lr=0 severity failure;
+ assert sc='0' and lc='0' and se='0' and le='0' severity failure;
  report "REGRESSION_PASS" severity note; finish;
  end process;
 end;
