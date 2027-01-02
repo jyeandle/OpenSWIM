@@ -39,6 +39,10 @@ begin
  if pending='1' and pair_ready='1' then pending<='0'; end if;
  if byte_valid='1' and byte_ready='1' then
  word_reg<=encoded; bits<=16; prev_data<=last_data;
+ elsif fallback_due='1' and pending='0' and have_gap='1' and ((ending='0' and finish='0') or bits>0) then
+ -- Resolve the deadline before scanning additional encoded bits.
+ -- Preserve word_reg, bits, gap and prev_data for subsequent processing.
+ initial_pair<='0'; a<=prior; b<=prior; pending<='1'; have_gap<='0';
  elsif bits>0 and pending='0' then
  word_reg<=word_reg(14 downto 0)&'0'; bits<=bits-1;
  n:=gap+1;
@@ -54,9 +58,7 @@ begin
  elsif anchored='1' then
  if n>4 then failed<='1'; else gap<=n; end if;
  end if;
- elsif fallback_due='1' and bits=0 and pending='0' and have_gap='1' and ending='0' and finish='0' then
- -- Release the unresolved transition without closing the byte stream.
- initial_pair<='0'; a<=prior; b<=prior; pending<='1'; have_gap<='0';
+
  elsif ending='1' and bits=0 and pending='0' and finished='0' then
  if have_gap='1' then initial_pair<='0'; a<=prior; b<=prior; pending<='1'; have_gap<='0';
  else finished<='1'; end if;
