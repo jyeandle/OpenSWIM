@@ -5,10 +5,11 @@ entity tb_mfm_write_pipeline is end;
 architecture test of tb_mfm_write_pipeline is
  signal clk,rst,action,v,finish,br,pulse,done,fault : std_logic := '0';
  signal data_in : std_logic_vector(7 downto 0) := x"00";
+ signal early_normal : std_logic_vector(7 downto 0) := x"57";
  signal late_normal : std_logic_vector(7 downto 0) := x"97";
 begin
  clk<=not clk after 5 ns;
- dut: entity work.swim_mfm_write_pipeline port map(clk,rst,action,'1',v,'0',finish,data_in,late_normal,x"1B",x"57",x"3B",2,br,pulse,done,fault);
+ dut: entity work.swim_mfm_write_pipeline port map(clk,rst,action,'1',v,'0',finish,data_in,late_normal,x"1B",early_normal,x"3B",2,br,pulse,done,fault);
  process
  procedure step is begin wait until rising_edge(clk); wait for 1 ns; end;
  type interval_array is array(natural range <>) of natural;
@@ -16,6 +17,8 @@ begin
  constant mixed4_expected : interval_array := (63,59,98,94,94,98,59,59,102,55,133,55,102,59,63,63,63,63,63);
  constant mixed_lfr_expected : interval_array := (63,63,63,63,59,102,59,125,94,94,94,94);
  constant repeat_expected : interval_array := (63,63,63,63,59,102,59,125,94,94,94,94,98,59,63,63,59,102,59,125,94,94,94,94);
+ constant zero_expected : interval_array := (63,63,94,94,94,94,63,63,94,63,125,63,94,63,63,63,63,63,63);
+ constant asym_expected : interval_array := (63,51,106,94,94,100,57,51,112,45,143,45,112,57,63,63,63,63,63);
  variable count,cycles,last : natural := 0;
  variable refill_at,boundary_interval : natural := 0;
  variable old : std_logic := '0';
@@ -269,6 +272,65 @@ begin
  end loop;
  assert done='1' and count=25 and pulse='0' report "REPEAT_LFR incomplete" severity failure;
  report "REPEAT_LFR_PASS transitions=" & integer'image(count);
+ action<='0'; step;
+ late_normal<=x"00"; early_normal<=x"00"; step; step; step; step;
+ -- Continuous mixed MFM stream including four-cell intervals: independent fixed interval oracle.
+ finish<='0'; action<='1'; data_in<=x"12"; v<='0';
+ step; assert br='1' report "ZERO initial byte not ready" severity failure;
+ v<='1'; wait for 1 ns;
+ count:=0; cycles:=0; last:=0; old:='0';
+ for i in 1 to 4000 loop
+  if v='1' and br='1' then
+   step; cycles:=cycles+1;
+   if data_in=x"12" then data_in<=x"1B";
+   elsif data_in=x"1B" then data_in<=x"00";
+   else v<='0'; finish<='1'; end if;
+  else step; cycles:=cycles+1; end if;
+  assert fault='0' report "ZERO unexpected fault" severity failure;
+  if pulse='1' and old='0' then
+   if count>0 then
+    assert count<=zero_expected'length report "ZERO extra transition" severity failure;
+    assert cycles-last=zero_expected(count-1) report "ZERO spacing index=" & integer'image(count) & " expected=" & integer'image(zero_expected(count-1)) & " observed=" & integer'image(cycles-last) severity failure;
+   end if;
+   count:=count+1; last:=cycles;
+  elsif pulse='0' and old='1' then
+   assert cycles-last=2 report "ZERO pulse width" severity failure;
+  end if;
+  old:=pulse;
+  exit when done='1';
+ end loop;
+ assert done='1' and count=zero_expected'length+1 and pulse='0' report "ZERO incomplete" severity failure;
+ report "ZERO_PASS transitions=" & integer'image(count);
+ action<='0'; step;
+
+ late_normal<=x"A7"; early_normal<=x"17"; step; step; step; step;
+ -- Continuous mixed MFM stream including four-cell intervals: independent fixed interval oracle.
+ finish<='0'; action<='1'; data_in<=x"12"; v<='0';
+ step; assert br='1' report "ASYM initial byte not ready" severity failure;
+ v<='1'; wait for 1 ns;
+ count:=0; cycles:=0; last:=0; old:='0';
+ for i in 1 to 4000 loop
+  if v='1' and br='1' then
+   step; cycles:=cycles+1;
+   if data_in=x"12" then data_in<=x"1B";
+   elsif data_in=x"1B" then data_in<=x"00";
+   else v<='0'; finish<='1'; end if;
+  else step; cycles:=cycles+1; end if;
+  assert fault='0' report "ASYM unexpected fault" severity failure;
+  if pulse='1' and old='0' then
+   if count>0 then
+    assert count<=asym_expected'length report "ASYM extra transition" severity failure;
+    assert cycles-last=asym_expected(count-1) report "ASYM spacing index=" & integer'image(count) & " expected=" & integer'image(asym_expected(count-1)) & " observed=" & integer'image(cycles-last) severity failure;
+   end if;
+   count:=count+1; last:=cycles;
+  elsif pulse='0' and old='1' then
+   assert cycles-last=2 report "ASYM pulse width" severity failure;
+  end if;
+  old:=pulse;
+  exit when done='1';
+ end loop;
+ assert done='1' and count=asym_expected'length+1 and pulse='0' report "ASYM incomplete" severity failure;
+ report "ASYM_PASS transitions=" & integer'image(count);
  action<='0'; step;
  report "pipeline test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
