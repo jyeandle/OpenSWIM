@@ -516,8 +516,8 @@ begin
    first_read:=seq<2; second_read:=seq mod 2=0;
    for gap_index in 2 to 5 loop
     case gap_index is
-     when 0 => idle_gap:=5 ns;
-     when 1 => idle_gap:=10 ns;
+
+
      when 2 => idle_gap:=15 ns;
      when 3 => idle_gap:=20 ns;
      when 4 => idle_gap:=40 ns;
