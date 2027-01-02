@@ -65,6 +65,8 @@ begin
  constant fixture: bytes := (x"18",x"41",x"2E",x"2E",x"18",x"18",x"1B",x"1B",x"2F",x"2F",x"19",x"19",x"97",x"1B",x"57",x"3B");
  variable recovery_start : natural;
  procedure access_bus(ad:std_logic_vector(3 downto 0); data:std_logic_vector(7 downto 0)) is begin
+ -- IWM writes require a rising Q3 OR /DEV edge. Release during Q3 low.
+ if ism='0' and ad(0)='1' then wait until falling_edge(q3); end if;
  a<=ad; di<=data; wait for 50 ns; dev_n<='0'; wait for 150 ns; dev_n<='1'; wait for 150 ns;
  end;
  begin
