@@ -8,6 +8,7 @@ architecture test of tb_q3_capture is
  signal a,aa : std_logic_vector(3 downto 0) := x"4";
  signal di,wd : std_logic_vector(7 downto 0) := x"00";
  signal oe,access_s,write_s : std_logic;
+ signal stress_delay : time := 0 ns;
  signal skew_case : natural range 0 to 2 := 0;
  signal q3_d,dev_d : std_logic;
  signal di_d : std_logic_vector(7 downto 0);
@@ -15,8 +16,8 @@ architecture test of tb_q3_capture is
  signal burst_count : natural := 0;
 begin
  process begin wait for half_clk; clk<=not clk; end process;
- q3_d <= transport q3 after 450 ps when skew_case=1 else q3;
- dev_d <= transport dev_n after 350 ps when skew_case=2 else dev_n;
+ q3_d <= transport q3 after stress_delay when skew_case=1 else q3;
+ dev_d <= transport dev_n after stress_delay when skew_case=2 else dev_n;
  di_d <= transport di;
  dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>reset_n,dev_n=>dev_d,
  ism_selected=>ism,address=>a,data_in=>di_d,read_data=>x"00",data_out=>open,
@@ -154,7 +155,7 @@ begin
  end loop;
  -- Adverse relative control delays rounded outward from routed observations.
  for skew in 1 to 2 loop
-  skew_case<=skew; wait for 100 ns;
+  skew_case<=skew; if skew=1 then stress_delay<=450 ps; else stress_delay<=350 ps; end if; wait for 100 ns;
  for platform in 0 to 1 loop
   for edge_kind in skew-1 to skew-1 loop
    for phase in 0 to 20 loop
@@ -179,6 +180,38 @@ begin
   end loop;
  end loop;
 
+ end loop;
+ -- Exploratory margin sweep; capture failures are characterized, not hidden.
+ for level in 0 to 5 loop
+  if level=0 then stress_delay<=500 ps; else stress_delay<=level*1 ns; end if;
+  wait for 100 ns;
+ for platform in 0 to 1 loop
+  for edge_kind in 0 to 1 loop
+   skew_case<=edge_kind+1; wait for 100 ns;
+   for phase in 0 to 20 loop
+    reset_n<='0'; q3<='0'; dev_n<='1'; wait for 100 ns; reset_n<='1'; wait for 100 ns;
+    a<=x"F"; ism<='0'; enable<='1'; q3<='0'; di<=x"11";
+    wait until rising_edge(clk); wait for phase*500 ps;
+    dev_n<='0'; wait for 50 ns;
+    di<=x"A5"; wait for 20 ns; q3<='1';
+    if platform=0 then wait for 255428 ps; else wait for 180 ns; end if;
+    q3<='0';
+    if platform=0 then wait for 235428 ps; else wait for 300 ns; end if;
+    di<=x"3C"; wait for 20 ns;
+    if edge_kind=0 then q3<='1'; else dev_n<='1'; end if;
+    wait for 10 ns; di<=x"69";
+    if edge_kind=0 then wait for 40 ns; dev_n<='1'; end if;
+    wait until access_s='1' for 100 ns;
+    if access_s='1' and write_s='1' and aa=x"F" and wd=x"3C" then
+     report "MARGIN_CAPTURE_PASS delay=" & time'image(stress_delay) & " platform=" & integer'image(platform) & " edge=" & integer'image(edge_kind) & " phase=" & integer'image(phase);
+    else
+     report "MARGIN_CAPTURE_FAIL delay=" & time'image(stress_delay) & " platform=" & integer'image(platform) & " edge=" & integer'image(edge_kind) & " phase=" & integer'image(phase);
+    end if;
+    q3<='0'; wait for 100 ns;
+    assert access_s='0' and write_s='0' report "Unexpected persistent strobe in margin sweep" severity failure;
+   end loop;
+  end loop;
+ end loop;
  end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
