@@ -577,6 +577,31 @@ begin
    end loop;
   end loop;
  end loop;
- report "REGRESSION_PASS" severity note; std.env.finish; wait;
+ -- Phase sweep of first versus final qualifying edge with distinct bytes.
+  enable<='1'; capture_d7<='0';
+  for mode in 0 to 1 loop
+   for release_high in 0 to 1 loop
+    for phase in 0 to 20 loop
+     dev_n<='1'; q3<='0'; reset_n<='0'; wait for 50 ns; reset_n<='1';
+     if mode=0 then ism<='0'; a<=x"F"; else ism<='1'; a<=x"4"; end if;
+     di<=x"36"; wait for 50 ns;
+     wait until rising_edge(clk); wait for phase*500 ps;
+     dev_n<='0'; wait for 50 ns; q3<='1'; wait for 50 ns;
+     q3<='0'; di<=x"C9"; wait for 50 ns; q3<='1'; wait for 50 ns;
+     if release_high=0 then q3<='0'; end if;
+     di<=x"A5"; wait for 50 ns; dev_n<='1';
+     wait until access_s='1' for 100 ns;
+     assert access_s='1' and write_s='1' and aa=a report "EDGE_SELECT metadata" severity failure;
+     if mode=1 then pattern:=x"36";
+     elsif release_high=1 then pattern:=x"C9";
+     else pattern:=x"A5"; end if;
+     assert wd=pattern report "EDGE_SELECT mismatch mode=" & integer'image(mode) & " high=" & integer'image(release_high) & " phase=" & integer'image(phase) & " actual=" & to_hstring(wd) severity failure;
+     wait for 50 ns; q3<='0'; wait for 50 ns;
+     assert access_s='0' and write_s='0' report "EDGE_SELECT duplicate completion" severity failure;
+     report "EDGE_SELECT_PASS mode=" & integer'image(mode) & " high=" & integer'image(release_high) & " phase=" & integer'image(phase);
+    end loop;
+   end loop;
+  end loop;
+  report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
