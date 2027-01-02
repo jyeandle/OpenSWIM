@@ -60,3 +60,4 @@ swim_csls_observed_compare.vhd
 swim_csls_following_compare.vhd
 swim_csls_dual_compare.vhd
 swim_transition_dual_observed.vhd
+swim_transition_dual_observed_reg.vhd
