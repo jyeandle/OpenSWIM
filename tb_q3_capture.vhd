@@ -1,5 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 entity tb_q3_capture is end;
 architecture test of tb_q3_capture is
  signal half_clk : time := 5 ns;
@@ -8,6 +9,7 @@ architecture test of tb_q3_capture is
  signal a,aa : std_logic_vector(3 downto 0) := x"4";
  signal di,wd : std_logic_vector(7 downto 0) := x"00";
  signal oe,access_s,write_s : std_logic;
+ signal rd, dout : std_logic_vector(7 downto 0) := x"00";
  signal data_skew : natural range 0 to 3 := 0;
  signal stress_delay : time := 0 ns;
  signal skew_case : natural range 0 to 2 := 0;
@@ -25,7 +27,7 @@ begin
              di(i) after (i mod 2)*900 ps when data_skew=3 else di(i);
  end generate;
  dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>reset_n,dev_n=>dev_d,
- ism_selected=>ism,address=>a,data_in=>di_d,read_data=>x"00",data_out=>open,
+ ism_selected=>ism,address=>a,data_in=>di_d,read_data=>rd,data_out=>dout,
  write_data=>wd,data_oe=>oe,access_strobe=>access_s,write_strobe=>write_s,
  access_address=>aa,q3_in=>q3_d,q3_enable=>enable);
  process(access_s)
@@ -295,6 +297,29 @@ begin
   end loop;
  end loop;
 
+  end loop;
+ end loop;
+ -- Exhaustive combinational read direction and data checks.
+ skew_case<=0; data_skew<=0; enable<='0'; q3<='0'; dev_n<='1'; wait for 100 ns;
+ for mode in 0 to 1 loop
+  if mode=0 then ism<='0'; else ism<='1'; end if;
+  for ad in 0 to 15 loop
+   a<=std_logic_vector(to_unsigned(ad,4)); rd<=x"A5"; reset_n<='1'; wait for 20 ns;
+   assert oe='0' report "HOST_OUTPUT idle enable" severity failure;
+   dev_n<='0'; wait for 1 ns;
+   if (mode=0 and ad mod 2=0) or (mode=1 and ad>=8) then
+    assert oe='1' and dout=x"A5" report "HOST_OUTPUT read selection" severity failure;
+    rd<=x"5A"; wait for 1 ns;
+    assert dout=x"5A" report "HOST_OUTPUT live data" severity failure;
+   else
+    assert oe='0' report "HOST_OUTPUT write contention" severity failure;
+   end if;
+   wait for 50 ns; reset_n<='0'; wait for 1 ns;
+   assert oe='0' report "HOST_OUTPUT reset disable" severity failure;
+   reset_n<='1'; wait for 20 ns; dev_n<='1'; wait for 1 ns;
+   assert oe='0' report "HOST_OUTPUT release disable" severity failure;
+   wait for 100 ns;
+   report "HOST_OUTPUT_PASS mode=" & integer'image(mode) & " address=" & integer'image(ad);
   end loop;
  end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
