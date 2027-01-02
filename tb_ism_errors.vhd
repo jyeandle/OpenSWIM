@@ -4,6 +4,7 @@ use ieee.numeric_std.all;
 use std.env.all;
 entity tb_ism_errors is end;
 architecture test of tb_ism_errors is
+ signal sel:std_logic:='1';
  signal push,pop:std_logic:='0';
  signal enter,we:std_logic:='0';
  signal di,mode:std_logic_vector(7 downto 0):=x"00";
@@ -12,7 +13,7 @@ architecture test of tb_ism_errors is
  signal dout,errors:std_logic_vector(7 downto 0):=x"00";
 begin
  clk<=not clk after 5 ns;
- dut:entity work.swim_ism_registers port map(clk=>clk,reset=>rst,selected=>'1',access_strobe=>st,enter_ism=>enter,address=>a,data_in=>di,data_out=>dout,rx_push=>push,rx_mark=>'0',tx_pop=>pop,sense=>'0',rddata=>'0',crc_ok=>'1',write_error=>we,rx_data=>x"00",external_errors=>errors,tx_data=>open,tx_mark=>open,tx_valid=>open,crc_request=>open,fifo_init=>open,exit_ism=>open,mode=>mode,setup=>open,phases=>open,params=>open,iwm_config=>open);
+ dut:entity work.swim_ism_registers port map(clk=>clk,reset=>rst,selected=>sel,access_strobe=>st,enter_ism=>enter,address=>a,data_in=>di,data_out=>dout,rx_push=>push,rx_mark=>'0',tx_pop=>pop,sense=>'0',rddata=>'0',crc_ok=>'1',write_error=>we,rx_data=>x"00",external_errors=>errors,tx_data=>open,tx_mark=>open,tx_valid=>open,crc_request=>open,fifo_init=>open,exit_ism=>open,mode=>mode,setup=>open,phases=>open,params=>open,iwm_config=>open);
  process
  procedure tick is begin wait until rising_edge(clk); wait for 1 ns; end;
  procedure clear is begin errors<=x"00"; a<=x"A"; st<='1'; tick; st<='0'; tick; assert dout=x"00" severity failure; end;
@@ -81,6 +82,20 @@ begin
     else assert mode(3)='0' severity failure; end if;
    end loop;
   end loop;
+ end loop;
+ -- Reset and selection isolation of the error latch.
+ for i in 0 to 7 loop
+  sel<='1'; st<='0'; errors<=std_logic_vector(to_unsigned(2**i,8));
+  rst<='1'; a<=x"A"; tick; assert dout=x"00" severity failure;
+  sel<='0'; rst<='0'; tick;
+  assert dout=x"00" report "Deselected error captured" severity failure;
+  sel<='1'; tick;
+  if i<7 then
+   sel<='0'; errors<=x"00"; tick;
+   assert dout=std_logic_vector(to_unsigned(2**i,8)) severity failure;
+   st<='1'; tick; st<='0';
+   assert dout=std_logic_vector(to_unsigned(2**i,8)) report "Deselected read cleared error" severity failure;
+  end if;
  end loop;
  report "REGRESSION_PASS" severity note; finish;
  end process;
