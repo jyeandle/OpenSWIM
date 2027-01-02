@@ -3,8 +3,8 @@ from fpga_aggregate import expected_artifacts, identity_report
 
 class IdentityTests(unittest.TestCase):
     def test_matrix_sizes(self):
-        self.assertEqual(len(expected_artifacts([1])),34)
-        self.assertEqual(len(expected_artifacts(range(1,6))),98)
+        self.assertEqual(len(expected_artifacts([1])),35)
+        self.assertEqual(len(expected_artifacts(range(1,6))),99)
 
     def test_complete(self):
         expected=expected_artifacts([1])

@@ -30,6 +30,7 @@ TARGETS = {
     "csls_following_compare_ecp5": "swim_csls_following_compare_eval",
     "csls_dual_compare_ecp5": "swim_csls_dual_compare_eval",
     "transition_dual_observed_ecp5": "swim_transition_dual_observed_eval",
+    "transition_dual_observed_reg_ecp5": "swim_transition_dual_observed_reg_eval",
 }
 DIAGNOSTICS = set("swim_flux_interval swim_transition_bounds swim_correction_params swim_correction_acquire swim_correction_path".split())
 

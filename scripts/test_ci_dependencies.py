@@ -86,16 +86,16 @@ class RepositoryDependencyTests(unittest.TestCase):
 
     def test_bank_harness(self):
         for name in ["swim_csls_bank_adapter.vhd", "swim_csls_bank_eval.vhd"]:
-            self.assertEqual(set(self.report([name])["candidate_selected"]), {"csls_bank_adapter_ecp5", "csls_observed_compare_ecp5", "csls_dual_compare_ecp5", "transition_dual_observed_ecp5"} if name == "swim_csls_bank_adapter.vhd" else {"csls_bank_adapter_ecp5"})
+            self.assertEqual(set(self.report([name])["candidate_selected"]), {"csls_bank_adapter_ecp5", "csls_observed_compare_ecp5", "csls_dual_compare_ecp5", "transition_dual_observed_ecp5", "transition_dual_observed_reg_ecp5"} if name == "swim_csls_bank_adapter.vhd" else {"csls_bank_adapter_ecp5"})
 
     def test_compare_pipeline(self):
         self.assertEqual(set(self.report(["swim_csls_compare_pipe.vhd"])["candidate_selected"]),
-                         {"csls_compare_pipe_ecp5", "csls_compare_tagged_ecp5", "csls_observed_compare_ecp5", "csls_following_compare_ecp5", "csls_dual_compare_ecp5", "transition_dual_observed_ecp5"})
+                         {"csls_compare_pipe_ecp5", "csls_compare_tagged_ecp5", "csls_observed_compare_ecp5", "csls_following_compare_ecp5", "csls_dual_compare_ecp5", "transition_dual_observed_ecp5", "transition_dual_observed_reg_ecp5"})
 
     def test_stream(self):
         r = self.report(["swim_transition_stream.vhd"])
         self.assertTrue({"ecp5", "board_ecp5", "transition_observed_ecp5",
-                         "transition_observed_reg_ecp5", "transition_dual_observed_ecp5"} <= set(r["candidate_selected"]))
+                         "transition_observed_reg_ecp5", "transition_dual_observed_ecp5", "transition_dual_observed_reg_ecp5"} <= set(r["candidate_selected"]))
         self.assertNotIn("csls_bank_adapter_ecp5", r["candidate_selected"])
 
     def test_diagnostic(self):

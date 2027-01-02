@@ -16,7 +16,7 @@ class TargetedAccountingTests(unittest.TestCase):
         r=qualification_report(rows,expected,universe)
         self.assertTrue(r["qualification_pass"])
         self.assertEqual(r["scope"],"targeted")
-        self.assertEqual(len(r["intentionally_skipped"]),33)
+        self.assertEqual(len(r["intentionally_skipped"]),34)
         self.assertFalse(qualification_report([],expected,universe)["qualification_pass"])
         rows[0]["status"]="FAIL"
         self.assertFalse(qualification_report(rows,expected,universe)["qualification_pass"])

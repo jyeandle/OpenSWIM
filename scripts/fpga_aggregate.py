@@ -15,7 +15,7 @@ def expected_artifacts(seeds):
     for fclk, sync, msb, seed in product((15667200,14318000),("false","true"),("false","true"),seeds):
         names.add(f"ecp5-sync-tx-rx-{sync}-msb-{msb}-fclk-{fclk}-programmable_write-seed-{seed}-phase-true-shared-true-timer-true-q3-true")
         names.add(f"board-ecp5-sync-tx-rx-{sync}-msb-{msb}-fclk-{fclk}-programmable-q3-seed-{seed}")
-    for name in ("csls","csls-tagged","csls-lifecycle","csls-pair","resolver-pipe","csls-observer","csls-stream-observer","transition-observed","transition-observed-reg","csls-threshold","csls-compare","csls-compare-pipe","csls-compare-tagged","csls-bank-adapter","csls-observed-compare","csls-following-compare","csls-dual-compare","transition-dual-observed"):
+    for name in ("csls","csls-tagged","csls-lifecycle","csls-pair","resolver-pipe","csls-observer","csls-stream-observer","transition-observed","transition-observed-reg","csls-threshold","csls-compare","csls-compare-pipe","csls-compare-tagged","csls-bank-adapter","csls-observed-compare","csls-following-compare","csls-dual-compare","transition-dual-observed","transition-dual-observed-reg"):
         names.add(name+"-ecp5-speed8-seed1")
     return names
 
@@ -114,12 +114,12 @@ def main():
     from ci_dependencies import TARGETS
     root = Path(sys.argv[1])
     full_count = int(sys.argv[2])
-    if full_count not in (34,98):
+    if full_count not in (35,99):
         raise ValueError("unknown qualification matrix")
     targets = set(TARGETS) | {"standalone_synthesis"}
-    seeds = range(1,6) if full_count == 98 else [1]
+    seeds = range(1,6) if full_count == 99 else [1]
     universe = expected_artifacts(seeds)
-    selected = targets if full_count == 98 else planned_jobs(root, targets, os.environ.get("GITHUB_SHA", ""), os.environ.get("QUALIFIED_BASELINE", ""))
+    selected = targets if full_count == 99 else planned_jobs(root, targets, os.environ.get("GITHUB_SHA", ""), os.environ.get("QUALIFIED_BASELINE", ""))
     expected_ids = selected_artifacts(seeds, selected)
     expected = len(expected_ids)
     report = aggregate(root, expected)
