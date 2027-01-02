@@ -27,13 +27,21 @@ begin
  port map(clk,rst,active,tick,pv,late_normal,time0,early_normal,time1,a,b,width_ticks,pr,pulse,ef,empty,first,elapsed_ticks,scheduler_ready,previous_offset);
  -- Earliest possible compensated deadline; reserve four effective ticks.
  process(all)
- variable nominal, earliest : integer;
+ variable nominal : unsigned(9 downto 0);
+ variable a,b : unsigned(9 downto 0);
+ variable earliest : signed(10 downto 0);
  begin
  fallback_due <= '0';
  if scheduler_ready='1' and active='1' and not is_x(time0 & time1 & early_normal) then
- nominal := to_integer(unsigned(time1))+4+(fallback_cells-2)*(to_integer(unsigned(time0))+4);
- earliest := nominal+2*to_integer(unsigned(early_normal(7 downto 4)))-previous_offset;
- if integer(elapsed_ticks)+4 >= earliest then fallback_due <= '1'; end if;
+ a:=resize(unsigned(time0),10);
+ b:=resize(unsigned(time1),10);
+ case fallback_cells is
+ when 2 => nominal:=b+4;
+ when 3 => nominal:=b+a+8;
+ when 4 => nominal:=b+shift_left(a,1)+12;
+ end case;
+ earliest := signed(resize(nominal,11))+signed(resize(unsigned(early_normal(7 downto 4)&'0'),11))-to_signed(previous_offset,11);
+ if to_signed(elapsed_ticks,11)+4 >= earliest then fallback_due <= '1'; end if;
  end if;
  end process;
  process(clk) begin
