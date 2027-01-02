@@ -105,11 +105,10 @@ jobs:
           while IFS= read -r f; do
             ghdl -a --std=08 --workdir="$work" "$f"
           done < rtl.f
-          write=false
           prog=false
           case "${{ matrix.config }}" in
-            fixed_write) write=true;;
-            programmable_write) write=true; prog=true;;
+            fixed_write) prog=false;;
+            programmable_write) prog=true;;
           esac
           ghdl --synth --std=08 --workdir="$work" --out=verilog -gFCLK_HZ=${{ matrix.fclk_hz }} -gEXPERIMENTAL_SYNC_TX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_SYNC_RX="${{ matrix.sync_tx }}" -gEXPERIMENTAL_ASYNC_CLEAR="${{ matrix.sync_tx }}" -gEXPERIMENTAL_D7_CAPTURE="${{ matrix.msb_capture }}" -gPROGRAMMABLE_MFM="$prog" -gEXPERIMENTAL_PHASE_READBACK="${{ matrix.phase_readback }}" -gEXPERIMENTAL_SHARED_PHASE="${{ matrix.shared_phase }}" -gEXPERIMENTAL_ISM_MOTOR_TIMER="${{ matrix.motor_timer }}" -gEXPERIMENTAL_Q3_CAPTURE="${{ matrix.q3_capture }}" -gEXPERIMENTAL_CORRECTION=true -gEXPERIMENTAL_PROGRAMMABLE_RX=true swim_top > fpga-results/core.v
           yosys -p 'read_verilog fpga-results/core.v; synth_ecp5 -top swim_top -json fpga-results/core.json; stat' 2>&1 | tee fpga-results/mapping.log
