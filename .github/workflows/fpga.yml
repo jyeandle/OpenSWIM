@@ -195,7 +195,7 @@ jobs:
                           summary[control+"_data_minus_control_range"] = [min(data)-max(nets[control]), max(data)-min(nets[control])]
               print("HOST_CAPTURE_SKEW", edge, json.dumps(summary))
           # Report routed output and enable paths separately from input capture.
-          outputs = ["q3_tx", "q3_tx_oe_n", "hdsel"] + ["host_tx[%d]" % i for i in range(8)]
+          outputs = ["q3_tx", "q3_tx_oe_n", "hdsel", "host_tx_oe_n"] + ["host_tx[%d]" % i for i in range(8)]
           for name in outputs:
               rows = []
               for net in report.get("detailed_net_timings", []):
