@@ -9,6 +9,7 @@ architecture test of tb_q3_capture is
  signal a,aa : std_logic_vector(3 downto 0) := x"4";
  signal di,wd : std_logic_vector(7 downto 0) := x"00";
  signal oe,access_s,write_s : std_logic;
+ signal capture_d7 : std_logic := '0';
  signal rd, dout : std_logic_vector(7 downto 0) := x"00";
  signal data_skew : natural range 0 to 3 := 0;
  signal stress_delay : time := 0 ns;
@@ -29,7 +30,7 @@ begin
  dut: entity work.swim_host_bus port map(clk=>clk,reset_n=>reset_n,dev_n=>dev_d,
  ism_selected=>ism,address=>a,data_in=>di_d,read_data=>rd,data_out=>dout,
  write_data=>wd,data_oe=>oe,access_strobe=>access_s,write_strobe=>write_s,
- access_address=>aa,q3_in=>q3_d,q3_enable=>enable);
+ access_address=>aa,capture_d7=>capture_d7,q3_in=>q3_d,q3_enable=>enable);
  process(access_s)
  begin
  if rising_edge(access_s) and burst then
@@ -320,6 +321,38 @@ begin
    assert oe='0' report "HOST_OUTPUT release disable" severity failure;
    wait for 100 ns;
    report "HOST_OUTPUT_PASS mode=" & integer'image(mode) & " address=" & integer'image(ad);
+  end loop;
+ end loop;
+ -- D7 retention versus transparent read data, across fabric phases.
+ for mode in 0 to 1 loop
+  if mode=0 then ism<='0'; a<=x"0"; else ism<='1'; a<=x"8"; end if;
+  for latch_mode in 0 to 1 loop
+   if latch_mode=0 then capture_d7<='0'; else capture_d7<='1'; end if;
+   for polarity in 0 to 1 loop
+    for phase in 0 to 20 loop
+     dev_n<='1'; reset_n<='0'; wait for 50 ns; reset_n<='1';
+     if polarity=0 then rd<=x"55"; else rd<=x"AA"; end if;
+     wait for 50 ns; wait until rising_edge(clk); wait for phase*500 ps;
+     dev_n<='0'; wait for 25 ns;
+     assert oe='1' and dout=rd report "D7 initial read" severity failure;
+     if polarity=0 then rd<=x"AA"; else rd<=x"55"; end if;
+     wait for 1 ns;
+     assert dout(6 downto 0)=rd(6 downto 0) and oe='1' report "D7 low bits transparency" severity failure;
+     if latch_mode=0 then
+      assert dout(7)=rd(7) report "D7 transparent mode" severity failure;
+     else
+      assert dout(7)/=rd(7) report "D7 retention" severity failure;
+     end if;
+     dev_n<='1'; wait for 1 ns;
+     assert oe='0' and dout=rd report "D7 release" severity failure;
+     wait for 50 ns; dev_n<='0'; wait for 25 ns;
+     assert oe='1' and dout=rd report "D7 fresh capture" severity failure;
+     reset_n<='0'; wait for 1 ns;
+     assert oe='0' and dout=rd report "D7 reset" severity failure;
+     dev_n<='1'; wait for 50 ns;
+     report "D7_PASS mode=" & integer'image(mode) & " latch=" & integer'image(latch_mode) & " polarity=" & integer'image(polarity) & " phase=" & integer'image(phase);
+    end loop;
+   end loop;
   end loop;
  end loop;
  report "REGRESSION_PASS" severity note; std.env.finish; wait;
