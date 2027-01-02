@@ -1,6 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use std.env.all;
+use ieee.numeric_std.all;
 entity tb_transition_bounds is end;
 architecture test of tb_transition_bounds is
  signal p : std_logic_vector(127 downto 0) := x"3B571B9719192F2F1B1B18182E2E4118";
@@ -58,6 +59,30 @@ begin
    else assert cells=0 and narrow='0' and wide='1' severity failure;
    end if;
   end loop;
+ end loop;
+ -- Independently calculate cumulative thresholds at byte extrema and carry boundaries.
+ for ss in 0 to 3 loop
+ for sv in 0 to 3 loop
+ for lv in 0 to 3 loop
+ for rp in 0 to 3 loop
+  p(7 downto 0)<=std_logic_vector(to_unsigned(85*ss,8));
+  p(31 downto 24)<=std_logic_vector(to_unsigned(85*sv,8));
+  p(47 downto 40)<=std_logic_vector(to_unsigned(85*lv,8));
+  p(55 downto 48)<=std_logic_vector(to_unsigned(85*rp,8));
+  prev<='0'; nxt<='0'; wait for 1 ns;
+  assert a=85*ss+6 and b=85*(ss+sv)+10 and
+         c=85*(ss+sv+lv)+14 and d=85*(ss+sv+lv+rp)+18 severity failure;
+  t<=a-1; wait for 1 ns; assert narrow='1' and cells=0 severity failure;
+  t<=a; wait for 1 ns; assert cells=2 and narrow='0' severity failure;
+  t<=b-1; wait for 1 ns; assert cells=2 severity failure;
+  t<=b; wait for 1 ns; assert cells=3 severity failure;
+  t<=c-1; wait for 1 ns; assert cells=3 severity failure;
+  t<=c; wait for 1 ns; assert cells=4 severity failure;
+  t<=d-1; wait for 1 ns; assert cells=4 severity failure;
+  t<=d; wait for 1 ns; assert wide='1' and cells=0 severity failure;
+ end loop;
+ end loop;
+ end loop;
  end loop;
  report "transition bounds PASS"; report "REGRESSION_PASS" severity note; std.env.finish;
  end process;
