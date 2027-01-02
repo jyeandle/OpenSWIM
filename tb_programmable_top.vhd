@@ -59,6 +59,25 @@ begin
  a<=x"A"; dev_n<='0'; wait for 100 ns;
  assert oe='1' and dout=x"08" report "Fault not retained across mode switch" severity failure;
  dev_n<='1'; wait for 150 ns;
+ -- Valid parameters, empty FIFO: exercise integrated starvation and mode retention.
+ reset_n<='0'; wait for 100 ns; reset_n<='1'; wait for 100 ns;
+ access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ assert ism='1' severity failure;
+ for i in fixture'range loop access_bus(x"3",fixture(i)); end loop;
+ access_bus(x"7",x"92"); access_bus(x"7",x"08");
+ wait for 200 us;
+ a<=x"E"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout(3)='0' and dout(4)='1' and wr='0' and wp='0' report "Starvation did not terminate write ACTION" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ access_bus(x"6",x"40"); assert ism='0' severity failure;
+ access_bus(x"D",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"00"); access_bus(x"F",x"40"); access_bus(x"F",x"40");
+ assert ism='1' severity failure;
+ a<=x"A"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"01" report "Starvation error not retained across mode switch" severity failure;
+ dev_n<='1'; wait for 150 ns;
+ a<=x"A"; dev_n<='0'; wait for 100 ns;
+ assert oe='1' and dout=x"00" report "Starvation error did not clear on read" severity failure;
+ dev_n<='1'; wait for 150 ns;
  report "top smoke test passed"; report "REGRESSION_PASS" severity note; std.env.finish; wait;
  end process;
 end;
