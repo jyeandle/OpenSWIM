@@ -165,3 +165,8 @@ The integrated regression exercises 258 accepted nominal correction pairs, tag r
 ### A12.51 timeout qualification checkpoint
 
 Baseline e51732f: both VHDL workflows and FPGA #569 passed. Direct dual observer routed at 124.55 MHz (2816 COMB, 1234 FF); registered alternative at 137.61 MHz (3334 COMB, 1347 FF), speed grade 8, seed 1. Retain direct for lower latency and area. Revision 5591437 adds 4,255,744 exhaustive reference-predicate comparisons to tb_transition_stream; both regression workflows and FPGA #570 passed. This is arithmetic reference equivalence, not exhaustive RTL state coverage. Multi-seed robustness and authentic CSLS/MULT semantics remain open; no production correction feedback is authorized by these timing results.
+
+
+### A12.52.3 — Primary-source parameter reconciliation
+
+Verified Apple SWIM Chip User's Reference rev 1.5, 11-Jan-1988, printed pp. 14–17, https://mirrors.apple2.org.za/www.bitsavers.org/pdf/apple/disk/sony/SWIM_Chip_Users_Ref_198801.pdf . CSLS addresses a preceding interval assumed long and resolved short; the current interval is affected. Formula CSLS=SLS-trunc(tLSS-tSSS), then subtract two FCLK periods and round to half-clock units. Worked Macintosh theoretical/practical durations 13.5/15.5 FCLK imply encoded 0x17/0x1B and restored 27/31 half clocks. MULT=floor(65536/(32*t2)), t2 in FCLK periods: Mac 65, Apple II at 14.318 MHz derived 71. These establish parameter arithmetic and intended compensation context, not exact counter reload, event priority or internal multiplier implementation. Keep diagnostic following-interval comparison and production feedback disabled pending those gates.
